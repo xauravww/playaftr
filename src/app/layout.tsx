@@ -4,17 +4,16 @@ import { GamingCafeProvider } from '@/context/GamingCafeContext';
 import CustomCursor from '@/components/CustomCursor';
 
 export const metadata: Metadata = {
-  title: 'PLAYAFTR // High-Octane Gaming Cafe & LAN Sanctuary',
+  title: 'PLAYAFTR : Gaming Cafe in Delhi (PC, PS5, Racing Sim)',
   description:
-    'Experience the highest FPS in the city. RTX 4090 watercooled rigs, Fanatec Direct Drive racing cockpits, PS5 Pro lounges, and tournament-grade esports infrastructure.',
+    'Gaming cafe in Hauz Khas, New Delhi. RTX 4090 PCs, BenQ 360Hz monitors, PS5 pods, and Fanatec racing setups. Open 24 hours every day.',
   keywords: [
-    'Gaming cafe',
-    'Esports lounge',
+    'Gaming cafe Delhi',
     'RTX 4090 gaming',
-    'PS5 gaming cafe',
-    'Sim racing cockpit Delhi',
+    'PS5 cafe',
+    'Racing simulator Delhi',
     'LAN tournaments',
-    'PlayAftr gaming',
+    'PlayAftr Hauz Khas',
   ],
 };
 
@@ -33,11 +32,11 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="antialiased min-h-screen bg-[#F8F4E8] text-[#09090B] font-space selection:bg-[#D2E823] selection:text-[#09090B]">
-        {/* Global SVG Noise Overlay (3.5% opacity) */}
+      <body className="antialiased min-h-screen bg-[#F8F4E8] text-[#09090B] font-space selection:bg-[#D2E823] selection:text-[#09090B] overflow-x-hidden">
+        {/* Global SVG Noise Overlay (3% opacity) */}
         <div className="fixed inset-0 pointer-events-none z-[9000] svg-noise-bg" aria-hidden="true" />
 
-        {/* Custom Mix-Blend-Difference Cursor */}
+        {/* Custom Mix-Blend-Difference Cursor (desktop fine pointer only) */}
         <CustomCursor />
 
         {/* Main Gaming Context State */}

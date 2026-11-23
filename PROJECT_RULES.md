@@ -1,0 +1,78 @@
+# Project Rules — PlayAftr Gaming Cafe
+
+This file captures the core rules and standards followed when building and maintaining `playaftr`.
+**Iterate on it**: any time we make a meaningful change, update this file so every future turn starts from a known baseline.
+
+---
+
+## Rule 1 — Writing: no em dashes, jargon, AI buzzwords, or sparkle icons
+
+When writing copy (UI, headings, marketing, docs, code comments that a user reads):
+
+- **No em dashes (—).** Use a comma, a full stop, a colon, or a parenthetical. Rewrite instead of reaching for the dash.
+- **No jargon** the reader has to decode.
+- **No AI buzzwords** (`reimagined`, `revolutionize`, `seamless`, `supercharge`, `unlock`, `leverage`, `empower`, `next-generation`, `cutting-edge`, `state-of-the-art`, `apex`, `sanctuary`, `transcend`, `unleash`, `weapon of destruction`, etc.). Say what it actually does in plain facts and simple everyday English.
+- **No sparkle/✨-style decorative icons.** Icons must carry functional meaning (e.g., monitor, gamepad, clock, search, checkmark, trash), never vague decoration.
+
+**Checklist when writing:**
+- Could a regular gamer or customer read this in one pass without cringing? If not, simplify.
+- Is every word pulling its weight, or is it filler?
+- Does this state a fact, a number, or a concrete action instead of a vibe?
+
+---
+
+## Rule 2 — Components & centralized theme (never hardcode)
+
+- **Always use a component, even for small elements.** Render buttons, links-that-look-like-buttons, badges, and containers through shared primitives.
+- **Centralized palette & styling tokens:** Read theme colors from `src/app/globals.css` (`--bg-paper: #F8F4E8`, `--ink-black: #09090B`, `--acid-lime: #D2E823`).
+- **Tactile Neo-Brutalist elements:** 2px solid `#09090B` borders, flat solid shadows (no blur), and physical button press feedback.
+
+---
+
+## Rule 3 — Minimalism & clarity: add nothing unnecessary
+
+- **Don't add anything the customer doesn't need.** No cheesy marketing fluff, no fake metrics, no filler copy.
+- Every section and card must earn its place: it shows hardware specs, lets you book a slot, browses games, shows food prices, or manages bookings.
+- Compact and readable is better than airy and bloated.
+
+---
+
+## Rule 4 — Reuse, don't fix; lean on clean architecture
+
+- **Don't try to patch or fix something you can replace cleanly.** If a component is fighting responsiveness or design standards, replace it with a clean primitive.
+- **Modular components:** Keep sections separated in `src/components/` with clean interfaces and typed props.
+
+---
+
+## Rule 5 — Design system: Neo-Brutalist "Acid"
+
+- High contrast pairing: Paper background (`#F8F4E8`), ink-black elements (`#09090B`), and acid lime (`#D2E823`).
+- Solid hard-offset box shadows: `4px 4px 0px 0px #09090B` and `8px 8px 0px 0px #09090B`. No fuzzy blur drop-shadows.
+- Button interaction: Physical press effect on click (`translate(2px, 2px)` with shadow reducing to zero).
+- Typography: Display titles in **Dela Gothic One**. Clear body text in **Space Grotesk**. System numbers and specs in **JetBrains Mono**.
+- No trailing punctuation on display headlines or short UI subheadings.
+
+---
+
+## Rule 6 — Layout & 100% Responsiveness Standards
+
+- **Mobile to Desktop:** Fluid responsiveness from 320px mobile up to 1440px+ wide screens.
+- **No horizontal overflow:** Root containers must keep `max-w-full`, `overflow-x: hidden`, and proper margins so cards and badges never produce horizontal scrollbars.
+- **Touch targets ≥ 44px:** All buttons, filter tabs, inputs, and links must have a minimum 44px × 44px tap target for fingers on mobile.
+- **Dual-mode responsive data:** Complex desktop matrices or tables must render clean card views or horizontally scrollable touch containers on small screens.
+- **Consistent container:** All sections wrap within a consistent container (`max-w-7xl mx-auto px-4 md:px-8`).
+
+---
+
+## Rule 7 — Copy & Hard Facts
+
+- State real specs and numbers: RTX 4090 24GB, 360Hz monitors, 1000Mbps fiber internet, 150+ games, hourly rates in ₹ INR.
+- Clean everyday English: "Book a PC or PS5", "Open 24 hours every day", "₹120 per hour", "Hot food and cold drinks".
+- No dummy links: all links point to real section anchors (`#stations`, `#games`, `#drops`, `#tournaments`, `#food`, `#pricing`), the booking modal, or `/admin`.
+
+---
+
+## Rule 8 — Process & Port Management
+
+- Live process managed via PM2: `pm2 start ... --name playaftr`.
+- Runs on designated free port (Port 3005).

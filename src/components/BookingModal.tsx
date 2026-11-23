@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
-import { GamingStation, BookingAddon } from '@/types';
-import { X, Gamepad2, Calendar, Clock, Utensils, Zap, Plus, Minus, Check, ArrowRight } from 'lucide-react';
+import { BookingAddon } from '@/types';
+import { X, Plus, Minus, ArrowRight } from 'lucide-react';
 
 const timeSlots = [
   '10:00 AM - 12:00 PM',
@@ -11,7 +11,7 @@ const timeSlots = [
   '02:00 PM - 05:00 PM',
   '05:00 PM - 08:00 PM',
   '08:00 PM - 10:00 PM',
-  '10:00 PM - 06:00 AM (NIGHT OWL)',
+  '10:00 PM - 06:00 AM (NIGHT PASS)',
 ];
 
 export default function BookingModal() {
@@ -21,7 +21,6 @@ export default function BookingModal() {
     isBookingModalOpen,
     setIsBookingModalOpen,
     selectedStationForBooking,
-    setSelectedStationForBooking,
     createBooking,
   } = useGamingCafe();
 
@@ -38,7 +37,6 @@ export default function BookingModal() {
   const [discountCode, setDiscountCode] = useState<string>('');
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
 
-  // Initialize selected station and today's date
   useEffect(() => {
     if (selectedStationForBooking) {
       setStationId(selectedStationForBooking.id);
@@ -67,11 +65,10 @@ export default function BookingModal() {
     if (code === 'FIRSTBLOOD' || code === 'ACID100') {
       setAppliedPromo(code);
     } else {
-      alert('Invalid Promo Code. Try "FIRSTBLOOD" for 20% off!');
+      alert('Invalid code. Use "FIRSTBLOOD" for 20% off or "ACID100" for ₹100 off.');
     }
   };
 
-  // Calculations
   const stationCost = (currentStation?.hourlyRate || 150) * durationHours;
   const foodCost = foodMenu.reduce((sum, item) => {
     const qty = foodQuantities[item.id] || 0;
@@ -121,71 +118,70 @@ export default function BookingModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#09090B]/80 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/80 backdrop-blur-md overflow-y-auto">
       <div
-        className="relative w-full max-w-3xl bg-[#F8F4E8] border-2 border-[#09090B] rounded-[24px] p-6 sm:p-8 my-8 transition-all max-h-[90vh] overflow-y-auto"
-        style={{ boxShadow: '12px 12px 0px 0px #09090B' }}
+        className="relative w-full max-w-2xl bg-[#F8F4E8] border-2 border-[#09090B] rounded-[20px] sm:rounded-[24px] p-4 sm:p-7 my-6 transition-all max-h-[92vh] overflow-y-auto"
+        style={{ boxShadow: '8px 8px 0px 0px #09090B' }}
       >
-        {/* Close Button */}
+        {/* Close Button with min-h-[44px] */}
         <button
           onClick={() => setIsBookingModalOpen(false)}
-          className="absolute top-5 right-5 p-2 rounded-lg border-2 border-[#09090B] bg-[#F8F4E8] shadow-brutal-xs hover:bg-[#D2E823] transition-colors"
-          aria-label="Close modal"
+          className="absolute top-4 right-4 p-2 rounded-lg border-2 border-[#09090B] bg-[#F8F4E8] shadow-brutal-xs hover:bg-[#D2E823] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+          aria-label="Close"
         >
           <X className="w-5 h-5 text-[#09090B]" />
         </button>
 
-        {/* Modal Title */}
-        <div className="mb-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-full text-xs font-dela uppercase shadow-brutal-xs mb-2">
-            <Zap className="w-3.5 h-3.5 fill-[#09090B]" />
-            <span>INSTANT SLOT LOCKER</span>
+        {/* Modal Header */}
+        <div className="mb-5 pr-12">
+          <div className="inline-block px-3 py-1 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-full text-xs font-dela uppercase shadow-brutal-xs mb-2">
+            ONLINE RESERVATION
           </div>
-          <h2 className="font-dela text-2xl sm:text-4xl uppercase tracking-tighter text-[#09090B]">
-            RESERVE YOUR BATTLE RIG
+          <h2 className="font-dela text-xl sm:text-3xl uppercase tracking-tighter text-[#09090B]">
+            BOOK A GAMING SLOT
           </h2>
           <p className="font-space text-xs sm:text-sm text-[#09090B]/70 font-bold">
-            Select your hardware, slot timing, and snacks. Zero wait time guaranteed.
+            Pick your station, date, and timing. Pay at the cafe counter when you arrive.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Step 1: Select Station */}
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* 1. Station Select */}
           <div>
-            <label className="font-dela text-sm uppercase text-[#09090B] block mb-2">
-              1. SELECT HARDWARE RIG
+            <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-2">
+              1. PICK A GAMING STATION
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {stations.map((st) => (
                 <div
                   key={st.id}
                   onClick={() => setStationId(st.id)}
-                  className={`border-2 border-[#09090B] rounded-[12px] p-3 cursor-pointer transition-all ${
+                  className={`border-2 border-[#09090B] rounded-[10px] p-2.5 cursor-pointer transition-all min-h-[44px] ${
                     stationId === st.id
-                      ? 'bg-[#09090B] text-[#D2E823] shadow-brutal-xs translate-x-[1px] translate-y-[1px]'
+                      ? 'bg-[#09090B] text-[#D2E823] shadow-brutal-xs'
                       : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#D2E823]/20'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-dela text-xs uppercase truncate max-w-[180px]">
+                  <div className="flex items-center justify-between mb-0.5">
+                    <span className="font-dela text-xs uppercase truncate max-w-[170px]">
                       {st.name}
                     </span>
                     <span className="font-mono-code text-xs font-bold">
-                      ₹{st.hourlyRate}/h
+                      ₹{st.hourlyRate}/hr
                     </span>
                   </div>
                   <div className="font-mono-code text-[11px] opacity-80 truncate">
-                    {st.specs.gpu} • {st.specs.display}
+                    {st.specs.gpu}
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Step 2: Date & Time Slot */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* 2. Date & Time Window */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="font-dela text-sm uppercase text-[#09090B] block mb-2">
+              <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
                 2. SELECT DATE
               </label>
               <input
@@ -193,18 +189,18 @@ export default function BookingModal() {
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-3 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none"
+                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
               />
             </div>
 
             <div>
-              <label className="font-dela text-sm uppercase text-[#09090B] block mb-2">
+              <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
                 3. TIME WINDOW
               </label>
               <select
                 value={timeSlot}
                 onChange={(e) => setTimeSlot(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-3 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none"
+                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
               >
                 {timeSlots.map((slot) => (
                   <option key={slot} value={slot}>
@@ -215,10 +211,10 @@ export default function BookingModal() {
             </div>
           </div>
 
-          {/* Step 3: Duration Selection */}
+          {/* 3. Duration */}
           <div>
-            <label className="font-dela text-sm uppercase text-[#09090B] block mb-2">
-              4. DURATION (HOURS)
+            <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
+              4. HOW MANY HOURS?
             </label>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 5, 8].map((h) => (
@@ -226,34 +222,34 @@ export default function BookingModal() {
                   type="button"
                   key={h}
                   onClick={() => setDurationHours(h)}
-                  className={`flex-1 min-w-[60px] py-2.5 rounded-[8px] border-2 border-[#09090B] font-dela text-xs uppercase shadow-brutal-xs transition-all cursor-pointer ${
+                  className={`flex-1 min-w-[55px] py-2 rounded-[8px] border-2 border-[#09090B] font-dela text-xs uppercase shadow-brutal-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center ${
                     durationHours === h
-                      ? 'bg-[#09090B] text-[#D2E823] translate-x-[1px] translate-y-[1px]'
+                      ? 'bg-[#09090B] text-[#D2E823]'
                       : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#D2E823]'
                   }`}
                 >
-                  {h === 8 ? '8H (ALL-NIGHT)' : `${h} HOUR${h > 1 ? 'S' : ''}`}
+                  {h === 8 ? '8H (NIGHT)' : `${h}H`}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Step 4: Food & Energy Add-ons */}
+          {/* 4. Food Add-ons */}
           <div>
-            <label className="font-dela text-sm uppercase text-[#09090B] block mb-2">
-              5. PRE-ORDER GAMING FUEL &amp; MUNCHIES (OPTIONAL)
+            <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
+              5. PRE-ORDER FOOD OR DRINKS (OPTIONAL)
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
               {foodMenu.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-2.5 flex items-center justify-between shadow-brutal-xs"
+                  className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2 flex items-center justify-between shadow-brutal-xs"
                 >
                   <div className="truncate mr-2">
-                    <div className="font-dela text-xs text-[#09090B] truncate">
+                    <div className="font-dela text-[11px] text-[#09090B] truncate">
                       {item.name}
                     </div>
-                    <div className="font-mono-code text-[11px] text-[#09090B]/70 font-bold">
+                    <div className="font-mono-code text-[10px] text-[#09090B]/70 font-bold">
                       ₹{item.price}
                     </div>
                   </div>
@@ -261,7 +257,7 @@ export default function BookingModal() {
                     <button
                       type="button"
                       onClick={() => handleFoodQty(item.id, -1)}
-                      className="w-6 h-6 rounded bg-[#F8F4E8] border border-[#09090B] flex items-center justify-center font-bold text-xs hover:bg-[#D2E823]"
+                      className="w-7 h-7 rounded bg-[#F8F4E8] border border-[#09090B] flex items-center justify-center font-bold text-xs hover:bg-[#D2E823]"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
@@ -271,7 +267,7 @@ export default function BookingModal() {
                     <button
                       type="button"
                       onClick={() => handleFoodQty(item.id, 1)}
-                      className="w-6 h-6 rounded bg-[#F8F4E8] border border-[#09090B] flex items-center justify-center font-bold text-xs hover:bg-[#D2E823]"
+                      className="w-7 h-7 rounded bg-[#F8F4E8] border border-[#09090B] flex items-center justify-center font-bold text-xs hover:bg-[#D2E823]"
                     >
                       <Plus className="w-3 h-3" />
                     </button>
@@ -281,50 +277,44 @@ export default function BookingModal() {
             </div>
           </div>
 
-          {/* Step 5: Gamer Details */}
+          {/* 5. Gamer Info */}
           <div>
-            <label className="font-dela text-sm uppercase text-[#09090B] block mb-2">
-              6. GAMER IDENTITY &amp; CONTACT
+            <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
+              6. YOUR DETAILS
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <input
-                  type="text"
-                  required
-                  placeholder="GAMER TAG (e.g. VENOM_9)"
-                  value={gamerTag}
-                  onChange={(e) => setGamerTag(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-3 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs uppercase focus:outline-none"
-                />
-              </div>
-              <div>
-                <input
-                  type="text"
-                  required
-                  placeholder="FULL NAME"
-                  value={gamerName}
-                  onChange={(e) => setGamerName(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-3 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none"
-                />
-              </div>
-              <div>
-                <input
-                  type="tel"
-                  required
-                  placeholder="PHONE / WHATSAPP"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-3 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none"
-                />
-              </div>
-            </div>
-            <div className="mt-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
                 type="text"
-                placeholder="SPECIAL REQUESTS (e.g., Specific mouse DPI, Low seat height)"
+                required
+                placeholder="GAMER TAG"
+                value={gamerTag}
+                onChange={(e) => setGamerTag(e.target.value)}
+                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs uppercase focus:outline-none min-h-[44px]"
+              />
+              <input
+                type="text"
+                required
+                placeholder="YOUR NAME"
+                value={gamerName}
+                onChange={(e) => setGamerName(e.target.value)}
+                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
+              />
+              <input
+                type="tel"
+                required
+                placeholder="PHONE / WHATSAPP"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
+              />
+            </div>
+            <div className="mt-2">
+              <input
+                type="text"
+                placeholder="SPECIAL REQUEST (OPTIONAL)"
                 value={specialRequests}
                 onChange={(e) => setSpecialRequests(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-2.5 font-mono-code text-xs text-[#09090B] shadow-brutal-xs focus:outline-none"
+                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
               />
             </div>
           </div>
@@ -333,29 +323,29 @@ export default function BookingModal() {
           <div className="flex gap-2">
             <input
               type="text"
-              placeholder="HAVE A PROMO CODE? (TRY FIRSTBLOOD)"
+              placeholder="PROMO CODE (TRY FIRSTBLOOD)"
               value={discountCode}
               onChange={(e) => setDiscountCode(e.target.value)}
-              className="flex-1 bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] px-3 py-2 font-mono-code text-xs uppercase font-bold text-[#09090B] shadow-brutal-xs focus:outline-none"
+              className="flex-1 bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] px-3 py-2 font-mono-code text-xs uppercase font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
             />
             <button
               type="button"
               onClick={handleApplyPromo}
-              className="px-4 py-2 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-[10px] font-dela text-xs uppercase shadow-brutal-xs hover:bg-[#09090B] hover:text-[#D2E823] transition-colors"
+              className="px-4 py-2 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-[8px] font-dela text-xs uppercase shadow-brutal-xs hover:bg-[#09090B] hover:text-[#D2E823] transition-colors min-h-[44px]"
             >
               APPLY
             </button>
           </div>
 
           {/* Price Summary Breakdown */}
-          <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[14px] p-4 font-mono-code text-xs space-y-1.5 shadow-brutal">
+          <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] p-3.5 font-mono-code text-xs space-y-1 shadow-brutal">
             <div className="flex justify-between">
-              <span>Rig ({currentStation?.name}): ₹{currentStation?.hourlyRate} × {durationHours}h</span>
+              <span>{currentStation?.name}: ₹{currentStation?.hourlyRate} × {durationHours}h</span>
               <span className="font-bold">₹{stationCost}</span>
             </div>
             {foodCost > 0 && (
               <div className="flex justify-between">
-                <span>Pre-ordered Food &amp; Fuel</span>
+                <span>Food &amp; Drinks</span>
                 <span className="font-bold">₹{foodCost}</span>
               </div>
             )}
@@ -366,7 +356,7 @@ export default function BookingModal() {
               </div>
             )}
             <div className="pt-2 border-t-2 border-[#09090B] flex justify-between items-center text-sm font-dela text-[#09090B]">
-              <span>TOTAL DUE AT CAFE</span>
+              <span>TOTAL DUE AT DESK</span>
               <span className="text-xl text-[#09090B]">₹{totalAmount}</span>
             </div>
           </div>
@@ -374,9 +364,9 @@ export default function BookingModal() {
           {/* Submit Action */}
           <button
             type="submit"
-            className="w-full btn-brutal-acid py-4 text-sm rounded-[12px] shadow-brutal flex items-center justify-center gap-2"
+            className="w-full btn-brutal-acid py-3.5 text-sm rounded-[10px] shadow-brutal flex items-center justify-center gap-2 min-h-[48px]"
           >
-            <span>CONFIRM RESERVATION &amp; GET PASS</span>
+            <span>CONFIRM AND GET PASS</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>

@@ -50,124 +50,124 @@ interface GamingContextType {
 const defaultStations: GamingStation[] = [
   {
     id: 'station-god-01',
-    name: 'TITAN-01: RTX 4090 MONSTER',
+    name: 'PC 01: RTX 4090 (360Hz)',
     category: 'god-pc',
     hourlyRate: 180,
     specs: {
-      gpu: 'NVIDIA GeForce RTX 4090 24GB Liquid',
-      cpu: 'Intel Core i9-14900KS (6.2 GHz)',
-      ram: '64GB G.Skill Trident Z5 DDR5-7200',
-      display: 'BenQ ZOWIE XL2566K 360Hz 0.5ms DyAc 2',
-      peripherals: 'Wooting 60HE + Razer DeathAdder V3 Pro 8K',
-      seat: 'Secretlab TITAN Evo 2024 Series',
+      gpu: 'RTX 4090 24GB',
+      cpu: 'Intel Core i9-14900KS',
+      ram: '64GB DDR5',
+      display: '25-inch BenQ 360Hz',
+      peripherals: 'Wooting 60HE keyboard and Razer mouse',
+      seat: 'Secretlab Titan chair',
     },
     status: 'available',
     image: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1000&q=80',
-    features: ['360 FPS Esports Locked', 'Custom Waterloop', 'Ultra-Low 2ms Ping', 'Stream-Ready Dual PC Cam'],
+    features: ['360Hz display', 'Low ping fiber internet', 'Mechanical keyboard', 'Comfortable chair'],
   },
   {
     id: 'station-god-02',
-    name: 'TITAN-02: RTX 4090 OMEN',
+    name: 'PC 02: RTX 4090 (OLED)',
     category: 'god-pc',
     hourlyRate: 180,
     specs: {
-      gpu: 'NVIDIA GeForce RTX 4090 24GB',
-      cpu: 'AMD Ryzen 9 7950X3D (3D V-Cache)',
-      ram: '64GB Corsair Dominator Titanium DDR5',
-      display: 'ASUS ROG Swift OLED PG27AQDM 240Hz 0.03ms',
-      peripherals: 'Logitech G PRO X TKL + Superlight 2 DEX',
-      seat: 'Herman Miller x Logitech G Embody',
+      gpu: 'RTX 4090 24GB',
+      cpu: 'AMD Ryzen 9 7950X3D',
+      ram: '64GB DDR5',
+      display: '27-inch ASUS ROG OLED 240Hz',
+      peripherals: 'Logitech G PRO keyboard and Superlight mouse',
+      seat: 'Herman Miller Embody chair',
     },
     status: 'occupied',
     currentGamer: 'CYBER_WOLF',
     activeUntil: '14:30',
     image: 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1000&q=80',
-    features: ['OLED True 0.03ms Black', 'Lossless Discord Voice', 'Tournament Audio Mixer', 'Noise Cancelling Headset'],
+    features: ['OLED screen', 'Fast wireless mouse', 'Noise cancelling headset', 'Discord ready'],
   },
   {
     id: 'station-pro-03',
-    name: 'PRO-03: APEX PREDATOR',
+    name: 'PC 03: RTX 4070 Ti (280Hz)',
     category: 'pro-pc',
     hourlyRate: 120,
     specs: {
-      gpu: 'NVIDIA GeForce RTX 4070 Ti SUPER 16GB',
-      cpu: 'AMD Ryzen 7 7800X3D Gaming King',
-      ram: '32GB Kingston Fury Beast DDR5-6000',
-      display: 'Alienware 27" 280Hz Fast IPS 1ms',
-      peripherals: 'SteelSeries Apex Pro Rapid Trigger + Prime WL',
-      seat: 'Noblechairs HERO Black Edition',
+      gpu: 'RTX 4070 Ti Super 16GB',
+      cpu: 'AMD Ryzen 7 7800X3D',
+      ram: '32GB DDR5',
+      display: '27-inch Alienware 280Hz IPS',
+      peripherals: 'SteelSeries Apex Pro keyboard and mouse',
+      seat: 'Noblechairs gaming chair',
     },
     status: 'available',
     image: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=1000&q=80',
-    features: ['280Hz High Frame Rate', 'Esports Tuned Config', 'Discord Pre-Authenticated', 'Dual 1000Mbps Fiber'],
+    features: ['280Hz screen', 'Great for Valorant and CS2', 'Mechanical keyboard', 'Fast connection'],
   },
   {
     id: 'station-ps5-04',
-    name: 'POD-04: PS5 PRO 4K ARENA',
+    name: 'PS5 POD 04: 65-inch OLED',
     category: 'ps5',
     hourlyRate: 140,
     specs: {
-      gpu: 'Sony PS5 Pro 2TB Custom RDNA 3',
-      cpu: 'Custom AMD Zen 2 Octa-Core',
-      ram: '16GB GDDR6 + 2GB DDR5',
-      display: '65" LG G3 OLED evo 4K 120Hz Dolby Vision',
-      peripherals: '2x DualSense Edge Controllers + Charging Dock',
-      seat: 'Custom Ultra-Plush Lazyboy Gaming Couch',
+      gpu: 'Sony PS5 Pro Console',
+      cpu: 'AMD Zen 2 Octa-Core',
+      ram: '16GB GDDR6',
+      display: '65-inch LG 4K OLED 120Hz',
+      peripherals: '2 DualSense controllers',
+      seat: 'Large plush sofa couch',
     },
     status: 'available',
     image: 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=1000&q=80',
-    features: ['Co-Op Couch Battles', 'PS Plus Deluxe 500+ Games', 'JBL Cinema 9.1 Dolby Atmos', 'Snack Tray Mounts'],
+    features: ['Two controllers included', '500+ games library', 'Sofa seating', 'Big screen gaming'],
   },
   {
     id: 'station-sim-05',
-    name: 'SIM-05: FANATEC GT3 COCKPIT',
+    name: 'SIM 05: RACING COCKPIT',
     category: 'sim-racing',
     hourlyRate: 260,
     specs: {
-      gpu: 'NVIDIA RTX 4090 Extreme Dedicated Sim PC',
+      gpu: 'RTX 4090 Sim PC',
       cpu: 'Intel Core i9-14900KF',
       ram: '64GB DDR5',
-      display: 'Triple 32" Samsung Odyssey G7 240Hz 1000R',
-      peripherals: 'Fanatec Podium DD2 25Nm + ClubSport V3 Load Cell',
-      seat: 'Sim-Lab P1X Pro Rig with Sparco Circuit Seat',
+      display: 'Triple 32-inch curved screens (240Hz)',
+      peripherals: 'Fanatec DD2 wheel and load cell pedals',
+      seat: 'Sparco bucket racing seat',
     },
     status: 'available',
     image: 'https://images.unsplash.com/photo-1547394765-185e1e68f34e?auto=format&fit=crop&w=1000&q=80',
-    features: ['Force Feedback 25Nm', 'H-Pattern + Sequential Shifter', 'Sim-Hub Telemetry Dash', 'Tactile ButtKicker Transducers'],
+    features: ['Direct drive force feedback', '3 screen wrap view', 'Clutch and paddle shifters', 'Racing bucket seat'],
   },
   {
     id: 'station-vr-06',
-    name: 'VR-06: CYBER MATRIX BOOTH',
+    name: 'VR 06: OPEN SPACE BOOTH',
     category: 'vr',
     hourlyRate: 200,
     specs: {
-      gpu: 'NVIDIA RTX 4080 Super 16GB',
+      gpu: 'RTX 4080 Super',
       cpu: 'AMD Ryzen 7 7800X3D',
       ram: '32GB DDR5',
-      display: 'Meta Quest 3 512GB 120Hz 4K+ Infinite Display',
-      peripherals: 'Active Haptic Vests + Pro Touch Controllers',
-      seat: '5m x 5m Padded Arena with Suspension Ceiling Cables',
+      display: 'Meta Quest 3 512GB 120Hz',
+      peripherals: 'Touch pro controllers',
+      seat: '5x5 meter padded room',
     },
     status: 'available',
     image: 'https://images.unsplash.com/photo-1622979135225-d2ba269bc1df?auto=format&fit=crop&w=1000&q=80',
-    features: ['Full Room-Scale Movement', 'Zero-Latency Wireless Stream', 'Beat Saber & HL: Alyx Ready', 'Sanitized Face Cushions'],
+    features: ['Full room movement', 'Beat Saber and Half-Life ready', 'Clean sanitized headsets', 'Wireless connection'],
   },
   {
     id: 'station-vip-07',
-    name: 'VIP-07: THE WAR ROOM (5-MAN SUITE)',
+    name: 'VIP 07: 5-PLAYER PRIVATE ROOM',
     category: 'vip-lounge',
     hourlyRate: 650,
     specs: {
-      gpu: '5x RTX 4080 Super Custom Watercooled Rigs',
+      gpu: '5x RTX 4080 Super PCs',
       cpu: '5x Intel Core i7-14700K',
       ram: '5x 32GB DDR5',
-      display: '5x 280Hz 2K Gaming Displays + 75" Strategy Coach TV',
-      peripherals: 'Complete HyperX & SteelSeries Tourney Gear',
-      seat: '5x Secretlab TITAN Chairs + Private Lounge Section',
+      display: '5x 280Hz screens plus 75-inch TV',
+      peripherals: 'Full mechanical sets for 5 players',
+      seat: '5 gaming chairs with private lounge',
     },
     status: 'available',
     image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1000&q=80',
-    features: ['Soundproof Scrim Room', 'Private Mini-Bar & Fridge', 'Coach Replay Tactical Board', 'Dedicated 1Gbps Private VLAN'],
+    features: ['Soundproof private room', '5 PCs for full team', 'Big TV for replays', 'Private snack fridge'],
   },
 ];
 
@@ -182,7 +182,7 @@ const defaultGames: Game[] = [
     fpsTarget: '500+ FPS',
     isTrending: true,
     isNewDrop: false,
-    description: 'Riot Games 5v5 tactical shooter. All tournament agent unlocks available, 2ms local Indian server ping.',
+    description: '5v5 tactical shooter. All agents unlocked, low ping Indian servers.',
   },
   {
     id: 'game-cs2',
@@ -194,7 +194,7 @@ const defaultGames: Game[] = [
     fpsTarget: '400+ FPS',
     isTrending: true,
     isNewDrop: false,
-    description: 'Valve Source 2 masterpiece. Sub-tick precision, Faceit AC pre-configured, community retake servers.',
+    description: 'Competitive bomb defusal. Fast tick rate and practice servers ready.',
   },
   {
     id: 'game-wukong',
@@ -203,10 +203,10 @@ const defaultGames: Game[] = [
     platforms: ['PC', 'PS5'],
     cover: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=600&q=80',
     rating: '9.9',
-    fpsTarget: '120 FPS DLSS 3.5',
+    fpsTarget: '120 FPS 4K',
     isTrending: true,
     isNewDrop: true,
-    description: 'Unreal Engine 5 epic mythological action RPG with full ray tracing on RTX 4090.',
+    description: 'Action story game with high graphics running smooth on RTX 4090.',
   },
   {
     id: 'game-fc25',
@@ -218,7 +218,7 @@ const defaultGames: Game[] = [
     fpsTarget: '120 FPS 4K',
     isTrending: true,
     isNewDrop: true,
-    description: 'Next-gen HyperMotionV football. Instant 1v1 and 2v2 multiplayer tournament setups.',
+    description: 'Latest football game. Play 1v1 or 2v2 with friends on the couch.',
   },
   {
     id: 'game-acc',
@@ -230,7 +230,7 @@ const defaultGames: Game[] = [
     fpsTarget: '165 FPS Triple Screen',
     isTrending: true,
     isNewDrop: false,
-    description: 'Official GT World Challenge sim. Tuned for Fanatec Direct Drive with 100% force feedback accuracy.',
+    description: 'Real GT racing sim configured for the Fanatec wheel and pedals.',
   },
   {
     id: 'game-tekken8',
@@ -239,22 +239,22 @@ const defaultGames: Game[] = [
     platforms: ['PS5', 'PC'],
     cover: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80',
     rating: '9.7',
-    fpsTarget: '60 FPS Locked 0ms Lag',
+    fpsTarget: '60 FPS Solid',
     isTrending: true,
     isNewDrop: false,
-    description: 'Aggressive heat-gauge fighting mechanics. Arcade stick and DualSense controller options.',
+    description: 'Fast fighting game. Play on controllers or arcade stick.',
   },
   {
     id: 'game-cyberpunk',
-    title: 'CYBERPUNK 2077: PHANTOM LIBERTY',
+    title: 'CYBERPUNK 2077',
     category: 'rpg-aaa',
     platforms: ['PC'],
     cover: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
     rating: '9.9',
-    fpsTarget: '110 FPS Overdrive RT',
+    fpsTarget: '100+ FPS Ultra',
     isTrending: false,
     isNewDrop: false,
-    description: 'Full Path Tracing on RTX 4090. Complete Dogtown story expansion and 4K HDR enabled.',
+    description: 'Open world city game with full ray tracing and high detail.',
   },
   {
     id: 'game-forza',
@@ -263,10 +263,10 @@ const defaultGames: Game[] = [
     platforms: ['SIM', 'PC'],
     cover: 'https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=600&q=80',
     rating: '9.5',
-    fpsTarget: '144 FPS 4K Ultra',
+    fpsTarget: '144 FPS 4K',
     isTrending: false,
     isNewDrop: false,
-    description: 'Explore dynamic open-world Mexico with over 700 tuned supercars and drift tracks.',
+    description: 'Fun open world racing with over 700 cars on wheel or controller.',
   },
   {
     id: 'game-apex',
@@ -275,10 +275,10 @@ const defaultGames: Game[] = [
     platforms: ['PC', 'PS5'],
     cover: 'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?auto=format&fit=crop&w=600&q=80',
     rating: '9.4',
-    fpsTarget: '300 FPS Locked',
+    fpsTarget: '240 FPS Locked',
     isTrending: true,
     isNewDrop: false,
-    description: 'Fast-paced hero shooter Battle Royale. High tick-rate competitive scrims.',
+    description: 'Fast squad battle royale with clean high frame rates.',
   },
   {
     id: 'game-marvel',
@@ -287,10 +287,10 @@ const defaultGames: Game[] = [
     platforms: ['PC', 'PS5'],
     cover: 'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=600&q=80',
     rating: '9.6',
-    fpsTarget: '240 FPS Ultra',
+    fpsTarget: '240 FPS',
     isTrending: true,
     isNewDrop: true,
-    description: 'Super-powered 6v6 team PvP brawler with destructible environments and dynamic team-up skills.',
+    description: '6v6 team superhero shooter with destructive maps.',
   },
   {
     id: 'game-beatsaber',
@@ -299,149 +299,149 @@ const defaultGames: Game[] = [
     platforms: ['VR'],
     cover: 'https://images.unsplash.com/photo-1592478411213-6153e4ebc07d?auto=format&fit=crop&w=600&q=80',
     rating: '9.9',
-    fpsTarget: '120Hz Native VR',
+    fpsTarget: '120Hz VR',
     isTrending: true,
     isNewDrop: false,
-    description: 'Rhythm and reflex slasher with over 100+ EDM, Rock, and Hip-Hop custom track packs.',
+    description: 'Slash music blocks in virtual reality with 100+ songs.',
   },
   {
     id: 'game-gta',
-    title: 'GTA V: NOPIXEL RP & ONLINE',
+    title: 'GTA V (ONLINE & RP)',
     category: 'rpg-aaa',
     platforms: ['PC'],
     cover: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?auto=format&fit=crop&w=600&q=80',
     rating: '9.3',
-    fpsTarget: '180 FPS NaturalVision',
+    fpsTarget: '180 FPS',
     isTrending: false,
     isNewDrop: false,
-    description: 'Custom FiveM Indian RP server setups and GTA Online heists with high-end graphic overhaul.',
+    description: 'Play GTA Online heists or join custom FiveM roleplay servers.',
   },
 ];
 
 const defaultFoodItems: FoodItem[] = [
   {
     id: 'food-rb',
-    name: 'Red Bull Energy 250ml',
+    name: 'Red Bull 250ml',
     category: 'drinks',
     price: 140,
     isPopular: true,
     isSoldOut: false,
-    description: 'Chilled taurine & caffeine boost for marathon gaming sessions.',
-    tag: 'CAFFEINE BOOST',
+    description: 'Chilled energy drink served cold to your station.',
+    tag: 'ENERGY DRINK',
   },
   {
     id: 'food-monster',
-    name: 'Monster Mango Loco 350ml',
+    name: 'Monster Mango 350ml',
     category: 'drinks',
     price: 160,
     isPopular: true,
     isSoldOut: false,
-    description: 'Juiced energy blend with exotic mango and citrus punch.',
-    tag: 'GAMER FAVORITE',
+    description: 'Sweet tropical mango energy drink in a big chilled can.',
+    tag: 'POPULAR',
   },
   {
     id: 'food-nitro',
-    name: 'Nitro Cold Brew Black',
+    name: 'Cold Brew Coffee',
     category: 'drinks',
     price: 130,
     isPopular: false,
     isSoldOut: false,
-    description: 'Slow-steeped Arabica infused with nitrogen for velvety crema.',
-    tag: '100% ARABICA',
+    description: 'Black chilled coffee for a clean boost with no sugar.',
+    tag: 'COLD COFFEE',
   },
   {
     id: 'food-nachos',
-    name: 'Loaded Cyber Nachos',
+    name: 'Loaded Cheese Nachos',
     category: 'bites',
     price: 199,
     isPopular: true,
     isSoldOut: false,
-    description: 'Warm tortilla crisps, molten cheese lava, jalapeños, and fresh salsa.',
-    tag: 'HOT & CRUNCHY',
+    description: 'Warm tortilla chips with warm cheese sauce and jalapeños.',
+    tag: 'HOT SNACK',
   },
   {
     id: 'food-burger',
-    name: 'PlayAftr Beast Smash Burger',
+    name: 'PlayAftr Smash Burger',
     category: 'burgers',
     price: 269,
     isPopular: true,
     isSoldOut: false,
-    description: 'Double smashed patty, melted sharp cheddar, caramelized onions, secret acid sauce.',
-    tag: 'CHEF SPECIAL',
+    description: 'Fresh grilled patty with cheddar cheese, onions, and house sauce.',
+    tag: 'BESTSELLER',
   },
   {
     id: 'food-fries',
-    name: 'Truffle & Parmesan Crispy Fries',
+    name: 'Crispy Fries with Dip',
     category: 'bites',
     price: 179,
     isPopular: false,
     isSoldOut: false,
-    description: 'Golden skin-on shoestring fries tossed in white truffle oil and aged parmesan.',
-    tag: 'SNACK TIER',
+    description: 'Hot golden fries served with garlic mayo dip.',
+    tag: 'FRIES',
   },
   {
     id: 'food-tenders',
-    name: 'Peri-Peri Fried Chicken Tenders',
+    name: 'Crispy Chicken Tenders',
     category: 'bites',
     price: 239,
     isPopular: true,
     isSoldOut: false,
-    description: '5 pieces crispy buttermilk dredged tenders served with smokey chipotle dip.',
-    tag: 'HIGH PROTEIN',
+    description: '5 pieces of boneless fried chicken with sweet chili sauce.',
+    tag: 'CHICKEN',
   },
   {
     id: 'food-shake',
-    name: 'Nutella Blast Thickshake',
+    name: 'Chocolate Nutella Shake',
     category: 'drinks',
     price: 189,
     isPopular: true,
     isSoldOut: false,
-    description: 'Creamy artisanal vanilla gelato whipped with generous Nutella swirls.',
-    tag: 'SWEET RECHARGE',
+    description: 'Thick cold chocolate shake blended with real Nutella.',
+    tag: 'THICKSHAKE',
   },
 ];
 
 const defaultTournaments: Tournament[] = [
   {
     id: 'tourney-val-01',
-    title: 'PLAYAFTR VALORANT INVITATIONAL 5v5',
+    title: 'VALORANT 5v5 WEEKEND CUP',
     game: 'VALORANT (PC)',
-    date: 'SAT, DEC 05, 2026',
-    time: '14:00 IST',
-    prizePool: '₹75,000 INR',
-    entryFee: '₹1,500 / Team',
-    format: 'Double Elimination • BO3 Finals',
+    date: 'SATURDAY, DEC 05, 2026',
+    time: '2:00 PM',
+    prizePool: '₹75,000 CASH',
+    entryFee: '₹1,500 per team',
+    format: '16 Teams, Double Elimination',
     maxSlots: 16,
     registeredSlots: 14,
-    badge: 'FLAGSHIP LAN',
+    badge: 'LAN TOURNAMENT',
     status: 'upcoming',
   },
   {
     id: 'tourney-tekken-02',
-    title: 'IRON FIST BRAWL: TEKKEN 8 LOCAL',
+    title: 'TEKKEN 8 LOCAL 1v1',
     game: 'TEKKEN 8 (PS5)',
-    date: 'SUN, DEC 06, 2026',
-    time: '17:00 IST',
-    prizePool: '₹25,000 INR',
-    entryFee: '₹400 / Player',
-    format: '1v1 Double Elimination • BO5',
+    date: 'SUNDAY, DEC 06, 2026',
+    time: '5:00 PM',
+    prizePool: '₹25,000 CASH',
+    entryFee: '₹400 per player',
+    format: '32 Players, Best of 5',
     maxSlots: 32,
     registeredSlots: 28,
-    badge: 'FIGHTING ARENA',
+    badge: 'FIGHTING NIGHT',
     status: 'upcoming',
   },
   {
     id: 'tourney-sim-03',
-    title: 'SPA-FRANCORCHAMPS 1HR GT3 ENDURANCE',
-    game: 'ASSETTO CORSA COMP (SIM RIG)',
-    date: 'FRI, DEC 11, 2026',
-    time: '19:00 IST',
-    prizePool: '₹35,000 INR',
-    entryFee: '₹600 / Driver',
-    format: 'Fixed Setup GT3 • Dynamic Weather',
+    title: 'GT3 RACING TIME TRIAL',
+    game: 'ASSETTO CORSA (SIM)',
+    date: 'FRIDAY, DEC 11, 2026',
+    time: '7:00 PM',
+    prizePool: '₹35,000 CASH',
+    entryFee: '₹600 per driver',
+    format: '12 Drivers, Fastest Lap Battle',
     maxSlots: 12,
     registeredSlots: 9,
-    badge: 'SIM RACING LEAGUE',
+    badge: 'SIM RACING',
     status: 'upcoming',
   },
 ];
@@ -454,14 +454,14 @@ const defaultBookings: Booking[] = [
     phone: '+91 98765 43210',
     email: 'vikram@playaftr.gg',
     stationId: 'station-god-02',
-    stationName: 'TITAN-02: RTX 4090 OMEN',
+    stationName: 'PC 02: RTX 4090 (OLED)',
     stationCategory: 'god-pc',
     date: '2026-11-23',
-    timeSlot: '12:30 - 14:30',
+    timeSlot: '12:30 PM - 02:30 PM',
     durationHours: 2,
     foodItems: [
-      { id: 'food-rb', name: 'Red Bull Energy 250ml', price: 140, quantity: 2 },
-      { id: 'food-nachos', name: 'Loaded Cyber Nachos', price: 199, quantity: 1 },
+      { id: 'food-rb', name: 'Red Bull 250ml', price: 140, quantity: 2 },
+      { id: 'food-nachos', name: 'Loaded Cheese Nachos', price: 199, quantity: 1 },
     ],
     subtotal: 360 + 280 + 199,
     discount: 50,
@@ -469,7 +469,7 @@ const defaultBookings: Booking[] = [
     status: 'active',
     passPin: '4921',
     createdAt: '2026-11-23T11:00:00Z',
-    specialRequests: 'Prefer low DPI 800 profile on mouse',
+    specialRequests: 'Mouse set to 800 DPI please',
   },
   {
     id: 'AFTR-6421',
@@ -478,13 +478,13 @@ const defaultBookings: Booking[] = [
     phone: '+91 98111 22334',
     email: 'rohit@playaftr.gg',
     stationId: 'station-sim-05',
-    stationName: 'SIM-05: FANATEC GT3 COCKPIT',
+    stationName: 'SIM 05: RACING COCKPIT',
     stationCategory: 'sim-racing',
     date: '2026-11-23',
-    timeSlot: '16:00 - 19:00',
+    timeSlot: '04:00 PM - 07:00 PM',
     durationHours: 3,
     foodItems: [
-      { id: 'food-monster', name: 'Monster Mango Loco 350ml', price: 160, quantity: 1 },
+      { id: 'food-monster', name: 'Monster Mango 350ml', price: 160, quantity: 1 },
     ],
     subtotal: 780 + 160,
     discount: 0,
@@ -500,13 +500,13 @@ const defaultBookings: Booking[] = [
     phone: '+91 97777 88990',
     email: 'ananya@playaftr.gg',
     stationId: 'station-ps5-04',
-    stationName: 'POD-04: PS5 PRO 4K ARENA',
+    stationName: 'PS5 POD 04: 65-inch OLED',
     stationCategory: 'ps5',
     date: '2026-11-22',
-    timeSlot: '18:00 - 20:00',
+    timeSlot: '06:00 PM - 08:00 PM',
     durationHours: 2,
     foodItems: [
-      { id: 'food-burger', name: 'PlayAftr Beast Smash Burger', price: 269, quantity: 2 },
+      { id: 'food-burger', name: 'PlayAftr Smash Burger', price: 269, quantity: 2 },
     ],
     subtotal: 280 + 538,
     discount: 80,
@@ -526,7 +526,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
   const [bookings, setBookings] = useState<Booking[]>(defaultBookings);
   const [tournaments] = useState<Tournament[]>(defaultTournaments);
   const [announcementText, setAnnouncementText] = useState<string>(
-    '⚡ WELCOME TO PLAYAFTR GAMING CAFE — 1000MBPS DUAL-FIBER LEASED LINES // RTX 4090 GOD-RIGS // FANATEC DD2 SIM RACING // OPEN 24/7 // BOOK YOUR SLOTS ONLINE!'
+    'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 24/7 : BOOK ONLINE OR WALK IN'
   );
 
   const [selectedStationForBooking, setSelectedStationForBooking] = useState<GamingStation | null>(null);
@@ -534,7 +534,6 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
   const [lastCreatedBooking, setLastCreatedBooking] = useState<Booking | null>(null);
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
 
-  // Load from LocalStorage on mount
   useEffect(() => {
     try {
       const savedStations = localStorage.getItem('playaftr_stations');
@@ -551,12 +550,9 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
 
       const savedAnnounce = localStorage.getItem('playaftr_announcement');
       if (savedAnnounce) setAnnouncementText(savedAnnounce);
-    } catch {
-      // Fallback to default
-    }
+    } catch {}
   }, []);
 
-  // Sync state to LocalStorage
   useEffect(() => {
     try {
       localStorage.setItem('playaftr_stations', JSON.stringify(stations));
@@ -587,7 +583,6 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
     } catch {}
   }, [announcementText]);
 
-  // Derived stats
   const totalRevenue = bookings
     .filter((b) => b.status !== 'cancelled')
     .reduce((acc, curr) => acc + curr.totalAmount, 0);
@@ -676,7 +671,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
 
     let discount = 0;
     if (bookingData.discountCode && bookingData.discountCode.toUpperCase() === 'FIRSTBLOOD') {
-      discount = Math.round(subtotal * 0.2); // 20% off
+      discount = Math.round(subtotal * 0.2);
     } else if (bookingData.discountCode && bookingData.discountCode.toUpperCase() === 'ACID100') {
       discount = 100;
     }
@@ -709,11 +704,10 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
 
     setBookings((prev) => [newBooking, ...prev]);
 
-    // Update station status to occupied if booked for right now
     updateStation(targetStation.id, {
       status: 'occupied',
       currentGamer: bookingData.gamerTag.toUpperCase(),
-      activeUntil: bookingData.timeSlot.split('-')[1]?.trim() || 'Next 2h',
+      activeUntil: bookingData.timeSlot.split('-')[1]?.trim() || '2 hours',
     });
 
     setLastCreatedBooking(newBooking);
@@ -739,7 +733,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
     setFoodMenu(defaultFoodItems);
     setBookings(defaultBookings);
     setAnnouncementText(
-      '⚡ WELCOME TO PLAYAFTR GAMING CAFE — 1000MBPS DUAL-FIBER LEASED LINES // RTX 4090 GOD-RIGS // FANATEC DD2 SIM RACING // OPEN 24/7 // BOOK YOUR SLOTS ONLINE!'
+      'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 24/7 : BOOK ONLINE OR WALK IN'
     );
     try {
       localStorage.clear();
