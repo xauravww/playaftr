@@ -94,7 +94,7 @@ const defaultStations: GamingStation[] = [
       cpu: 'AMD Ryzen 7 7800X3D',
       ram: '32GB DDR5',
       display: '27-inch Alienware 280Hz IPS',
-      peripherals: 'SteelSeries Apex Pro keyboard and mouse',
+      peripherals: 'SteelSeries mechanical keyboard and mouse',
       seat: 'Noblechairs gaming chair',
     },
     status: 'available',
