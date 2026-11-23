@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
-import { GameCategory } from '@/types';
-import { Search } from 'lucide-react';
+import { GameCategory, GamingStation } from '@/types';
+import { Search, ArrowRight } from 'lucide-react';
+import GuestBookingModal from '@/components/GuestBookingModal';
+import GameCoverArt from '@/components/GameCoverArt';
 
 const categoryFilters: { id: GameCategory | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -16,9 +18,16 @@ const categoryFilters: { id: GameCategory | 'all'; label: string }[] = [
 ];
 
 export default function GamesSection() {
-  const { games, setIsBookingModalOpen } = useGamingCafe();
+  const { games } = useGamingCafe();
   const [selectedCategory, setSelectedCategory] = useState<GameCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [selectedStation, setSelectedStation] = useState<GamingStation | null>(null);
+
+  const openBooking = (station: GamingStation | null) => {
+    setSelectedStation(station);
+    setBookingOpen(true);
+  };
 
   const filteredGames = games.filter((game) => {
     const matchesCategory = selectedCategory === 'all' || game.category === selectedCategory;
@@ -42,16 +51,25 @@ export default function GamesSection() {
           </p>
         </div>
 
-        {/* Search Input */}
-        <div className="w-full md:w-72 relative">
-          <input
-            type="text"
-            placeholder="Search games..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] px-3.5 py-2 pl-9 font-mono-code text-xs font-bold text-[#09090B] placeholder-[#09090B]/50 shadow-brutal-xs focus:outline-none min-h-[44px]"
-          />
-          <Search className="w-4 h-4 text-[#09090B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        {/* Search Input + Book a slot */}
+        <div className="flex flex-col items-stretch gap-3 w-full md:w-72">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Search games..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] px-3.5 py-2 pl-9 font-mono-code text-xs font-bold text-[#09090B] placeholder-[#09090B]/50 shadow-brutal-xs focus:outline-none min-h-[44px]"
+            />
+            <Search className="w-4 h-4 text-[#09090B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+          <button
+            onClick={() => openBooking(null)}
+            className="btn-brutal-acid text-xs py-2.5 rounded-[8px] shadow-brutal flex items-center justify-center gap-1.5 min-h-[44px]"
+          >
+            <span>Book a slot</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
@@ -80,11 +98,7 @@ export default function GamesSection() {
             className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] overflow-hidden flex flex-col justify-between shadow-brutal-xs hover:translate-x-[1px] hover:translate-y-[1px] transition-transform"
           >
             <div className="relative h-32 sm:h-36 w-full bg-[#09090B]">
-              <img
-                src={game.cover}
-                alt={game.title}
-                className="w-full h-full object-cover"
-              />
+              <GameCoverArt game={game} />
               <div className="absolute bottom-2 left-2 flex gap-1">
                 {game.platforms.map((p) => (
                   <span
@@ -108,15 +122,21 @@ export default function GamesSection() {
               </div>
 
               <button
-                onClick={() => setIsBookingModalOpen(true)}
+                onClick={() => openBooking(null)}
                 className="w-full btn-brutal-outline text-[11px] py-1.5 rounded-[6px] min-h-[36px]"
               >
-                Play game
+                Book a slot
               </button>
             </div>
           </div>
         ))}
       </div>
+
+      <GuestBookingModal
+        open={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        initialStation={selectedStation}
+      />
     </section>
   );
 }

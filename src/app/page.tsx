@@ -3,9 +3,7 @@
 import React from 'react';
 import Navbar from '@/components/Navbar';
 import HeroSection from '@/components/HeroSection';
-import StationsSection from '@/components/StationsSection';
 import GamesSection from '@/components/GamesSection';
-import FoodSection from '@/components/FoodSection';
 import LocationSection from '@/components/LocationSection';
 import Footer from '@/components/Footer';
 import BookingModal from '@/components/BookingModal';
@@ -20,14 +18,8 @@ export default function Home() {
       {/* Hero Section */}
       <HeroSection />
 
-      {/* Stations and Prices */}
-      <StationsSection />
-
       {/* Games Catalog */}
       <GamesSection />
-
-      {/* Cafe Menu */}
-      <FoodSection />
 
       {/* Location and Hours */}
       <LocationSection />

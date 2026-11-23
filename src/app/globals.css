@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Press+Start+2P&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -10,6 +10,7 @@
   --font-dela: 'Dela Gothic One', cursive, sans-serif;
   --font-space: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+  --font-pixel: 'Press Start 2P', 'JetBrains Mono', monospace;
 }
 
 * {
@@ -29,6 +30,19 @@ body {
   min-height: 100vh;
 }
 
+/* Flex-column layout roots (main / nav wrappers) must never stretch past the viewport.
+   Without `min-width: 0`, a child with long nowrap content (e.g. the games category tabs)
+   forces the whole page to a wide desktop width on mobile. */
+main,
+.wrap-flex {
+  width: 100%;
+}
+
+main > * {
+  width: 100%;
+  min-width: 0;
+}
+
 /* Font Families */
 .font-dela {
   font-family: 'Dela Gothic One', cursive, sans-serif;
@@ -41,6 +55,60 @@ body {
 
 .font-mono-code {
   font-family: 'JetBrains Mono', monospace;
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+}
+
+/* ---------- CRT / arcade effects ---------- */
+/* Scanline overlay (fixed) */
+.crt-scanlines {
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(9, 9, 11, 0.12) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+  mix-blend-mode: multiply;
+}
+
+/* Neon glow for lime accent text/elements */
+.neon-lime {
+  color: #d2e823;
+  text-shadow: 0 0 4px rgba(210, 232, 35, 0.6), 0 0 12px rgba(210, 232, 35, 0.35);
+}
+
+.neon-glow {
+  box-shadow: 0 0 6px rgba(210, 232, 35, 0.5), 0 0 18px rgba(210, 232, 35, 0.25);
+}
+
+/* Pulsing LED dot */
+@keyframes led-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px rgba(210,232,35,0.9); }
+  50% { opacity: 0.4; box-shadow: 0 0 2px rgba(210,232,35,0.3); }
+}
+.led-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #d2e823;
+  animation: led-pulse 1.6s ease-in-out infinite;
+}
+
+/* CRT image treatment */
+.crt-frame {
+  position: relative;
+}
+.crt-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(9,9,11,0) 0 2px, rgba(9,9,11,0.18) 3px 4px);
+  pointer-events: none;
+  border-radius: inherit;
 }
 
 /* Hard Shadows without blur */

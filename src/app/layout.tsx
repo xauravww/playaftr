@@ -4,15 +4,15 @@ import { GamingCafeProvider } from '@/context/GamingCafeContext';
 import CustomCursor from '@/components/CustomCursor';
 
 export const metadata: Metadata = {
-  title: 'PLAYAFTR : Gaming Cafe in Delhi (PC, PS5, Racing Sim)',
+  title: 'PLAYAFTR : Gaming Cafe in Delhi — Open 24/7',
   description:
-    'Gaming cafe in Hauz Khas, New Delhi. RTX 4090 PCs, BenQ 360Hz monitors, PS5 pods, and Fanatec racing setups. Open 24 hours every day.',
+    'Gaming cafe in Hauz Khas, New Delhi. Play GTA VI and many other games on our consoles, with proper seating and plenty of space. Open 24/7.',
   keywords: [
     'Gaming cafe Delhi',
-    'RTX 4090 gaming',
-    'PS5 cafe',
-    'Racing simulator Delhi',
+    'Game cafe Hauz Khas',
+    '24/7 gaming',
     'LAN tournaments',
+    'PG and console gaming',
     'PlayAftr Hauz Khas',
   ],
 };
@@ -35,6 +35,9 @@ export default function RootLayout({
       <body className="antialiased min-h-screen bg-[#F8F4E8] text-[#09090B] font-space selection:bg-[#D2E823] selection:text-[#09090B] overflow-x-hidden">
         {/* Global SVG Noise Overlay (3% opacity) */}
         <div className="fixed inset-0 pointer-events-none z-[9000] svg-noise-bg" aria-hidden="true" />
+
+        {/* CRT scanline overlay for retro arcade feel */}
+        <div className="crt-scanlines fixed inset-0 pointer-events-none z-[8990]" aria-hidden="true" />
 
         {/* Custom Mix-Blend-Difference Cursor (desktop fine pointer only) */}
         <CustomCursor />

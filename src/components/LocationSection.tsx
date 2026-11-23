@@ -53,19 +53,19 @@ export default function LocationSection() {
               href="https://wa.me"
               target="_blank"
               rel="noreferrer"
-              className="btn-brutal text-xs py-3 px-4 rounded-[8px] flex items-center justify-center gap-1.5 flex-1 min-h-[44px]"
+              className="btn-brutal text-xs py-3 px-3 rounded-[8px] flex items-center justify-center gap-1.5 flex-1 min-w-0 min-h-[44px]"
             >
               <span>WhatsApp desk</span>
-              <ArrowUpRight className="w-4 h-4" />
+              <ArrowUpRight className="w-4 h-4 shrink-0" />
             </a>
             <a
               href="https://maps.google.com"
               target="_blank"
               rel="noreferrer"
-              className="btn-brutal-outline text-xs py-3 px-4 rounded-[8px] flex items-center justify-center gap-1.5 flex-1 min-h-[44px]"
+              className="btn-brutal-outline text-xs py-3 px-3 rounded-[8px] flex items-center justify-center gap-1.5 flex-1 min-w-0 min-h-[44px]"
             >
               <span>Get directions</span>
-              <ArrowUpRight className="w-4 h-4" />
+              <ArrowUpRight className="w-4 h-4 shrink-0" />
             </a>
           </div>
         </div>
