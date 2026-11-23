@@ -1,26 +1,280 @@
+@import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-paper: #F8F4E8;
+  --ink-black: #09090B;
+  --acid-lime: #D2E823;
+  --acid-cyan: #00F0FF;
+  --acid-pink: #FF3366;
+  --font-dela: 'Dela Gothic One', cursive, sans-serif;
+  --font-space: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-paper);
+  color: var(--ink-black);
+  font-family: var(--font-space);
+  overflow-x: hidden;
+  position: relative;
+  min-height: 100vh;
+}
+
+/* Font Families */
+.font-dela {
+  font-family: 'Dela Gothic One', cursive, sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.font-space {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Hard Shadows without blur */
+.shadow-brutal-xs {
+  box-shadow: 2px 2px 0px 0px #09090B;
+}
+
+.shadow-brutal {
+  box-shadow: 4px 4px 0px 0px #09090B;
+}
+
+.shadow-brutal-lg {
+  box-shadow: 8px 8px 0px 0px #09090B;
+}
+
+.shadow-brutal-xl {
+  box-shadow: 12px 12px 0px 0px #09090B;
+}
+
+.shadow-brutal-acid {
+  box-shadow: 4px 4px 0px 0px #D2E823;
+}
+
+.shadow-brutal-acid-lg {
+  box-shadow: 8px 8px 0px 0px #D2E823;
+}
+
+.shadow-brutal-white {
+  box-shadow: 4px 4px 0px 0px #F8F4E8;
+}
+
+/* Tactile Hard-Shadow Button */
+.btn-brutal {
+  background-color: #09090B;
+  color: #D2E823;
+  padding: 14px 28px;
+  border-radius: 12px;
+  border: 2px solid #09090B;
+  box-shadow: 4px 4px 0px 0px #09090B;
+  font-family: 'Dela Gothic One', cursive, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-brutal:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #09090B;
+}
+
+.btn-brutal:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0px 0px 0px 0px #09090B;
+}
+
+.btn-brutal-acid {
+  background-color: #D2E823;
+  color: #09090B;
+  padding: 14px 28px;
+  border-radius: 12px;
+  border: 2px solid #09090B;
+  box-shadow: 4px 4px 0px 0px #09090B;
+  font-family: 'Dela Gothic One', cursive, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-brutal-acid:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #09090B;
+  background-color: #e2f53d;
+}
+
+.btn-brutal-acid:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0px 0px 0px 0px #09090B;
+}
+
+.btn-brutal-outline {
+  background-color: #F8F4E8;
+  color: #09090B;
+  padding: 14px 28px;
+  border-radius: 12px;
+  border: 2px solid #09090B;
+  box-shadow: 4px 4px 0px 0px #09090B;
+  font-family: 'Dela Gothic One', cursive, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-brutal-outline:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #09090B;
+  background-color: #D2E823;
+}
+
+.btn-brutal-outline:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0px 0px 0px 0px #09090B;
+}
+
+/* Glitch Animation */
+@keyframes glitch-anim {
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-2px, 2px);
+  }
+  40% {
+    transform: translate(-2px, -2px);
+  }
+  60% {
+    transform: translate(2px, 2px);
+  }
+  80% {
+    transform: translate(2px, -2px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+.glitch-hover:hover {
+  animation: glitch-anim 0.25s infinite;
+  display: inline-block;
+}
+
+/* Floating Animations */
+@keyframes brutal-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: brutal-float 4s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: brutal-float 4.8s ease-in-out 1.2s infinite;
+}
+
+/* Continuous Marquee */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 24s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Dot Patterns */
+.bg-dot-pattern {
+  background-image: radial-gradient(#09090B 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+
+.bg-dot-pattern-acid {
+  background-image: radial-gradient(#D2E823 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+
+.bg-grid-pattern {
+  background-size: 24px 24px;
+  background-image: 
+    linear-gradient(to right, rgba(9, 9, 11, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.08) 1px, transparent 1px);
+}
+
+/* Noise overlay */
+.svg-noise-bg {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F8F4E8;
+  border-left: 2px solid #09090B;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #09090B;
+  border: 2px solid #F8F4E8;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #D2E823;
+}
+
+/* Hide scrollbar for clean horizontal scrolls */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

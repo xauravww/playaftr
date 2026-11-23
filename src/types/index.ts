@@ -1,0 +1,99 @@
+export type StationCategory = 'god-pc' | 'pro-pc' | 'ps5' | 'sim-racing' | 'vr' | 'vip-lounge';
+
+export interface GamingStation {
+  id: string;
+  name: string;
+  category: StationCategory;
+  hourlyRate: number;
+  specs: {
+    gpu: string;
+    cpu: string;
+    ram: string;
+    display: string;
+    peripherals: string;
+    seat: string;
+  };
+  status: 'available' | 'occupied' | 'maintenance';
+  currentGamer?: string;
+  activeUntil?: string;
+  image: string;
+  features: string[];
+}
+
+export type GameCategory = 'fps' | 'racing' | 'fighting' | 'battle-royale' | 'rpg-aaa' | 'sports';
+
+export interface Game {
+  id: string;
+  title: string;
+  category: GameCategory;
+  platforms: ('PC' | 'PS5' | 'SIM' | 'VR')[];
+  cover: string;
+  rating: string;
+  fpsTarget: string;
+  isTrending: boolean;
+  isNewDrop: boolean;
+  isSoldOut?: boolean;
+  description: string;
+}
+
+export interface FoodItem {
+  id: string;
+  name: string;
+  category: 'drinks' | 'bites' | 'burgers' | 'combos';
+  price: number;
+  isPopular: boolean;
+  isSoldOut: boolean;
+  description: string;
+  tag: string;
+}
+
+export interface BookingAddon {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+}
+
+export interface Booking {
+  id: string;
+  gamerName: string;
+  gamerTag: string;
+  phone: string;
+  email: string;
+  stationId: string;
+  stationName: string;
+  stationCategory: StationCategory;
+  date: string;
+  timeSlot: string;
+  durationHours: number;
+  foodItems: BookingAddon[];
+  subtotal: number;
+  discount: number;
+  totalAmount: number;
+  status: 'confirmed' | 'active' | 'completed' | 'cancelled';
+  passPin: string;
+  createdAt: string;
+  specialRequests?: string;
+}
+
+export interface Tournament {
+  id: string;
+  title: string;
+  game: string;
+  date: string;
+  time: string;
+  prizePool: string;
+  entryFee: string;
+  format: string;
+  maxSlots: number;
+  registeredSlots: number;
+  badge: string;
+  status: 'upcoming' | 'live' | 'completed';
+}
+
+export interface CafeStats {
+  totalRevenue: number;
+  totalBookings: number;
+  activeRigs: number;
+  occupancyPercent: number;
+}
