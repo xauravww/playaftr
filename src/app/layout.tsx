@@ -4,16 +4,16 @@ import { GamingCafeProvider } from '@/context/GamingCafeContext';
 import CustomCursor from '@/components/CustomCursor';
 
 export const metadata: Metadata = {
-  title: 'PLAYAFTR : Gaming Cafe in Delhi — Open 24/7',
+  title: 'PLAYAFTR : Gaming Cafe in Gurgaon, Open 24/7',
   description:
-    'Gaming cafe in Hauz Khas, New Delhi. Play GTA VI and many other games on our consoles, with proper seating and plenty of space. Open 24/7.',
+    'Gaming cafe on the 1st floor of Sarah Tower, Sector 5, Gurgaon. Play GTA 6, EA Sports FC 26, Tekken 8 and 53 PS4 and PS5 games on our consoles. Open 24/7.',
   keywords: [
-    'Gaming cafe Delhi',
-    'Game cafe Hauz Khas',
+    'Gaming cafe Gurgaon',
+    'Game cafe Sector 5',
     '24/7 gaming',
     'LAN tournaments',
     'PG and console gaming',
-    'PlayAftr Hauz Khas',
+    'PlayAftr Gurgaon',
   ],
 };
 

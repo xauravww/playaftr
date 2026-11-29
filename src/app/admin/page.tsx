@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useGamingCafe } from '@/context/GamingCafeContext';
-import { GamingStation, GameCategory, StationCategory } from '@/types';
+import GameCoverArt from '@/components/GameCoverArt';
+import { GamingStation, GameCategory, GamePlatform, StationCategory } from '@/types';
 import {
   ArrowLeft,
   Plus,
@@ -53,10 +54,8 @@ export default function AdminPage() {
   const [isAddingGame, setIsAddingGame] = useState(false);
   const [newGameTitle, setNewGameTitle] = useState('');
   const [newGameCategory, setNewGameCategory] = useState<GameCategory>('fps');
-  const [newGamePlatforms] = useState<('PC' | 'PS5' | 'SIM' | 'VR')[]>(['PC']);
-  const [newGameRating, setNewGameRating] = useState('9.5');
-  const [newGameFps, setNewGameFps] = useState('240+ FPS');
-  const [newGameCover, setNewGameCover] = useState('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=80');
+  const [newGamePlatforms, setNewGamePlatforms] = useState<GamePlatform[]>(['PS5']);
+  const [newGameCover, setNewGameCover] = useState('');
   const [newGameDesc, setNewGameDesc] = useState('');
   const [newGameTrending, setNewGameTrending] = useState(true);
 
@@ -102,13 +101,11 @@ export default function AdminPage() {
 
   const handleCreateGame = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newGameTitle) return;
+    if (!newGameTitle || newGamePlatforms.length === 0) return;
     addGame({
       title: newGameTitle.toUpperCase(),
       category: newGameCategory,
       platforms: newGamePlatforms,
-      rating: newGameRating,
-      fpsTarget: newGameFps,
       cover: newGameCover,
       description: newGameDesc || 'Pre-installed game ready to play.',
       isTrending: newGameTrending,
@@ -803,35 +800,39 @@ export default function AdminPage() {
                       <option value="battle-royale">BATTLE ROYALE</option>
                       <option value="rpg-aaa">STORY &amp; ACTION</option>
                       <option value="sports">SPORTS</option>
+                      <option value="party">PARTY</option>
                     </select>
                   </div>
                   <div>
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
-                      FPS TARGET
+                      PLATFORMS
                     </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 240 FPS"
-                      value={newGameFps}
-                      onChange={(e) => setNewGameFps(e.target.value)}
-                      className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2 text-xs font-mono-code font-bold min-h-[44px]"
-                    />
+                    <div className="flex gap-2">
+                      {(['PS4', 'PS5'] as GamePlatform[]).map((platform) => {
+                        const checked = newGamePlatforms.includes(platform);
+                        return (
+                          <button
+                            key={platform}
+                            type="button"
+                            aria-pressed={checked}
+                            onClick={() =>
+                              setNewGamePlatforms((prev) =>
+                                checked ? prev.filter((p) => p !== platform) : [...prev, platform]
+                              )
+                            }
+                            className={`flex-1 rounded-[8px] border-2 border-[#09090B] px-2 py-2 font-mono-code text-xs font-bold min-h-[44px] ${
+                              checked ? 'bg-[#09090B] text-[#D2E823]' : 'bg-[#F8F4E8] text-[#09090B]'
+                            }`}
+                          >
+                            {platform}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                   <div>
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
-                      RATING
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 9.8"
-                      value={newGameRating}
-                      onChange={(e) => setNewGameRating(e.target.value)}
-                      className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2 text-xs font-mono-code font-bold min-h-[44px]"
-                    />
-                  </div>
-                  <div>
-                    <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
-                      COVER ART URL
+                      COVER ART URL (OPTIONAL)
                     </label>
                     <input
                       type="text"
@@ -890,13 +891,9 @@ export default function AdminPage() {
                   className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[14px] overflow-hidden shadow-brutal flex flex-col justify-between"
                 >
                   <div className="relative h-36 w-full bg-[#09090B]">
-                    <img
-                      src={game.cover}
-                      alt={game.title}
-                      className="w-full h-full object-cover"
-                    />
+                    <GameCoverArt game={game} />
                     <div className="absolute top-2 right-2 bg-[#D2E823] text-[#09090B] border border-[#09090B] px-1.5 py-0.5 rounded font-mono-code text-[10px] font-bold">
-                      ★ {game.rating}
+                      {game.platforms.join(' / ')}
                     </div>
                   </div>
                   <div className="p-3.5 flex-1 flex flex-col justify-between">
@@ -905,7 +902,7 @@ export default function AdminPage() {
                         {game.title}
                       </h4>
                       <div className="font-mono-code text-[10px] text-[#09090B]/70 mb-2 font-bold">
-                        {game.category.toUpperCase()} • {game.fpsTarget}
+                        {game.category.toUpperCase()}
                       </div>
                       <p className="font-space text-xs text-[#09090B]/80 line-clamp-2 mb-3">
                         {game.description}

@@ -16,10 +16,11 @@ Inspired by premium gaming lounges like [Gritty Gaming](https://grittygaming.in/
   - **Fanatec DD2 GT3 Sim Racing Cockpits**: 25Nm Direct Drive, load-cell hydraulic pedals, Triple 32" 240Hz curved panoramic screens.
   - **VR Matrix Booths**: Meta Quest 3 512GB 120Hz + Valve Index in a dedicated 5x5m padded arena.
   - **The War Room (VIP 5-Man Boot Camp Suite)**: Soundproof private room with 5 synchronized rigs, 75" tactical coach replay display, private Discord VLAN, and Red Bull mini-fridge.
-- **150+ Pre-Installed Games Library**:
-  - Filter by genre: Tactical FPS, Sim Racing, Fighting Brawlers, Battle Royale, AAA & Story, Sports & Co-op.
-  - Instant live search by title, target FPS, or supported platform.
-  - Platform support tags (PC, PS5, SIM, VR).
+- **53 PS4 and PS5 Games Library**:
+  - Every title on the shelf is a disc the cafe owns. Shared titles list both consoles.
+  - Filter by genre: Shooters, Racing, Fighting, Battle Royale, Story & Action, Sports, Party.
+  - Instant live search by title, description, or console.
+  - Platform support tags (PS4, PS5).
 - **"NEW DROPS" Horizontal Carousel**:
   - Arrow navigation header, 320px wide cards with square image containers, 2px borders, 8px hard shadows, and "Sold Out" state filter.
 - **LAN Tournaments & Esports Scrims**:
@@ -66,7 +67,7 @@ Inspired by premium gaming lounges like [Gritty Gaming](https://grittygaming.in/
   - Toggle live rig status (`Available`, `Occupied`, `Maintenance`).
   - Update hourly rates or remove retired rigs.
 - **Games Catalog Manager**:
-  - Add new game titles with FPS targets, rating, genre, cover image, and description.
+  - Add new game titles with genre, platform (PS4 or PS5), optional cover art, and description.
   - One-click "Trending / Hot" toggle.
   - Delete titles from catalog.
 - **Cafe Fuel & Snacks Manager**:

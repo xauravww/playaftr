@@ -66,9 +66,10 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 
 ## Rule 7 — Copy & Hard Facts
 
-- State real specs and numbers: RTX 4090 24GB, 360Hz monitors, 1000Mbps fiber internet, 150+ games, hourly rates in ₹ INR.
+- State real specs and numbers: RTX 4090 24GB, 360Hz monitors, 1000Mbps fiber internet, 53 PS4 and PS5 games, hourly rates in ₹ INR.
 - Clean everyday English: "Book a PC or PS5", "Open 24 hours every day", "₹120 per hour", "Hot food and cold drinks".
 - No dummy links: all links point to real section anchors (`#stations`, `#games`, `#drops`, `#tournaments`, `#food`, `#pricing`), the booking modal, or `/admin`.
+- **Games library is inventory, not marketing.** Only list discs the cafe actually owns. The single source is `defaultGames` in `src/context/GamingCafeContext.tsx`, and every entry must be a real PS4 or PS5 title. Do not invent games, ratings, or player counts to fill the grid.
 
 ---
 

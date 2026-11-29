@@ -1,21 +1,36 @@
 'use client';
 
-import { Game } from '@/types';
+import { Game, GameCategory } from '@/types';
 
-// Original vector "cover art" per game — no stock photos.
-// Each cover uses a signature accent + pictogram, drawn in the arcade/CRT style.
-const PALETTE: Record<string, { accent: string; accent2: string; glyph: string }> = {
-  'game-gta6':      { accent: '#ff3366', accent2: '#d2e823', glyph: 'sun' },
-  'game-wolverine': { accent: '#d2e823', accent2: '#00f0ff', glyph: 'claw' },
-  'game-yotei':     { accent: '#ff3366', accent2: '#ffffff', glyph: 'peak' },
-  'game-phantom':   { accent: '#d2e823', accent2: '#ff3366', glyph: 'slash' },
-  'game-onimusha':  { accent: '#ffffff', accent2: '#d2e823', glyph: 'slash' },
-  'game-cod':       { accent: '#ff3366', accent2: '#ffffff', glyph: 'crosshair' },
-  'game-halo':      { accent: '#00f0ff', accent2: '#d2e823', glyph: 'ring' },
-  'game-dune':      { accent: '#d2e823', accent2: '#ff3366', glyph: 'dune' },
-  'game-ace':       { accent: '#00f0ff', accent2: '#ffffff', glyph: 'wing' },
-  'game-silent':    { accent: '#ff3366', accent2: '#d2e823', glyph: 'mask' },
+// Original vector "cover art" per game, no stock photos.
+// The glyph comes from the genre, the colours from a hash of the game id,
+// so every title in the shelf gets a consistent but distinct card.
+const CATEGORY_GLYPHS: Record<GameCategory, string[]> = {
+  fps: ['crosshair'],
+  racing: ['speed'],
+  fighting: ['fist'],
+  'battle-royale': ['ring'],
+  sports: ['ball'],
+  'rpg-aaa': ['peak', 'slash', 'mask'],
+  party: ['pad'],
 };
+
+const PALETTES = [
+  { accent: '#d2e823', accent2: '#00f0ff' },
+  { accent: '#ff3366', accent2: '#d2e823' },
+  { accent: '#00f0ff', accent2: '#ffffff' },
+  { accent: '#ffffff', accent2: '#d2e823' },
+  { accent: '#ff3366', accent2: '#00f0ff' },
+  { accent: '#d2e823', accent2: '#ff3366' },
+];
+
+function hashString(value: string) {
+  let hash = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
 
 function Glyph({ kind, accent, accent2 }: { kind: string; accent: string; accent2: string }) {
   switch (kind) {
@@ -86,6 +101,43 @@ function Glyph({ kind, accent, accent2 }: { kind: string; accent: string; accent
           <circle cx="140" cy="115" r="6" fill={accent2} />
         </g>
       );
+    case 'speed':
+      return (
+        <g>
+          <path d="M60 130 A60 60 0 0 1 180 130" fill="none" stroke={accent} strokeWidth="10" strokeLinecap="round" />
+          <path d="M120 130 L156 92" stroke={accent2} strokeWidth="6" strokeLinecap="round" />
+          <circle cx="120" cy="130" r="9" fill={accent2} />
+          <rect x="70" y="142" width="100" height="8" fill={accent} fillOpacity="0.5" />
+        </g>
+      );
+    case 'fist':
+      return (
+        <g>
+          <rect x="78" y="88" width="84" height="52" rx="14" fill={accent} />
+          <rect x="88" y="72" width="18" height="30" rx="9" fill={accent2} />
+          <rect x="112" y="64" width="18" height="36" rx="9" fill={accent2} />
+          <rect x="136" y="72" width="18" height="30" rx="9" fill={accent2} />
+          <rect x="66" y="108" width="18" height="24" rx="9" fill={accent2} />
+        </g>
+      );
+    case 'ball':
+      return (
+        <g>
+          <circle cx="120" cy="108" r="44" fill={accent} />
+          <path d="M120 64 L138 82 L132 104 L108 104 L102 82 Z" fill={accent2} />
+          <path d="M120 64 L120 40 M138 82 L162 74 M132 104 L146 128 M108 104 L94 128 M102 82 L78 74" stroke={accent2} strokeWidth="4" fill="none" />
+        </g>
+      );
+    case 'pad':
+      return (
+        <g>
+          <rect x="58" y="82" width="124" height="56" rx="24" fill={accent} />
+          <rect x="80" y="100" width="26" height="8" rx="3" fill={accent2} />
+          <rect x="89" y="91" width="8" height="26" rx="3" fill={accent2} />
+          <circle cx="150" cy="100" r="7" fill={accent2} />
+          <circle cx="164" cy="114" r="7" fill={accent2} />
+        </g>
+      );
     default:
       return null;
   }
@@ -105,7 +157,11 @@ export default function GameCoverArt({ game }: { game: Game }) {
     );
   }
 
-  const cfg = PALETTE[game.id] || { accent: '#d2e823', accent2: '#ffffff', glyph: 'sun' };
+  const hash = hashString(game.id);
+  const glyphs = CATEGORY_GLYPHS[game.category] || CATEGORY_GLYPHS['rpg-aaa'];
+  const glyph = glyphs[hash % glyphs.length];
+  const cfg = PALETTES[(hash >>> 3) % PALETTES.length];
+
   return (
     <div className="crt-frame relative h-full w-full bg-[#09090b] overflow-hidden">
       <svg viewBox="0 0 240 160" className="h-full w-full" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${game.title} cover art`}>
@@ -127,7 +183,7 @@ export default function GameCoverArt({ game }: { game: Game }) {
 
         {/* pictogram */}
         <g transform="translate(0,4)">
-          <Glyph kind={cfg.glyph} accent={cfg.accent} accent2={cfg.accent2} />
+          <Glyph kind={glyph} accent={cfg.accent} accent2={cfg.accent2} />
         </g>
 
         {/* scanlines */}

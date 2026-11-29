@@ -5,15 +5,15 @@ import { useGamingCafe } from '@/context/GamingCafeContext';
 import { ArrowRight } from 'lucide-react';
 
 export default function HeroSection() {
-  const { setIsBookingModalOpen } = useGamingCafe();
+  const { setIsBookingModalOpen, games } = useGamingCafe();
 
   return (
-    <section className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto pt-8 pb-14 md:pt-14 md:pb-20">
+    <section className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto pt-6 pb-10 md:pt-10 md:pb-14">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-6 items-center">
         {/* Left Side: 7 Columns */}
         <div className="lg:col-span-7 flex flex-col items-start">
           <div className="inline-block px-3 py-1 bg-[#D2E823] border-2 border-[#09090B] rounded-full text-xs font-mono-code font-bold uppercase shadow-brutal-xs mb-4">
-            Hauz Khas, New Delhi • Open 24 hours
+            Sector 5, Gurgaon • Open 24 hours
           </div>
 
           <h1 className="font-dela text-2xl sm:text-4xl lg:text-5xl uppercase tracking-tight text-[#09090B] mb-3 leading-tight">
@@ -24,7 +24,7 @@ export default function HeroSection() {
           </h1>
 
           <p className="font-space text-sm sm:text-base text-[#09090B]/80 max-w-md mb-6">
-            Play GTA VI and many other games on our consoles, with proper seating and plenty of space.
+            Play GTA 6, EA Sports FC 26, Tekken 8 and {Math.max(games.length - 3, 0)} more PS4 and PS5 games on our consoles, with proper seating and space.
           </p>
 
           {/* Action buttons */}

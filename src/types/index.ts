@@ -20,16 +20,23 @@ export interface GamingStation {
   features: string[];
 }
 
-export type GameCategory = 'fps' | 'racing' | 'fighting' | 'battle-royale' | 'rpg-aaa' | 'sports';
+export type GameCategory =
+  | 'fps'
+  | 'racing'
+  | 'fighting'
+  | 'battle-royale'
+  | 'rpg-aaa'
+  | 'sports'
+  | 'party';
+
+export type GamePlatform = 'PS4' | 'PS5';
 
 export interface Game {
   id: string;
   title: string;
   category: GameCategory;
-  platforms: ('PC' | 'PS5' | 'SIM' | 'VR')[];
+  platforms: GamePlatform[];
   cover: string;
-  rating: string;
-  fpsTarget: string;
   isTrending: boolean;
   isNewDrop: boolean;
   isSoldOut?: boolean;

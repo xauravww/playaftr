@@ -116,7 +116,7 @@ const defaultStations: GamingStation[] = [
     },
     status: 'available',
     image: 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=1000&q=80',
-    features: ['Two controllers included', '500+ games library', 'Sofa seating', 'Big screen gaming'],
+    features: ['Two controllers included', 'PS4 and PS5 games on disc', 'Sofa seating', 'Big screen gaming'],
   },
   {
     id: 'station-sim-05',
@@ -171,128 +171,76 @@ const defaultStations: GamingStation[] = [
   },
 ];
 
-const defaultGames: Game[] = [
-  {
-    id: "game-gta6",
-    title: "GTA VI",
-    category: "rpg-aaa",
-    platforms: ["PS5", "PC"],
-    cover: "",
-    rating: "10.0",
-    fpsTarget: "Hottest of 2026",
-    isTrending: true,
-    isNewDrop: true,
-    description: "The biggest release of 2026. Jason and Lucia in the state of Leonida — the game everyone is here to play.",
-  },
-  {
-    id: "game-wolverine",
-    title: "MARVEL’S WOLVERINE",
-    category: "rpg-aaa",
-    platforms: ["PS5"],
-    cover: "/games/wolverine.jpg",
-    rating: "9.9",
-    fpsTarget: "PS5 Exclusive",
-    isTrending: true,
-    isNewDrop: true,
-    description: "From the Spider-Man team. Ferocious single-player action as Logan, exclusive to PS5.",
-  },
-  {
-    id: "game-yotei",
-    title: "GHOST OF YOTEI",
-    category: "rpg-aaa",
-    platforms: ["PS5"],
-    cover: "/games/yotei.jpg",
-    rating: "9.8",
-    fpsTarget: "PS5 Exclusive",
-    isTrending: true,
-    isNewDrop: true,
-    description: "Sucker Punch’s open-world samurai epic set on Mount Yotei in 1603 Japan.",
-  },
-  {
-    id: "game-phantom",
-    title: "PHANTOM BLADE ZERO",
-    category: "rpg-aaa",
-    platforms: ["PS5", "PC"],
-    cover: "",
-    rating: "9.7",
-    fpsTarget: "60 FPS",
-    isTrending: true,
-    isNewDrop: true,
-    description: "Kung-fu punk action with 40+ weapons and dazzling combo combat.",
-  },
-  {
-    id: "game-onimusha",
-    title: "ONIMUSHA: WAY OF THE SWORD",
-    category: "fighting",
-    platforms: ["PS5", "PC"],
-    cover: "",
-    rating: "9.6",
-    fpsTarget: "60 FPS",
-    isTrending: true,
-    isNewDrop: true,
-    description: "The legendary series returns — Miyamoto Musashi vs the Genma in dark-fantasy Edo.",
-  },
-  {
-    id: "game-cod",
-    title: "CALL OF DUTY: MW4",
-    category: "fps",
-    platforms: ["PS5", "PC"],
-    cover: "",
-    rating: "9.5",
-    fpsTarget: "240 FPS",
-    isTrending: true,
-    isNewDrop: true,
-    description: "Warfare from two perspectives — Private Park and Captain Price in North Korea.",
-  },
-  {
-    id: "game-halo",
-    title: "HALO: CAMPAIGN EVOLVED",
-    category: "fps",
-    platforms: ["PS5", "PC"],
-    cover: "",
-    rating: "9.6",
-    fpsTarget: "120 FPS",
-    isTrending: true,
-    isNewDrop: true,
-    description: "The Master Chief lands on PlayStation for the first time. 4-player co-op campaign.",
-  },
-  {
-    id: "game-dune",
-    title: "DUNE: AWAKENING",
-    category: "rpg-aaa",
-    platforms: ["PS5", "PC"],
-    cover: "",
-    rating: "9.4",
-    fpsTarget: "60 FPS",
-    isTrending: true,
-    isNewDrop: true,
-    description: "Survive Arrakis in a massive open-world survival RPG of the Dune universe.",
-  },
-  {
-    id: "game-ace",
-    title: "ACE COMBAT 8",
-    category: "racing",
-    platforms: ["PS5", "PC"],
-    cover: "",
-    rating: "9.3",
-    fpsTarget: "120 FPS",
-    isTrending: false,
-    isNewDrop: true,
-    description: "Dogfights across multi-layered cloudscapes with the series’ biggest multiplayer.",
-  },
-  {
-    id: "game-silent",
-    title: "SILENT HILL: TOWNFALL",
-    category: "rpg-aaa",
-    platforms: ["PS5", "PC"],
-    cover: "",
-    rating: "9.2",
-    fpsTarget: "60 FPS",
-    isTrending: false,
-    isNewDrop: true,
-    description: "A claustrophobic new Silent Hill story in the foggy streets of St. Amelia.",
-  },
+// Every title below is a disc we actually keep at the cafe.
+// Platforms are limited to PS4 and PS5, and shared titles list both.
+type GameSeed = Omit<Game, 'cover' | 'isTrending' | 'isNewDrop'> & {
+  trending?: boolean;
+  newDrop?: boolean;
+};
+
+const gameSeeds: GameSeed[] = [
+  { id: 'gta6', title: 'GTA 6', category: 'rpg-aaa', platforms: ['PS5'], trending: true, newDrop: true, description: 'Open-world crime story set in the state of Leonida.' },
+  { id: 'fc26', title: 'EA Sports FC 26', category: 'sports', platforms: ['PS4'], trending: true, newDrop: true, description: 'Club football with current squads and career modes.' },
+  { id: 'tekken8', title: 'Tekken 8', category: 'fighting', platforms: ['PS5'], trending: true, description: 'One-on-one fighting with the full roster and story mode.' },
+  { id: 'gt7', title: 'Gran Turismo 7', category: 'racing', platforms: ['PS4', 'PS5'], trending: true, description: 'Circuit racing with real cars, tuning and licence tests.' },
+  { id: 'rdr2', title: 'Red Dead Redemption 2', category: 'rpg-aaa', platforms: ['PS4', 'PS5'], trending: true, description: 'Western open-world story about the Van der Linde gang.' },
+  { id: 'spiderman', title: "Marvel's Spider-Man", category: 'rpg-aaa', platforms: ['PS4'], trending: true, description: 'Open-world action as Peter Parker across New York.' },
+  { id: 'miles', title: 'Spider-Man: Miles Morales', category: 'rpg-aaa', platforms: ['PS4'], description: 'Short open-world story with Miles Morales in Harlem.' },
+  { id: 'gow-ragnarok', title: 'God of War Ragnarok', category: 'rpg-aaa', platforms: ['PS4'], trending: true, description: 'Norse action adventure with Kratos and Atreus.' },
+  { id: 'ghost-tsushima', title: 'Ghost of Tsushima', category: 'rpg-aaa', platforms: ['PS4'], trending: true, description: 'Open-world samurai action on Tsushima island.' },
+  { id: 'tlou2', title: 'The Last of Us Part II', category: 'rpg-aaa', platforms: ['PS4'], description: 'Story-driven survival action across a ruined America.' },
+  { id: 'uncharted4', title: "Uncharted 4: A Thief's End", category: 'rpg-aaa', platforms: ['PS4'], description: 'Treasure hunting adventure with Nathan Drake.' },
+  { id: 'wwe2k26', title: 'WWE 2K26', category: 'sports', platforms: ['PS4'], trending: true, newDrop: true, description: 'Pro wrestling with the current WWE roster.' },
+  { id: 'bf6', title: 'Battlefield 6', category: 'fps', platforms: ['PS5'], trending: true, newDrop: true, description: 'Large-scale modern warfare with destructible maps.' },
+  { id: 'pragmata', title: 'PRAGMATA', category: 'rpg-aaa', platforms: ['PS5'], newDrop: true, description: 'Sci-fi action on the moon with a robot companion.' },
+  { id: 're-requiem', title: 'Resident Evil Requiem', category: 'rpg-aaa', platforms: ['PS5'], newDrop: true, description: 'Survival horror in a ruined Raccoon City.' },
+  { id: 'acc', title: 'Assetto Corsa Competizione', category: 'racing', platforms: ['PS4', 'PS5'], description: 'GT3 and GT4 racing with realistic handling.' },
+  { id: 'f1-24', title: 'F1 24', category: 'racing', platforms: ['PS4'], description: 'Official Formula 1 racing with the 2024 season.' },
+  { id: 'crew2', title: 'The Crew 2', category: 'racing', platforms: ['PS4'], description: 'Open-world racing across the United States.' },
+  { id: 'motorfest', title: 'The Crew Motorfest', category: 'racing', platforms: ['PS5'], description: 'Open-world racing on the island of Oahu.' },
+  { id: 'wreckfest', title: 'Wreckfest', category: 'racing', platforms: ['PS4'], description: 'Demolition derby racing with soft-body damage.' },
+  { id: 'nfs-rivals', title: 'Need for Speed Rivals', category: 'racing', platforms: ['PS4'], description: 'Cops versus racers in an open world.' },
+  { id: 'nfs-unbound', title: 'Need for Speed Unbound', category: 'racing', platforms: ['PS5'], description: 'Street racing with cartoon effects.' },
+  { id: 'asphalt', title: 'Asphalt Legends', category: 'racing', platforms: ['PS5'], description: 'Arcade racing with licensed supercars.' },
+  { id: 'my-first-gt', title: 'My First Gran Turismo', category: 'racing', platforms: ['PS5'], description: 'Beginner driving game with simple lessons.' },
+  { id: 'forza-h5', title: 'Forza Horizon 5', category: 'racing', platforms: ['PS5'], description: 'Open-world racing across Mexico.' },
+  { id: 'cod-mw', title: 'Call of Duty: Modern Warfare', category: 'fps', platforms: ['PS4'], description: 'Modern military shooter with a full campaign.' },
+  { id: 'cod-mw-remastered', title: 'Call of Duty: Modern Warfare 2 Campaign Remastered', category: 'fps', platforms: ['PS5'], description: 'Remastered single-player campaign.' },
+  { id: 'bf5', title: 'Battlefield V', category: 'fps', platforms: ['PS5'], description: 'World War II squad shooter.' },
+  { id: 'delta-force', title: 'Delta Force', category: 'fps', platforms: ['PS5'], description: 'Tactical shooter with large maps and vehicles.' },
+  { id: 'far-cry-5', title: 'Far Cry 5', category: 'fps', platforms: ['PS5'], description: 'Open-world shooter in rural Montana.' },
+  { id: 'rogue-company', title: 'Rogue Company', category: 'fps', platforms: ['PS5'], description: '4v4 team shooter with mercenaries.' },
+  { id: 'tekken7', title: 'Tekken 7', category: 'fighting', platforms: ['PS4'], description: 'One-on-one fighting with the Mishima story.' },
+  { id: 'brawlhalla', title: 'Brawlhalla', category: 'fighting', platforms: ['PS5'], description: 'Free-to-play platform fighter.' },
+  { id: 'ufc5', title: 'UFC 5', category: 'sports', platforms: ['PS5'], description: 'Mixed martial arts fighting.' },
+  { id: 'rocket-league', title: 'Rocket League', category: 'sports', platforms: ['PS5'], description: 'Car football with rocket-powered cars.' },
+  { id: 'fc25', title: 'EA Sports FC 25', category: 'sports', platforms: ['PS5'], description: 'Club football with current squads and career modes.' },
+  { id: 'wwe2k25', title: 'WWE 2K25', category: 'sports', platforms: ['PS5'], description: 'Pro wrestling with the current WWE roster.' },
+  { id: 'a-way-out', title: 'A Way Out', category: 'rpg-aaa', platforms: ['PS4'], description: 'Two-player prison escape story.' },
+  { id: 'life-is-strange', title: 'Life is Strange', category: 'rpg-aaa', platforms: ['PS5'], description: 'Story adventure about rewinding time.' },
+  { id: 'jedi-fallen-order', title: 'Star Wars Jedi: Fallen Order', category: 'rpg-aaa', platforms: ['PS5'], description: 'Lightsaber action as a Jedi in hiding.' },
+  { id: 'tomb-raider', title: 'Rise of the Tomb Raider', category: 'rpg-aaa', platforms: ['PS5'], description: 'Lara Croft adventure in the mountains of Siberia.' },
+  { id: 'arkham-knight', title: 'Batman: Arkham Knight', category: 'rpg-aaa', platforms: ['PS4'], description: 'Open-world Batman story in Gotham.' },
+  { id: 'arkham-asylum', title: 'Batman: Arkham Asylum', category: 'rpg-aaa', platforms: ['PS5'], description: 'Batman inside the asylum on Arkham Island.' },
+  { id: 'arkham-city', title: 'Batman: Arkham City', category: 'rpg-aaa', platforms: ['PS5'], description: 'Open-world Batman story inside Arkham City.' },
+  { id: 're4', title: 'Resident Evil 4', category: 'rpg-aaa', platforms: ['PS5'], description: 'Survival horror with Leon in a Spanish village.' },
+  { id: 'gta5', title: 'GTA V', category: 'rpg-aaa', platforms: ['PS5'], description: 'Open-world crime story in Los Santos.' },
+  { id: 'undefeated', title: 'Undefeated', category: 'rpg-aaa', platforms: ['PS5'], description: 'Superhero action in an open city.' },
+  { id: 'fortnite', title: 'Fortnite', category: 'battle-royale', platforms: ['PS5'], description: 'Battle royale and creative modes.' },
+  { id: 'pubg', title: 'PUBG: Battlegrounds', category: 'battle-royale', platforms: ['PS5'], description: '100-player battle royale.' },
+  { id: 'fall-guys', title: 'Fall Guys', category: 'party', platforms: ['PS5'], description: 'Obstacle course battle royale for 60 players.' },
+  { id: 'stumble-guys', title: 'Stumble Guys', category: 'party', platforms: ['PS5'], description: 'Knockout obstacle races with up to 32 players.' },
+  { id: 'astro', title: "Astro's Playroom", category: 'party', platforms: ['PS5'], description: '3D platformer that comes with the PS5.' },
+  { id: 'epic-roller-coasters', title: 'Epic Roller Coasters', category: 'party', platforms: ['PS5'], description: 'Roller coaster rides in VR.' },
 ];
+
+const defaultGames: Game[] = gameSeeds.map(({ trending, newDrop, ...game }) => ({
+  ...game,
+  cover: '',
+  isTrending: Boolean(trending),
+  isNewDrop: Boolean(newDrop),
+}));
+
 const defaultFoodItems: FoodItem[] = [
   {
     id: 'food-rb',
@@ -514,7 +462,8 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
       const savedStations = localStorage.getItem('playaftr_stations');
       if (savedStations) setStations(JSON.parse(savedStations));
 
-      const savedGames = localStorage.getItem('playaftr_games');
+      // v2 key: older browsers still hold the previous sample games list.
+      const savedGames = localStorage.getItem('playaftr_games_v2');
       if (savedGames) setGames(JSON.parse(savedGames));
 
       const savedMenu = localStorage.getItem('playaftr_menu');
@@ -536,7 +485,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     try {
-      localStorage.setItem('playaftr_games', JSON.stringify(games));
+      localStorage.setItem('playaftr_games_v2', JSON.stringify(games));
     } catch {}
   }, [games]);
 
