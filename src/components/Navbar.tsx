@@ -3,8 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, ArrowUpRight, MapPin, Clock, Gamepad2, Monitor } from 'lucide-react';
+import { Menu, X, ArrowUpRight, MapPin, Clock, Gamepad2, Monitor, MessageCircle, AtSign } from 'lucide-react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
+import { INSTAGRAM_URL, WHATSAPP_URL } from '@/lib/contact';
 
 const menuLinks = [
   { href: '/', label: 'Home', index: '01' },
@@ -242,6 +243,26 @@ export default function Navbar() {
             <p className="font-mono-code text-[11px] font-bold text-[#09090B]">
               Open 24 hours, every day
             </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="border-2 border-[#09090B] rounded-[8px] px-2 py-2 bg-[#D2E823] flex items-center justify-center gap-1.5 min-h-[44px] font-mono-code text-[11px] font-bold"
+            >
+              <MessageCircle className="w-4 h-4" />
+              WhatsApp
+            </a>
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="border-2 border-[#09090B] rounded-[8px] px-2 py-2 bg-[#D2E823] flex items-center justify-center gap-1.5 min-h-[44px] font-mono-code text-[11px] font-bold"
+            >
+              <AtSign className="w-4 h-4" />
+              Instagram
+            </a>
           </div>
           <Link
             href="/book"

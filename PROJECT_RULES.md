@@ -70,6 +70,7 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 - Clean everyday English: "Book a PC or PS5", "Open 24 hours every day", "₹120 per hour", "Hot food and cold drinks".
 - No dummy links: all links point to real section anchors (`#stations`, `#games`, `#drops`, `#tournaments`, `#food`, `#pricing`), the booking modal, or `/admin`.
 - **Games library is inventory, not marketing.** Only list discs the cafe actually owns. The single source is `defaultGames` in `src/context/GamingCafeContext.tsx`, and every entry must be a real PS4 or PS5 title. Do not invent games, ratings, or player counts to fill the grid.
+- **Contact details live in `src/lib/contact.ts`.** WhatsApp is +91 87081 02341 and Instagram is @playaftr. Show the cafe details only, never a person's name.
 
 ---
 

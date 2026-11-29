@@ -1,10 +1,16 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { MapPin, Clock, ArrowRight, ArrowUpRight, Gamepad2, Users } from 'lucide-react';
+import { MapPin, Clock, ArrowRight, ArrowUpRight, Gamepad2, Users, MessageCircle, AtSign } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PageHeader from '@/components/PageHeader';
+import {
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_URL,
+} from '@/lib/contact';
 
 export const metadata: Metadata = {
   title: 'Contact and directions | PLAYAFTR Gurgaon',
@@ -76,6 +82,43 @@ export default function ContactPage() {
                       Five or more players can take the private room with five PCs and a 75-inch
                       TV. Book it online and the desk will confirm the setup.
                     </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] p-4 shadow-brutal-xs">
+                <div className="flex items-start gap-3">
+                  <span className="w-9 h-9 rounded-[8px] bg-[#D2E823] border-2 border-[#09090B] flex items-center justify-center shrink-0">
+                    <MessageCircle className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="font-mono-code text-[11px] font-bold uppercase text-[#09090B]/60 block mb-2">
+                      Message us
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <a
+                        href={WHATSAPP_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="border-2 border-[#09090B] rounded-[8px] px-3 py-2 bg-[#D2E823] flex items-center gap-2 min-h-[44px] hover:bg-[#F8F4E8] transition-colors"
+                      >
+                        <MessageCircle className="w-4 h-4 shrink-0" />
+                        <span className="font-mono-code text-[11px] font-bold truncate">
+                          {WHATSAPP_DISPLAY}
+                        </span>
+                      </a>
+                      <a
+                        href={INSTAGRAM_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="border-2 border-[#09090B] rounded-[8px] px-3 py-2 bg-[#D2E823] flex items-center gap-2 min-h-[44px] hover:bg-[#F8F4E8] transition-colors"
+                      >
+                        <AtSign className="w-4 h-4 shrink-0" />
+                        <span className="font-mono-code text-[11px] font-bold truncate">
+                          {INSTAGRAM_HANDLE}
+                        </span>
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { INSTAGRAM_URL, WHATSAPP_URL } from '@/lib/contact';
 
 export default function Footer() {
   return (
@@ -30,20 +31,20 @@ export default function Footer() {
             Admin
           </Link>
           <a
-            href="https://discord.gg"
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-[#D2E823] transition-colors"
-          >
-            Discord
-          </a>
-          <a
-            href="https://wa.me"
+            href={WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
             className="hover:text-[#D2E823] transition-colors"
           >
             WhatsApp
+          </a>
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-[#D2E823] transition-colors"
+          >
+            Instagram
           </a>
         </div>
       </div>

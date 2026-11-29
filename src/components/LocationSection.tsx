@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { WHATSAPP_URL } from '@/lib/contact';
 
 export default function LocationSection() {
   return (
@@ -45,7 +46,7 @@ export default function LocationSection() {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <a
-              href="https://wa.me"
+              href={WHATSAPP_URL}
               target="_blank"
               rel="noreferrer"
               className="btn-brutal text-xs py-3 px-3 rounded-[8px] flex items-center justify-center gap-1.5 flex-1 min-w-0 min-h-[44px]"
