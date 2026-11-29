@@ -77,3 +77,12 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 
 - Live process managed via PM2: `pm2 start ... --name playaftr`.
 - Runs on designated free port (Port 3005).
+
+---
+
+## Rule 9 — Navigation
+
+- Mobile navigation is a right-side slide-in drawer, not a dropdown under the header.
+- Menu links point to real pages (`/games`, `/about`, `/contact`, `/book`), not homepage section anchors.
+- The drawer closes on link click, backdrop click, and Escape, locks body scroll while open, and traps focus inside the panel.
+- Desktop navigation mirrors the same page links plus Admin and the booking CTA.

@@ -76,6 +76,13 @@ Inspired by premium gaming lounges like [Gritty Gaming](https://grittygaming.in/
 - **Live Announcer & Marquee Transmitter**:
   - Edit the marquee text broadcasted live across the top of the entire user website.
 
+### 4. Site Pages & Mobile Navigation
+- **`/games`**: the full PS4 and PS5 shelf with genre and console filters, search, and show more.
+- **`/about`**: what the cafe is, the five station types, the game shelf, food, and the address.
+- **`/contact`**: full address, hours, group bookings, directions, and booking actions.
+- **`/book`** and **`/admin`** keep their existing flows.
+- **Mobile menu**: a right-side slide-in drawer with backdrop, body scroll lock, Escape to close, focus trap, and a booking CTA. Menu links go to pages, not homepage anchors.
+
 ---
 
 ## 🎨 Neo-Brutalist "Acid" Design System

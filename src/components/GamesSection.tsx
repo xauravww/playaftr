@@ -26,7 +26,7 @@ const platformFilters: { id: GamePlatform | 'all'; label: string }[] = [
 
 const PAGE_SIZE = 12;
 
-export default function GamesSection() {
+export default function GamesSection({ standalone = false }: { standalone?: boolean }) {
   const { games } = useGamingCafe();
   const [selectedCategory, setSelectedCategory] = useState<GameCategory | 'all'>('all');
   const [selectedPlatform, setSelectedPlatform] = useState<GamePlatform | 'all'>('all');
@@ -64,7 +64,7 @@ export default function GamesSection() {
   const visibleGames = filteredGames.slice(0, visibleCount);
 
   return (
-    <section id="games" className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto py-10 border-t-2 border-[#09090B]">
+    <section id="games" className={`px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto ${standalone ? 'pt-8 pb-10' : 'py-10 border-t-2'} border-[#09090B]`}>
       {/* Header & Search */}
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 gap-4">
         <div>
@@ -169,9 +169,9 @@ export default function GamesSection() {
 
                 <button
                   onClick={() => openBooking(null)}
-                  className="w-full btn-brutal-outline text-[11px] py-1.5 rounded-[6px] min-h-[36px]"
+                  className="w-full btn-brutal-outline text-[11px] py-1.5 px-2 rounded-[6px] min-h-[36px]"
                 >
-                  Book a slot
+                  Book slot
                 </button>
               </div>
             </div>

@@ -17,9 +17,15 @@ export default function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-[#F8F4E8]/80 uppercase">
-          <a href="#games" className="hover:text-[#D2E823] transition-colors">
+          <Link href="/games" className="hover:text-[#D2E823] transition-colors">
             Games
-          </a>
+          </Link>
+          <Link href="/about" className="hover:text-[#D2E823] transition-colors">
+            About
+          </Link>
+          <Link href="/contact" className="hover:text-[#D2E823] transition-colors">
+            Contact
+          </Link>
           <Link href="/admin" className="text-[#D2E823] hover:underline">
             Admin
           </Link>
