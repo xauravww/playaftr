@@ -13,7 +13,7 @@ export default function Footer() {
             PLAYAFTR
           </span>
           <span className="text-[#F8F4E8]/70">
-            1st Floor, Sarah Tower, Sector 5, Gurgaon 122001. Open 24/7.
+            1st Floor, Sarah Tower, Sector 5, Gurgaon 122001. Open 10:30 AM to 11:30 PM.
           </span>
         </div>
 

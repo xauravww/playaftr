@@ -29,14 +29,14 @@ Inspired by premium gaming lounges like [Gritty Gaming](https://grittygaming.in/
 - **Cafe Fuel & Munchies**:
   - Gourmet Smash Burgers, Loaded Cyber Nachos, Truffle Parmesan Fries, Red Bull, Monster Mango Loco, and Nitro Cold Brew.
 - **Flexible Membership Passes**:
-  - Casual Hourly, Night Owl Marathon (10 PM to 6 AM), Pro 10-Hour Bulk Pack, and VIP God-Tier Guild Monthly Pass.
+  - Casual Hourly, Evening Session (10 PM to 11:30 PM), Pro 10-Hour Bulk Pack, and VIP God-Tier Guild Monthly Pass.
 
 ---
 
 ### 2. Instant Slot Booking Engine (`/book` & In-Page Modal)
 - **Interactive Multi-Step Booking**:
   - Station / Rig Selection with live specs and pricing.
-  - Date & Time Window Selector (Morning Frag, Afternoon Grind, Prime Scrims, Night Owl Marathon).
+  - Date & Time Window Selector (Morning Frag, Afternoon Grind, Prime Scrims, Evening Session).
   - Duration selector (1h, 2h, 3h, 5h, 8h).
   - Gaming fuel & food add-ons with real-time quantity counters.
   - Gamer Tag & WhatsApp contact capture.

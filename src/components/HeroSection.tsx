@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
+import { OPENING_HOURS } from '@/lib/place';
 import { ArrowRight } from 'lucide-react';
 
 export default function HeroSection() {
@@ -13,7 +14,7 @@ export default function HeroSection() {
         {/* Left Side: 7 Columns */}
         <div className="lg:col-span-7 flex flex-col items-start">
           <div className="inline-block px-3 py-1 bg-[#D2E823] border-2 border-[#09090B] rounded-full text-xs font-mono-code font-bold uppercase shadow-brutal-xs mb-4">
-            Sector 5, Gurgaon • Open 24 hours
+            Sector 5, Gurgaon • Open {OPENING_HOURS}
           </div>
 
           <h1 className="font-dela text-2xl sm:text-4xl lg:text-5xl uppercase tracking-tight text-[#09090B] mb-3 leading-tight">

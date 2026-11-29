@@ -241,7 +241,7 @@ export default function Navbar() {
           <div className="flex items-center gap-2.5">
             <Clock className="w-4 h-4 shrink-0" />
             <p className="font-mono-code text-[11px] font-bold text-[#09090B]">
-              Open 24 hours, every day
+              Open 10:30 AM to 11:30 PM, every day
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2">

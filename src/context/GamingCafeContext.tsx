@@ -449,7 +449,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
   const [bookings, setBookings] = useState<Booking[]>(defaultBookings);
   const [tournaments] = useState<Tournament[]>(defaultTournaments);
   const [announcementText, setAnnouncementText] = useState<string>(
-    'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 24/7 : BOOK ONLINE OR WALK IN'
+    'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 10:30 AM TO 11:30 PM : BOOK ONLINE OR WALK IN'
   );
 
   const [selectedStationForBooking, setSelectedStationForBooking] = useState<GamingStation | null>(null);
@@ -657,7 +657,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
     setFoodMenu(defaultFoodItems);
     setBookings(defaultBookings);
     setAnnouncementText(
-      'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 24/7 : BOOK ONLINE OR WALK IN'
+      'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 10:30 AM TO 11:30 PM : BOOK ONLINE OR WALK IN'
     );
     try {
       localStorage.clear();

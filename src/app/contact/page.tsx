@@ -5,6 +5,8 @@ import { MapPin, Clock, ArrowRight, ArrowUpRight, Gamepad2, Users, MessageCircle
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PageHeader from '@/components/PageHeader';
+import MapEmbed from '@/components/MapEmbed';
+import { GOOGLE_MAPS_URL, OPENING_HOURS } from '@/lib/place';
 import {
   INSTAGRAM_HANDLE,
   INSTAGRAM_URL,
@@ -15,11 +17,8 @@ import {
 export const metadata: Metadata = {
   title: 'Contact and directions | PLAYAFTR Gurgaon',
   description:
-    'Find PlayAftr on the 1st floor of Sarah Tower, near Mata Chintpurni Mandir, Sector 5, Gurgaon 122001. Open 24 hours. Book a station online or walk in.',
+    'Find PlayAftr on the 1st floor of Sarah Tower, near Mata Chintpurni Mandir, Sector 5, Gurgaon 122001. Open 10:30 AM to 11:30 PM every day. Book a station online or walk in.',
 };
-
-const MAPS_URL =
-  'https://www.google.com/maps/search/?api=1&query=Sarah+Tower%2C+Sector+5%2C+Gurgaon+122001';
 
 export default function ContactPage() {
   return (
@@ -30,7 +29,7 @@ export default function ContactPage() {
         <PageHeader
           eyebrow="Contact"
           title="Find us in Sector 5"
-          intro="Walk in any time or book a station before you come. The cafe is open 24 hours, every day."
+          intro="Walk in during open hours or book a station before you come. The cafe is open 10:30 AM to 11:30 PM, every day."
         />
 
         <section className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto py-10 border-b-2 border-[#09090B]">
@@ -63,7 +62,7 @@ export default function ContactPage() {
                       Opening hours
                     </span>
                     <p className="font-space text-sm sm:text-base font-bold">
-                      Open 24 hours, 7 days a week
+                      Open {OPENING_HOURS}, every day
                     </p>
                   </div>
                 </div>
@@ -141,7 +140,7 @@ export default function ContactPage() {
                     Book a slot
                   </Link>
                   <a
-                    href={MAPS_URL}
+                    href={GOOGLE_MAPS_URL}
                     target="_blank"
                     rel="noreferrer"
                     className="btn-brutal-outline w-full text-xs py-3 rounded-[8px] min-h-[44px]"
@@ -184,7 +183,7 @@ export default function ContactPage() {
             </div>
             <div className="md:col-span-4 flex md:justify-end">
               <a
-                href={MAPS_URL}
+                href={GOOGLE_MAPS_URL}
                 target="_blank"
                 rel="noreferrer"
                 className="btn-brutal-acid text-xs py-2.5 px-4 rounded-[8px] min-h-[44px] w-full md:w-auto"
@@ -193,6 +192,10 @@ export default function ContactPage() {
                 <ArrowUpRight className="w-4 h-4" />
               </a>
             </div>
+          </div>
+
+          <div className="mt-4">
+            <MapEmbed />
           </div>
         </section>
       </div>

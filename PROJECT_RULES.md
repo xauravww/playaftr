@@ -67,7 +67,7 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 ## Rule 7 — Copy & Hard Facts
 
 - State real specs and numbers: RTX 4090 24GB, 360Hz monitors, 1000Mbps fiber internet, 53 PS4 and PS5 games, hourly rates in ₹ INR.
-- Clean everyday English: "Book a PC or PS5", "Open 24 hours every day", "₹120 per hour", "Hot food and cold drinks".
+- Clean everyday English: "Book a PC or PS5", "Open 10:30 AM to 11:30 PM every day", "₹120 per hour", "Hot food and cold drinks".
 - No dummy links: all links point to real section anchors (`#stations`, `#games`, `#drops`, `#tournaments`, `#food`, `#pricing`), the booking modal, or `/admin`.
 - **Games library is inventory, not marketing.** Only list discs the cafe actually owns. The single source is `defaultGames` in `src/context/GamingCafeContext.tsx`, and every entry must be a real PS4 or PS5 title. Do not invent games, ratings, or player counts to fill the grid.
 - **Contact details live in `src/lib/contact.ts`.** WhatsApp is +91 87081 02341 and Instagram is @playaftr. Show the cafe details only, never a person's name.
@@ -87,3 +87,13 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 - Menu links point to real pages (`/games`, `/about`, `/contact`, `/book`), not homepage section anchors.
 - The drawer closes on link click, backdrop click, and Escape, locks body scroll while open, and traps focus inside the panel.
 - Desktop navigation mirrors the same page links plus Admin and the booking CTA.
+
+---
+
+## Rule 10 — Google Business listing, photos and maps
+
+- The verified listing is **AFTR - Gaming & Social Club**. Its share link is the single source for directions: `https://maps.app.goo.gl/MGQjvBVqqHQBrpJJA?g_st=ac`.
+- Listing facts live in `src/lib/place.ts`. Use those constants for map links, the iframe, address and structured data. Do not hardcode a second maps URL.
+- Listing photographs live in `public/media` and are described in `src/lib/media.ts`. Add new photos there after saving the file locally. The about page gallery reads that file, so no image URLs are baked into page code.
+- Photos are shown without visible captions. Alt text describes what is actually in the frame.
+- Listing hours are **10:30 AM to 11:30 PM every day**. Use `OPENING_HOURS` from `src/lib/place.ts` in page copy, metadata and the marquee. There is no overnight session, so do not add a night pass or 24/7 copy.

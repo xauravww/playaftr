@@ -54,19 +54,7 @@ export type BookingRow = {
 const HOLD_MINUTES = 30;
 
 function isConflicting(slotA: string, slotB: string): boolean {
-  if (slotA === slotB) return true;
-  // NIGHT PASS overlaps everything after 8 PM and before 6 AM
-  const isNight = (s: string) => s.includes('NIGHT PASS');
-  if (isNight(slotA) || isNight(slotB)) {
-    const night = isNight(slotA) ? slotA : slotB;
-    const other = isNight(slotA) ? slotB : slotA;
-    // Night pass runs 10 PM - 6 AM; conflicts with evening/night slots
-    const otherStart = other.split(' - ')[0];
-    const hour = parseInt(otherStart.split(':')[0], 10);
-    const isPm = otherStart.toLowerCase().includes('pm');
-    return isPm && hour >= 8;
-  }
-  return false;
+  return slotA === slotB;
 }
 
 export function listBookings(opts?: { stationId?: string; date?: string }) {

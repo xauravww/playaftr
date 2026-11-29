@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  ArrowUpRight,
   MapPin,
   Gamepad2,
   Monitor,
@@ -16,6 +17,9 @@ import {
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PageHeader from '@/components/PageHeader';
+import PhotoGallery from '@/components/PhotoGallery';
+import MapEmbed from '@/components/MapEmbed';
+import { GOOGLE_MAPS_URL, OPENING_HOURS, PLACE_ADDRESS } from '@/lib/place';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 
 const setupCards = [
@@ -58,7 +62,7 @@ export default function AboutPage() {
         <PageHeader
           eyebrow="About"
           title="A gaming cafe in Sector 5, Gurgaon"
-          intro="Consoles, PCs, a racing cockpit and a shelf of PS4 and PS5 discs. Open 24 hours, every day."
+          intro="Consoles, PCs, a racing cockpit and a shelf of PS4 and PS5 discs. Open 10:30 AM to 11:30 PM, every day."
         />
 
         {/* The room */}
@@ -95,9 +99,9 @@ export default function AboutPage() {
               </div>
               <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] p-4 shadow-brutal-xs">
                 <Clock className="w-5 h-5 mb-2" />
-                <span className="font-dela text-2xl block">24/7</span>
+                <span className="font-dela text-2xl block">13 hrs</span>
                 <span className="font-mono-code text-[11px] font-bold uppercase text-[#09090B]/60">
-                  Open hours
+                  Open daily
                 </span>
               </div>
               <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] p-4 shadow-brutal-xs">
@@ -109,6 +113,17 @@ export default function AboutPage() {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Photos from the Google Business listing */}
+        <section className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto py-10 border-b-2 border-[#09090B]">
+          <h2 className="font-dela text-xl sm:text-2xl uppercase tracking-tight mb-1">
+            Inside the cafe
+          </h2>
+          <p className="font-space text-sm text-[#09090B]/80 mb-5">
+            The console area, the PC rigs, the racing cockpit and the shared room
+          </p>
+          <PhotoGallery />
         </section>
 
         {/* Setup */}
@@ -179,25 +194,45 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* Address */}
+        {/* Address and map */}
         <section className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto py-10">
-          <div className="bg-[#09090B] text-[#F8F4E8] border-2 border-[#09090B] rounded-[14px] p-5 sm:p-6 shadow-brutal flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <MapPin className="w-5 h-5 shrink-0 mt-0.5 text-[#D2E823]" />
-              <div>
-                <p className="font-dela text-base uppercase mb-1">Find the cafe</p>
-                <p className="font-mono-code text-[11px] sm:text-xs font-bold text-[#F8F4E8]/80 leading-relaxed">
-                  1st Floor, Sarah Tower, near Mata Chintpurni Mandir, Sector 5, Gurgaon 122001
-                </p>
+          <h2 className="font-dela text-xl sm:text-2xl uppercase tracking-tight mb-5">
+            Find the cafe
+          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+            <div className="bg-[#09090B] text-[#F8F4E8] border-2 border-[#09090B] rounded-[14px] p-5 sm:p-6 shadow-brutal flex flex-col justify-between gap-5">
+              <div className="flex items-start gap-3">
+                <MapPin className="w-5 h-5 shrink-0 mt-0.5 text-[#D2E823]" />
+                <div>
+                  <p className="font-dela text-base uppercase mb-1">Sarah Tower, Sector 5</p>
+                  <p className="font-mono-code text-[11px] sm:text-xs font-bold text-[#F8F4E8]/80 leading-relaxed">
+                    {PLACE_ADDRESS}
+                  </p>
+                  <p className="font-mono-code text-[11px] sm:text-xs font-bold text-[#D2E823] mt-2">
+                    Open {OPENING_HOURS}, every day
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <a
+                  href={GOOGLE_MAPS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-brutal-acid text-xs py-2.5 px-4 rounded-[8px] min-h-[44px]"
+                >
+                  View on Google Maps
+                  <ArrowUpRight className="w-4 h-4" />
+                </a>
+                <Link
+                  href="/contact"
+                  className="btn-brutal-outline text-xs py-2.5 px-4 rounded-[8px] min-h-[44px]"
+                >
+                  Contact the desk
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
             </div>
-            <Link
-              href="/contact"
-              className="btn-brutal-acid text-xs py-2.5 px-4 rounded-[8px] min-h-[44px] shrink-0"
-            >
-              Contact and directions
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <MapEmbed />
           </div>
         </section>
       </div>
