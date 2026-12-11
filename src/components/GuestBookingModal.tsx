@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X, ArrowRight, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
+import { SlotPicker, BookedRange } from '@/components/ui/SlotPicker';
 import { TIME_SLOTS } from '@/lib/slots';
 
 type Props = {
@@ -26,12 +29,12 @@ type BookingResult = {
 export default function GuestBookingModal({ open, onClose, initialStation }: Props) {
   const { stations } = useGamingCafe();
   const [phone, setPhone] = useState('');
-  const [gamerTag, setGamerTag] = useState('');
   const [stationId, setStationId] = useState('');
   const [date, setDate] = useState('');
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[1]);
   const [durationHours, setDurationHours] = useState(2);
   const [loading, setLoading] = useState(false);
+  const [bookedRanges, setBookedRanges] = useState<BookedRange[]>([]);
   const [error, setError] = useState('');
   const [result, setResult] = useState<BookingResult>(null);
 
@@ -45,6 +48,24 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
       setResult(null);
     }
   }, [open, stations, initialStation]);
+
+  useEffect(() => {
+    if (!open || !stationId || !date) return;
+    let cancelled = false;
+    fetch(`/api/bookings?stationId=${encodeURIComponent(stationId)}&date=${encodeURIComponent(date)}`)
+      .then((res) => (res.ok ? res.json() : { slots: [] }))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data.slots)) {
+          setBookedRanges(data.slots);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setBookedRanges([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, stationId, date]);
 
   if (!open) return null;
 
@@ -60,7 +81,6 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           phone,
-          gamerTag,
           stationId,
           stationName: currentStation?.name,
           date,
@@ -82,15 +102,24 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/80 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-lg bg-[#F8F4E8] border-2 border-[#09090B] rounded-[20px] p-4 sm:p-7 my-6 max-h-[92vh] overflow-y-auto" style={{ boxShadow: '8px 8px 0px 0px #09090B' }}>
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-lg border-2 border-[#09090B] bg-[#F8F4E8] shadow-brutal-xs hover:bg-[#D2E823] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-          aria-label="Close"
-        >
-          <X className="w-5 h-5 text-[#09090B]" />
-        </button>
+    <div className="fixed inset-0 z-50 bg-[#F8F4E8] overflow-y-auto">
+      <div className="sticky top-0 z-10 bg-[#F8F4E8] border-b-2 border-[#09090B]">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] border-2 border-[#09090B] bg-white font-dela text-xs uppercase text-[#09090B] shadow-brutal-xs hover:bg-[#D2E823] transition-colors min-h-[44px]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>BACK</span>
+          </button>
+          <span className="font-mono-code text-xs font-bold uppercase text-[#09090B]/70">
+            QUICK BOOKING
+          </span>
+        </div>
+      </div>
+
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
 
         {result ? (
           <div className="text-center py-6">
@@ -150,74 +179,31 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
 
               <div>
                 <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">
-                  Gamer tag (optional)
+                  Station
                 </label>
-                <input
-                  type="text"
-                  placeholder="Your gamertag"
-                  value={gamerTag}
-                  onChange={(e) => setGamerTag(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
+                <CustomSelect
+                  value={stationId}
+                  onChange={setStationId}
+                  options={stations.map((st) => ({
+                    value: st.id,
+                    label: `${st.name} : ₹${st.hourlyRate}/hr`,
+                  }))}
+                  searchable
                 />
               </div>
 
               <div>
-                <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">
-                  Station
-                </label>
-                <select
-                  value={stationId}
-                  onChange={(e) => setStationId(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
-                >
-                  {stations.map((st) => (
-                    <option key={st.id} value={st.id}>{st.name} — ₹{st.hourlyRate}/hr</option>
-                  ))}
-                </select>
+                <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">Date</label>
+                <CustomDatePicker value={date} onChange={setDate} />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">Slot</label>
-                  <select
-                    value={timeSlot}
-                    onChange={(e) => setTimeSlot(e.target.value)}
-                    className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
-                  >
-                    {TIME_SLOTS.map((slot) => (
-                      <option key={slot} value={slot}>{slot}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">Duration</label>
-                <div className="flex flex-wrap gap-2">
-                  {[1, 2, 3, 5, 8].map((h) => (
-                    <button
-                      key={h}
-                      type="button"
-                      onClick={() => setDurationHours(h)}
-                      className={`flex-1 min-w-[55px] py-2 rounded-[8px] border-2 border-[#09090B] font-dela text-xs uppercase shadow-brutal-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center ${
-                        durationHours === h ? 'bg-[#09090B] text-[#D2E823]' : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#D2E823]'
-                      }`}
-                    >
-                      {h === 8 ? '8H (NIGHT)' : `${h}H`}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <SlotPicker
+                startTime={timeSlot}
+                onStartTimeChange={setTimeSlot}
+                durationHours={durationHours}
+                onDurationChange={setDurationHours}
+                bookedRanges={bookedRanges}
+              />
 
               <button
                 type="submit"

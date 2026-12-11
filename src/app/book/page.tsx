@@ -6,22 +6,16 @@ import { useGamingCafe } from '@/context/GamingCafeContext';
 import { BookingAddon } from '@/types';
 import { ArrowLeft, Plus, Minus, ArrowRight } from 'lucide-react';
 import BookingTicketModal from '@/components/BookingTicketModal';
-
-const timeSlots = [
-  '10:30 AM - 12:00 PM',
-  '12:00 PM - 02:00 PM',
-  '02:00 PM - 05:00 PM',
-  '05:00 PM - 08:00 PM',
-  '08:00 PM - 10:00 PM',
-  '10:00 PM - 11:30 PM',
-];
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
+import { TIME_SLOTS, DURATION_OPTIONS } from '@/lib/slots';
 
 export default function BookPage() {
   const { stations, foodMenu, createBooking, selectedStationForBooking } = useGamingCafe();
 
   const [stationId, setStationId] = useState<string>('');
   const [date, setDate] = useState<string>('');
-  const [timeSlot, setTimeSlot] = useState<string>(timeSlots[1]);
+  const [timeSlot, setTimeSlot] = useState<string>(TIME_SLOTS[3] || TIME_SLOTS[0]);
   const [durationHours, setDurationHours] = useState<number>(2);
   const [foodQuantities, setFoodQuantities] = useState<Record<string, number>>({});
   const [gamerTag, setGamerTag] = useState<string>('');
@@ -31,6 +25,7 @@ export default function BookPage() {
   const [specialRequests, setSpecialRequests] = useState<string>('');
   const [discountCode, setDiscountCode] = useState<string>('');
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedStationForBooking) {
@@ -57,8 +52,9 @@ export default function BookPage() {
     const code = discountCode.trim().toUpperCase();
     if (code === 'FIRSTBLOOD' || code === 'ACID100') {
       setAppliedPromo(code);
+      setFormError(null);
     } else {
-      alert('Invalid code. Try "FIRSTBLOOD" for 20% off.');
+      setFormError('Invalid code. Try "FIRSTBLOOD" for 20% off.');
     }
   };
 
@@ -80,9 +76,10 @@ export default function BookPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!gamerTag || !gamerName || !phone) {
-      alert('Please enter your Gamer Tag, Name, and Phone number.');
+      setFormError('Please enter your Gamer Tag, Name, and Phone number.');
       return;
     }
+    setFormError(null);
 
     const selectedAddons: BookingAddon[] = foodMenu
       .filter((item) => (foodQuantities[item.id] || 0) > 0)
@@ -95,9 +92,8 @@ export default function BookPage() {
 
     createBooking({
       gamerName,
-      gamerTag,
       phone,
-      email: email || `${gamerTag.toLowerCase()}@playaftr.gg`,
+      email: email || `${gamerName.toLowerCase().replace(/\s+/g, '')}@playaftr.gg`,
       stationId: currentStation.id,
       date,
       timeSlot,
@@ -176,30 +172,19 @@ export default function BookPage() {
                 <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
                   2. RESERVATION DATE
                 </label>
-                <input
-                  type="date"
-                  required
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[10px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
-                />
+                <CustomDatePicker value={date} onChange={setDate} />
               </div>
 
               <div>
                 <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
                   3. TIME SLOT
                 </label>
-                <select
+                <CustomSelect
                   value={timeSlot}
-                  onChange={(e) => setTimeSlot(e.target.value)}
-                  className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[10px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none uppercase min-h-[44px]"
-                >
-                  {timeSlots.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setTimeSlot}
+                  searchable
+                  options={TIME_SLOTS.map((slot) => ({ value: slot, label: slot }))}
+                />
               </div>
             </div>
 
@@ -343,6 +328,12 @@ export default function BookPage() {
                 <span className="text-xl text-[#09090B]">₹{totalAmount}</span>
               </div>
             </div>
+
+            {formError && (
+              <div className="p-3 bg-[#FF5757]/15 border-2 border-[#09090B] text-xs font-bold text-[#09090B]">
+                {formError}
+              </div>
+            )}
 
             {/* Submit */}
             <button

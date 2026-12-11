@@ -64,7 +64,7 @@ export interface BookingAddon {
 export interface Booking {
   id: string;
   gamerName: string;
-  gamerTag: string;
+  gamerTag?: string;
   phone: string;
   email: string;
   stationId: string;

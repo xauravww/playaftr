@@ -1,38 +1,87 @@
-import Database from 'better-sqlite3';
-import path from 'path';
-import fs from 'fs';
-import { TIME_SLOTS, SPAM_MAX_PER_DAY } from '@/lib/slots';
+import { Pool } from 'pg';
+import {
+  TIME_SLOTS,
+  SPAM_MAX_PER_DAY,
+  OPEN_MINUTES,
+  CLOSE_MINUTES,
+  getBookingRange,
+  rangesOverlap,
+} from '@/lib/slots';
+import type { GamingStation, Game, FoodItem, Tournament } from '@/types';
 
-// Ensure a writable data dir exists
-const dataDir = path.join(process.cwd(), '.data');
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
+const globalForPg = globalThis as unknown as { pgPool?: Pool; pgSchemaReady?: Promise<void> };
+
+function getPool(): Pool {
+  if (!globalForPg.pgPool) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) {
+      throw new Error('DATABASE_URL environment variable is not set.');
+    }
+    globalForPg.pgPool = new Pool({ connectionString });
+  }
+  return globalForPg.pgPool;
 }
 
-const db = new Database(path.join(dataDir, 'playaftr.db'));
-db.pragma('journal_mode = WAL');
+async function ensureSchema(): Promise<Pool> {
+  const pool = getPool();
+  if (!globalForPg.pgSchemaReady) {
+    globalForPg.pgSchemaReady = pool
+      .query(`
+        CREATE TABLE IF NOT EXISTS bookings (
+          id TEXT PRIMARY KEY,
+          phone TEXT NOT NULL,
+          gamer_name TEXT,
+          gamer_tag TEXT,
+          email TEXT,
+          station_id TEXT NOT NULL,
+          station_name TEXT,
+          date TEXT NOT NULL,
+          time_slot TEXT NOT NULL,
+          duration_hours DOUBLE PRECISION DEFAULT 2,
+          status TEXT NOT NULL DEFAULT 'confirmed',
+          pass_pin TEXT,
+          created_at TEXT NOT NULL,
+          confirm_token TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_bookings_slot ON bookings (station_id, date, time_slot);
+        CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings (phone, created_at);
 
-// Bookings table
-db.exec(`
-  CREATE TABLE IF NOT EXISTS bookings (
-    id TEXT PRIMARY KEY,
-    phone TEXT NOT NULL,
-    gamer_name TEXT,
-    gamer_tag TEXT,
-    email TEXT,
-    station_id TEXT NOT NULL,
-    station_name TEXT,
-    date TEXT NOT NULL,
-    time_slot TEXT NOT NULL,
-    duration_hours INTEGER DEFAULT 2,
-    status TEXT NOT NULL DEFAULT 'confirmed',
-    pass_pin TEXT,
-    created_at TEXT NOT NULL,
-    confirm_token TEXT
-  );
-  CREATE INDEX IF NOT EXISTS idx_bookings_slot ON bookings (station_id, date, time_slot);
-  CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings (phone, created_at);
-`);
+        ALTER TABLE bookings ALTER COLUMN duration_hours TYPE DOUBLE PRECISION;
+
+        CREATE TABLE IF NOT EXISTS stations (
+          id TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS games (
+          id TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS food_items (
+          id TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS tournaments (
+          id TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS site_settings (
+          key TEXT PRIMARY KEY,
+          value JSONB NOT NULL
+        );
+      `)
+      .then(() => undefined);
+  }
+  await globalForPg.pgSchemaReady;
+  return pool;
+}
 
 export type BookingRow = {
   id: string;
@@ -53,34 +102,52 @@ export type BookingRow = {
 
 const HOLD_MINUTES = 30;
 
-function isConflicting(slotA: string, slotB: string): boolean {
-  return slotA === slotB;
+function isConflicting(
+  slotA: string,
+  durationA: number,
+  slotB: string,
+  durationB: number,
+): boolean {
+  const rangeA = getBookingRange(slotA, durationA);
+  const rangeB = getBookingRange(slotB, durationB);
+  if (!rangeA || !rangeB) return slotA === slotB;
+  return rangesOverlap(rangeA, rangeB);
 }
 
-export function listBookings(opts?: { stationId?: string; date?: string }) {
+export async function listBookings(opts?: { stationId?: string; date?: string }): Promise<BookingRow[]> {
+  const pool = await ensureSchema();
   if (opts?.stationId && opts?.date) {
-    return db
-      .prepare(`SELECT * FROM bookings WHERE station_id = ? AND date = ? AND status != 'cancelled'`)
-      .all(opts.stationId, opts.date) as BookingRow[];
+    const { rows } = await pool.query<BookingRow>(
+      `SELECT * FROM bookings WHERE station_id = $1 AND date = $2 AND status != 'cancelled'`,
+      [opts.stationId, opts.date],
+    );
+    return rows;
   }
-  return db.prepare('SELECT * FROM bookings ORDER BY created_at DESC').all() as BookingRow[];
+  const { rows } = await pool.query<BookingRow>('SELECT * FROM bookings ORDER BY created_at DESC');
+  return rows;
 }
 
-export function getBookingByToken(token: string) {
-  return db.prepare('SELECT * FROM bookings WHERE confirm_token = ?').get(token) as BookingRow | undefined;
+export async function getBookingByToken(token: string): Promise<BookingRow | undefined> {
+  const pool = await ensureSchema();
+  const { rows } = await pool.query<BookingRow>('SELECT * FROM bookings WHERE confirm_token = $1', [token]);
+  return rows[0];
 }
 
-export function getBookingById(id: string) {
-  return db.prepare('SELECT * FROM bookings WHERE id = ?').get(id) as BookingRow | undefined;
+export async function getBookingById(id: string): Promise<BookingRow | undefined> {
+  const pool = await ensureSchema();
+  const { rows } = await pool.query<BookingRow>('SELECT * FROM bookings WHERE id = $1', [id]);
+  return rows[0];
 }
 
-export function confirmBooking(id: string) {
-  db.prepare("UPDATE bookings SET status = 'confirmed' WHERE id = ?").run(id);
+export async function confirmBooking(id: string): Promise<BookingRow | undefined> {
+  const pool = await ensureSchema();
+  await pool.query("UPDATE bookings SET status = 'confirmed' WHERE id = $1", [id]);
   return getBookingById(id);
 }
 
-export function cancelBooking(id: string) {
-  db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(id);
+export async function cancelBooking(id: string): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query("UPDATE bookings SET status = 'cancelled' WHERE id = $1", [id]);
 }
 
 export function getBooking(row: BookingRow, stationName?: string) {
@@ -102,7 +169,7 @@ export function getBooking(row: BookingRow, stationName?: string) {
   };
 }
 
-export function tryCreateBooking(params: {
+export async function tryCreateBooking(params: {
   phone: string;
   stationId: string;
   stationName?: string;
@@ -112,7 +179,8 @@ export function tryCreateBooking(params: {
   gamerName?: string;
   gamerTag?: string;
   email?: string;
-}): { ok: true; booking: ReturnType<typeof getBooking> } | { ok: false; error: string } {
+}): Promise<{ ok: true; booking: ReturnType<typeof getBooking> } | { ok: false; error: string }> {
+  const pool = await ensureSchema();
   const phone = params.phone.trim();
   const stationId = params.stationId.trim();
   const date = params.date.trim();
@@ -124,26 +192,39 @@ export function tryCreateBooking(params: {
     return { ok: false, error: 'Enter a valid 10-digit mobile number.' };
   }
 
-  // Slot must be a known window
-  if (!TIME_SLOTS.includes(slot)) {
-    return { ok: false, error: 'Choose a valid time window.' };
+  // Slot must be a known 30-min start time and duration a positive multiple of 0.5h within closing time
+  const durationHours = params.durationHours ?? 2;
+  if (durationHours < 0.5 || Math.round(durationHours * 2) !== durationHours * 2) {
+    return { ok: false, error: 'Duration must be in 30-minute (0.5 hr) steps.' };
+  }
+  const requestedRange = getBookingRange(slot, durationHours);
+  if (
+    !TIME_SLOTS.includes(slot) ||
+    !requestedRange ||
+    requestedRange.start < OPEN_MINUTES ||
+    requestedRange.end > CLOSE_MINUTES
+  ) {
+    return { ok: false, error: 'Choose a valid time window within 10:30 AM to 11:30 PM.' };
   }
 
   // Spam limit: max bookings per phone per day
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
-  const todayCount = db
-    .prepare(`SELECT COUNT(*) AS c FROM bookings WHERE phone = ? AND created_at >= ? AND status != 'cancelled'`)
-    .get(phone, todayStart.toISOString()) as { c: number };
-  if (todayCount.c >= SPAM_MAX_PER_DAY) {
+  const { rows: countRows } = await pool.query<{ c: string }>(
+    `SELECT COUNT(*) AS c FROM bookings WHERE phone = $1 AND created_at >= $2 AND status != 'cancelled'`,
+    [phone, todayStart.toISOString()],
+  );
+  if (Number(countRows[0]?.c ?? 0) >= SPAM_MAX_PER_DAY) {
     return { ok: false, error: `You can book up to ${SPAM_MAX_PER_DAY} slots per day. Please try again tomorrow.` };
   }
 
-  // Conflict check: same station + date, overlapping slot
-  const existing = listBookings({ stationId, date });
-  const conflict = existing.find((b) => b.status !== 'cancelled' && isConflicting(b.time_slot, slot));
+  // Conflict check: same station + date, overlapping continuous range
+  const existing = await listBookings({ stationId, date });
+  const conflict = existing.find(
+    (b) => b.status !== 'cancelled' && isConflicting(b.time_slot, b.duration_hours || 2, slot, durationHours),
+  );
   if (conflict) {
-    return { ok: false, error: 'That station is already reserved for this time window. Pick another slot or station.' };
+    return { ok: false, error: 'That station is already reserved during this time. Pick another slot or duration.' };
   }
 
   const id = `AFTR-${Date.now().toString(36).toUpperCase()}`;
@@ -151,31 +232,175 @@ export function tryCreateBooking(params: {
   const confirmToken = `ct_${Math.random().toString(36).slice(2, 12)}`;
   const createdAt = new Date().toISOString();
 
-  db.prepare(`
-    INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, station_id, station_name, date, time_slot, duration_hours, status, pass_pin, created_at, confirm_token)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'held', ?, ?, ?)
-  `).run(
-    id,
-    phone,
-    params.gamerName || null,
-    params.gamerTag || null,
-    params.email || null,
-    stationId,
-    params.stationName || null,
-    date,
-    slot,
-    params.durationHours || 2,
-    passPin,
-    createdAt,
-    confirmToken,
+  const { rows } = await pool.query<BookingRow>(
+    `INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, station_id, station_name, date, time_slot, duration_hours, status, pass_pin, created_at, confirm_token)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'held', $11, $12, $13)
+     RETURNING *`,
+    [
+      id,
+      phone,
+      params.gamerName || null,
+      params.gamerTag || null,
+      params.email || null,
+      stationId,
+      params.stationName || null,
+      date,
+      slot,
+      params.durationHours || 2,
+      passPin,
+      createdAt,
+      confirmToken,
+    ],
   );
 
-  const row = db.prepare('SELECT * FROM bookings WHERE id = ?').get(id) as BookingRow;
-  return { ok: true, booking: getBooking(row, params.stationName) };
+  return { ok: true, booking: getBooking(rows[0], params.stationName) };
 }
 
-// Expire held bookings older than the hold window (simplified: mark as expired by filtering)
-export function expireStaleHolds() {
+// Expire held bookings older than the hold window
+export async function expireStaleHolds(): Promise<void> {
+  const pool = await ensureSchema();
   const cutoff = new Date(Date.now() - HOLD_MINUTES * 60 * 1000).toISOString();
-  db.prepare("UPDATE bookings SET status = 'cancelled' WHERE status = 'held' AND created_at < ?").run(cutoff);
+  await pool.query("UPDATE bookings SET status = 'cancelled' WHERE status = 'held' AND created_at < $1", [cutoff]);
+}
+
+// --- Dynamic Cafe Data (Stations, Games, Food Menu, Tournaments, Settings) ---
+
+export async function getCafeData() {
+  const pool = await ensureSchema();
+  const [stationsRes, gamesRes, foodRes, tournamentsRes, settingsRes] = await Promise.all([
+    pool.query<{ data: GamingStation }>('SELECT data FROM stations ORDER BY sort_order ASC, id ASC'),
+    pool.query<{ data: Game }>('SELECT data FROM games ORDER BY sort_order ASC, id ASC'),
+    pool.query<{ data: FoodItem }>('SELECT data FROM food_items ORDER BY sort_order ASC, id ASC'),
+    pool.query<{ data: Tournament }>('SELECT data FROM tournaments ORDER BY sort_order ASC, id ASC'),
+    pool.query<{ key: string; value: unknown }>('SELECT key, value FROM site_settings'),
+  ]);
+
+  const settings: Record<string, unknown> = {};
+  for (const row of settingsRes.rows) {
+    settings[row.key] = row.value;
+  }
+
+  return {
+    stations: stationsRes.rows.map((r) => r.data),
+    games: gamesRes.rows.map((r) => r.data),
+    foodMenu: foodRes.rows.map((r) => r.data),
+    tournaments: tournamentsRes.rows.map((r) => r.data),
+    settings,
+  };
+}
+
+export async function seedCafeDataIfEmpty(defaults: {
+  stations: GamingStation[];
+  games: Game[];
+  foodMenu: FoodItem[];
+  tournaments: Tournament[];
+  announcementText?: string;
+}): Promise<void> {
+  const pool = await ensureSchema();
+  const { rows } = await pool.query<{ c: string }>('SELECT COUNT(*) AS c FROM stations');
+  if (Number(rows[0]?.c ?? 0) > 0) return;
+
+  for (let i = 0; i < defaults.stations.length; i++) {
+    const s = defaults.stations[i];
+    await pool.query('INSERT INTO stations (id, data, sort_order) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING', [
+      s.id,
+      JSON.stringify(s),
+      i,
+    ]);
+  }
+  for (let i = 0; i < defaults.games.length; i++) {
+    const g = defaults.games[i];
+    await pool.query('INSERT INTO games (id, data, sort_order) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING', [
+      g.id,
+      JSON.stringify(g),
+      i,
+    ]);
+  }
+  for (let i = 0; i < defaults.foodMenu.length; i++) {
+    const f = defaults.foodMenu[i];
+    await pool.query('INSERT INTO food_items (id, data, sort_order) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING', [
+      f.id,
+      JSON.stringify(f),
+      i,
+    ]);
+  }
+  for (let i = 0; i < defaults.tournaments.length; i++) {
+    const t = defaults.tournaments[i];
+    await pool.query('INSERT INTO tournaments (id, data, sort_order) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING', [
+      t.id,
+      JSON.stringify(t),
+      i,
+    ]);
+  }
+  if (defaults.announcementText !== undefined) {
+    await pool.query(
+      'INSERT INTO site_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING',
+      ['announcementText', JSON.stringify(defaults.announcementText)],
+    );
+  }
+}
+
+export async function upsertStation(station: GamingStation): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query(
+    `INSERT INTO stations (id, data) VALUES ($1, $2)
+     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+    [station.id, JSON.stringify(station)],
+  );
+}
+
+export async function deleteStationById(id: string): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query('DELETE FROM stations WHERE id = $1', [id]);
+}
+
+export async function upsertGame(game: Game): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query(
+    `INSERT INTO games (id, data) VALUES ($1, $2)
+     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+    [game.id, JSON.stringify(game)],
+  );
+}
+
+export async function deleteGameById(id: string): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query('DELETE FROM games WHERE id = $1', [id]);
+}
+
+export async function upsertFoodItem(item: FoodItem): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query(
+    `INSERT INTO food_items (id, data) VALUES ($1, $2)
+     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+    [item.id, JSON.stringify(item)],
+  );
+}
+
+export async function deleteFoodItemById(id: string): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query('DELETE FROM food_items WHERE id = $1', [id]);
+}
+
+export async function upsertTournament(tournament: Tournament): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query(
+    `INSERT INTO tournaments (id, data) VALUES ($1, $2)
+     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+    [tournament.id, JSON.stringify(tournament)],
+  );
+}
+
+export async function deleteTournamentById(id: string): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query('DELETE FROM tournaments WHERE id = $1', [id]);
+}
+
+export async function setSiteSetting(key: string, value: unknown): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query(
+    `INSERT INTO site_settings (key, value) VALUES ($1, $2)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [key, JSON.stringify(value)],
+  );
 }

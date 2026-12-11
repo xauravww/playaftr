@@ -5,7 +5,8 @@ import React, { useEffect, useRef, useState } from 'react';
 export default function CustomCursor() {
   const cursorRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
+  const isVisibleRef = useRef(false);
+  const isHoveredRef = useRef(false);
 
   useEffect(() => {
     // Check if device supports hover/fine pointer
@@ -17,27 +18,38 @@ export default function CustomCursor() {
     let mouseY = -100;
     let currentX = -100;
     let currentY = -100;
+    let hasMoved = false;
     let animationFrameId: number;
 
     const onMouseMove = (e: MouseEvent) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
-      if (!isVisible) setIsVisible(true);
+      if (!hasMoved) {
+        currentX = mouseX;
+        currentY = mouseY;
+        hasMoved = true;
+      }
+      if (!isVisibleRef.current) {
+        isVisibleRef.current = true;
+        setIsVisible(true);
+      }
     };
 
-    const onMouseEnter = () => setIsVisible(true);
-    const onMouseLeave = () => setIsVisible(false);
+    const onMouseEnter = () => {
+      isVisibleRef.current = true;
+      setIsVisible(true);
+    };
+    const onMouseLeave = () => {
+      isVisibleRef.current = false;
+      setIsVisible(false);
+    };
 
     // Track hovered elements
     const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
       const interactive = target.closest('a, button, input, select, textarea, [role="button"], [data-cursor="interactive"]');
-      if (interactive) {
-        setIsHovered(true);
-      } else {
-        setIsHovered(false);
-      }
+      isHoveredRef.current = Boolean(interactive);
     };
 
     const animate = () => {
@@ -47,7 +59,7 @@ export default function CustomCursor() {
       currentY += (mouseY - currentY) * ease;
 
       if (cursorRef.current) {
-        cursorRef.current.style.transform = `translate3d(${currentX - 16}px, ${currentY - 16}px, 0) scale(${isHovered ? 2.2 : 1})`;
+        cursorRef.current.style.transform = `translate3d(${currentX - 16}px, ${currentY - 16}px, 0) scale(${isHoveredRef.current ? 2.2 : 1})`;
       }
 
       animationFrameId = requestAnimationFrame(animate);
@@ -67,7 +79,7 @@ export default function CustomCursor() {
       document.removeEventListener('mouseleave', onMouseLeave);
       cancelAnimationFrame(animationFrameId);
     };
-  }, [isVisible, isHovered]);
+  }, []);
 
   return (
     <div

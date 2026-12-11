@@ -4,10 +4,10 @@ import { tryCreateBooking, listBookings, expireStaleHolds, getBookingById } from
 // POST /api/bookings — create a booking (phone-gated, with spam + conflict checks)
 export async function POST(req: NextRequest) {
   try {
-    expireStaleHolds();
+    await expireStaleHolds();
     const body = await req.json();
 
-    const result = tryCreateBooking({
+    const result = await tryCreateBooking({
       phone: String(body.phone || ''),
       stationId: String(body.stationId || ''),
       stationName: body.stationName ? String(body.stationName) : undefined,
@@ -35,15 +35,19 @@ export async function POST(req: NextRequest) {
 // GET /api/bookings?stationId=&date= — list bookings for a station/date (availability)
 export async function GET(req: NextRequest) {
   try {
-    expireStaleHolds();
+    await expireStaleHolds();
     const { searchParams } = new URL(req.url);
     const stationId = searchParams.get('stationId');
     const date = searchParams.get('date');
 
-    const rows = stationId && date ? listBookings({ stationId, date }) : [];
+    const rows = stationId && date ? await listBookings({ stationId, date }) : [];
     const slots = rows
       .filter((r) => r.status !== 'cancelled')
-      .map((r) => ({ timeSlot: r.time_slot, status: r.status }));
+      .map((r) => ({
+        timeSlot: r.time_slot,
+        durationHours: r.duration_hours || 2,
+        status: r.status,
+      }));
     return NextResponse.json({ slots });
   } catch (e) {
     return NextResponse.json({ error: 'Something went wrong.' }, { status: 500 });
@@ -59,7 +63,7 @@ export async function PATCH(req: NextRequest) {
       const body = await req.json();
       id = String(body.id || '');
     }
-    const booking = getBookingById(id);
+    const booking = await getBookingById(id);
     if (!booking) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
     // For simplicity we confirm immediately (held -> confirmed on front-end success).
     return NextResponse.json({ ok: true, id });

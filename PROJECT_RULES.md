@@ -97,3 +97,11 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 - Listing photographs live in `public/media` and are described in `src/lib/media.ts`. Add new photos there after saving the file locally. The about page gallery reads that file, so no image URLs are baked into page code.
 - Photos are shown without visible captions. Alt text describes what is actually in the frame.
 - Listing hours are **10:30 AM to 11:30 PM every day**. Use `OPENING_HOURS` from `src/lib/place.ts` in page copy, metadata and the marquee. There is no overnight session, so do not add a night pass or 24/7 copy.
+
+---
+
+## Rule 11 : No Browser Native UI
+
+- **Never use browser-native UI elements.** Always build and use custom components styled to match the Neo-Brutalist design system.
+- **No native `alert()`, `confirm()`, or `prompt()`.** Use custom modal/dialog or toast components instead.
+- **No native `<select>`, date/time pickers, or unstyled search inputs.** Use custom dropdown, searchable select, and picker components.

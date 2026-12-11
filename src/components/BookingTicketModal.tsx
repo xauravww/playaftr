@@ -78,10 +78,6 @@ export default function BookingTicketModal() {
           {/* Gamer & Station Info */}
           <div className="grid grid-cols-2 gap-3 mb-3.5 font-mono-code text-xs">
             <div>
-              <span className="text-[#09090B]/60 font-bold block uppercase text-[10px]">GAMER TAG</span>
-              <span className="font-bold text-[#09090B]">{lastCreatedBooking.gamerTag}</span>
-            </div>
-            <div>
               <span className="text-[#09090B]/60 font-bold block uppercase text-[10px]">NAME</span>
               <span className="font-bold text-[#09090B] truncate block">{lastCreatedBooking.gamerName}</span>
             </div>

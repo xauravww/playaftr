@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 import GameCoverArt from '@/components/GameCoverArt';
 import { GamingStation, GameCategory, GamePlatform, StationCategory } from '@/types';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   ArrowLeft,
   Plus,
@@ -21,6 +23,17 @@ import {
 } from 'lucide-react';
 
 export default function AdminPage() {
+  const [confirmState, setConfirmState] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({ open: false, title: '', message: '', onConfirm: () => {} });
+
+  const openConfirm = (title: string, message: string, onConfirm: () => void) => {
+    setConfirmState({ open: true, title, message, onConfirm });
+  };
+
   const {
     stations,
     games,
@@ -162,7 +175,6 @@ export default function AdminPage() {
     const today = new Date().toISOString().split('T')[0];
     createBooking({
       gamerName: quickGamerName,
-      gamerTag: quickGamerTag,
       phone: quickPhone || '+91 99999 00000',
       email: `${quickGamerTag.toLowerCase()}@playaftr.gg`,
       stationId: quickStationId || stations[0].id,
@@ -180,7 +192,7 @@ export default function AdminPage() {
   const filteredBookings = bookings.filter((b) => {
     const matchesStatus = bookingStatusFilter === 'all' || b.status === bookingStatusFilter;
     const matchesSearch =
-      b.gamerTag.toLowerCase().includes(bookingSearch.toLowerCase()) ||
+      b.gamerName.toLowerCase().includes(bookingSearch.toLowerCase()) ||
       b.id.toLowerCase().includes(bookingSearch.toLowerCase()) ||
       b.gamerName.toLowerCase().includes(bookingSearch.toLowerCase()) ||
       b.stationName.toLowerCase().includes(bookingSearch.toLowerCase());
@@ -211,9 +223,11 @@ export default function AdminPage() {
           <div className="flex items-center gap-2.5 self-end sm:self-auto">
             <button
               onClick={() => {
-                if (confirm('Reset demo data back to default presets?')) {
-                  resetToDefaultData();
-                }
+                openConfirm(
+                  'Reset Data',
+                  'Reset demo data back to default presets?',
+                  () => resetToDefaultData(),
+                );
               }}
               className="px-3 py-1.5 rounded-[8px] border-2 border-[#F8F4E8]/40 text-xs font-mono-code font-bold hover:bg-[#FF3366] hover:border-[#FF3366] text-[#F8F4E8] transition-colors flex items-center gap-1.5 min-h-[44px]"
               title="Reset state to default data"
@@ -343,17 +357,18 @@ export default function AdminPage() {
                   <Search className="w-4 h-4 text-[#09090B] absolute left-3 top-1/2 -translate-y-1/2" />
                 </div>
 
-                <select
+                <CustomSelect
                   value={bookingStatusFilter}
-                  onChange={(e) => setBookingStatusFilter(e.target.value)}
-                  className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] px-3 py-2 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none uppercase min-h-[44px]"
-                >
-                  <option value="all">ALL STATUSES</option>
-                  <option value="confirmed">CONFIRMED</option>
-                  <option value="active">ACTIVE IN-SESSION</option>
-                  <option value="completed">COMPLETED</option>
-                  <option value="cancelled">CANCELLED</option>
-                </select>
+                  onChange={setBookingStatusFilter}
+                  className="min-w-[180px]"
+                  options={[
+                    { value: 'all', label: 'ALL STATUSES' },
+                    { value: 'confirmed', label: 'CONFIRMED' },
+                    { value: 'active', label: 'ACTIVE IN-SESSION' },
+                    { value: 'completed', label: 'COMPLETED' },
+                    { value: 'cancelled', label: 'CANCELLED' },
+                  ]}
+                />
               </div>
 
               <button
@@ -419,17 +434,15 @@ export default function AdminPage() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       SELECT RIG
                     </label>
-                    <select
+                    <CustomSelect
                       value={quickStationId}
-                      onChange={(e) => setQuickStationId(e.target.value)}
-                      className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2 text-xs font-mono-code font-bold min-h-[44px]"
-                    >
-                      {stations.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} (₹{s.hourlyRate}/hr) - [{s.status.toUpperCase()}]
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setQuickStationId}
+                      searchable
+                      options={stations.map((s) => ({
+                        value: s.id,
+                        label: `${s.name} (₹${s.hourlyRate}/hr) - [${s.status.toUpperCase()}]`,
+                      }))}
+                    />
                   </div>
                   <div>
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
@@ -597,18 +610,18 @@ export default function AdminPage() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       CATEGORY
                     </label>
-                    <select
+                    <CustomSelect
                       value={newStationCategory}
-                      onChange={(e) => setNewStationCategory(e.target.value as StationCategory)}
-                      className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2 text-xs font-mono-code font-bold uppercase min-h-[44px]"
-                    >
-                      <option value="god-pc">RTX 4090 PC</option>
-                      <option value="pro-pc">RTX 4070 PC</option>
-                      <option value="ps5">PS5 CONSOLE POD</option>
-                      <option value="sim-racing">RACING SIMULATOR</option>
-                      <option value="vr">VR BOOTH</option>
-                      <option value="vip-lounge">5-PLAYER SQUAD ROOM</option>
-                    </select>
+                      onChange={(v) => setNewStationCategory(v as StationCategory)}
+                      options={[
+                        { value: 'god-pc', label: 'RTX 4090 PC' },
+                        { value: 'pro-pc', label: 'RTX 4070 PC' },
+                        { value: 'ps5', label: 'PS5 CONSOLE POD' },
+                        { value: 'sim-racing', label: 'RACING SIMULATOR' },
+                        { value: 'vr', label: 'VR BOOTH' },
+                        { value: 'vip-lounge', label: '5-PLAYER SQUAD ROOM' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
@@ -697,26 +710,21 @@ export default function AdminPage() {
                     {/* Quick Status Toggle */}
                     <div className="flex items-center gap-2 my-2.5">
                       <span className="font-mono-code text-[11px] font-bold text-[#09090B]/70">STATUS:</span>
-                      <select
+                      <CustomSelect
                         value={s.status}
-                        onChange={(e) =>
+                        onChange={(v) =>
                           updateStation(s.id, {
-                            status: e.target.value as GamingStation['status'],
-                            currentGamer: e.target.value === 'occupied' ? 'WALK-IN' : undefined,
+                            status: v as GamingStation['status'],
+                            currentGamer: v === 'occupied' ? 'WALK-IN' : undefined,
                           })
                         }
-                        className={`text-xs font-mono-code font-bold px-2 py-1 rounded border border-[#09090B] min-h-[36px] ${
-                          s.status === 'available'
-                            ? 'bg-[#10B981] text-[#09090B]'
-                            : s.status === 'occupied'
-                            ? 'bg-[#F59E0B] text-[#09090B]'
-                            : 'bg-[#EF4444] text-[#FFFFFF]'
-                        }`}
-                      >
-                        <option value="available">AVAILABLE</option>
-                        <option value="occupied">OCCUPIED</option>
-                        <option value="maintenance">REPAIR</option>
-                      </select>
+                        className="flex-1"
+                        options={[
+                          { value: 'available', label: 'AVAILABLE' },
+                          { value: 'occupied', label: 'OCCUPIED' },
+                          { value: 'maintenance', label: 'REPAIR' },
+                        ]}
+                      />
                     </div>
 
                     <div className="bg-[#F8F4E8] p-2.5 rounded-[8px] border border-[#09090B]/30 font-mono-code text-[11px] space-y-0.5 mb-3">
@@ -730,7 +738,11 @@ export default function AdminPage() {
                     <span className="font-mono-code text-[11px] text-[#09090B]/60">ID: {s.id}</span>
                     <button
                       onClick={() => {
-                        if (confirm(`Delete station ${s.name}?`)) deleteStation(s.id);
+                        openConfirm(
+                          'Delete Station',
+                          `Delete station ${s.name}?`,
+                          () => deleteStation(s.id),
+                        );
                       }}
                       className="p-1.5 text-[#EF4444] hover:bg-[#EF4444]/10 rounded border border-[#EF4444] min-h-[36px] min-w-[36px] flex items-center justify-center"
                       title="Delete Station"
@@ -789,19 +801,19 @@ export default function AdminPage() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       GENRE
                     </label>
-                    <select
+                    <CustomSelect
                       value={newGameCategory}
-                      onChange={(e) => setNewGameCategory(e.target.value as GameCategory)}
-                      className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2 text-xs font-mono-code font-bold uppercase min-h-[44px]"
-                    >
-                      <option value="fps">SHOOTER</option>
-                      <option value="racing">RACING</option>
-                      <option value="fighting">FIGHTING</option>
-                      <option value="battle-royale">BATTLE ROYALE</option>
-                      <option value="rpg-aaa">STORY &amp; ACTION</option>
-                      <option value="sports">SPORTS</option>
-                      <option value="party">PARTY</option>
-                    </select>
+                      onChange={(v) => setNewGameCategory(v as GameCategory)}
+                      options={[
+                        { value: 'fps', label: 'SHOOTER' },
+                        { value: 'racing', label: 'RACING' },
+                        { value: 'fighting', label: 'FIGHTING' },
+                        { value: 'battle-royale', label: 'BATTLE ROYALE' },
+                        { value: 'rpg-aaa', label: 'STORY & ACTION' },
+                        { value: 'sports', label: 'SPORTS' },
+                        { value: 'party', label: 'PARTY' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
@@ -920,7 +932,11 @@ export default function AdminPage() {
                       </button>
                       <button
                         onClick={() => {
-                          if (confirm(`Delete game ${game.title}?`)) deleteGame(game.id);
+                          openConfirm(
+                            'Delete Game',
+                            `Delete game ${game.title}?`,
+                            () => deleteGame(game.id),
+                          );
                         }}
                         className="p-1.5 text-[#EF4444] hover:bg-[#EF4444]/10 rounded border border-[#EF4444] min-h-[36px] min-w-[36px] flex items-center justify-center"
                         title="Delete Game"
@@ -980,16 +996,16 @@ export default function AdminPage() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       CATEGORY
                     </label>
-                    <select
+                    <CustomSelect
                       value={newFoodCategory}
-                      onChange={(e) => setNewFoodCategory(e.target.value as typeof newFoodCategory)}
-                      className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2 text-xs font-mono-code font-bold uppercase min-h-[44px]"
-                    >
-                      <option value="drinks">DRINKS &amp; COFFEE</option>
-                      <option value="burgers">BURGERS</option>
-                      <option value="bites">NACHOS &amp; FRIES</option>
-                      <option value="combos">COMBOS</option>
-                    </select>
+                      onChange={(v) => setNewFoodCategory(v as typeof newFoodCategory)}
+                      options={[
+                        { value: 'drinks', label: 'DRINKS & COFFEE' },
+                        { value: 'burgers', label: 'BURGERS' },
+                        { value: 'bites', label: 'NACHOS & FRIES' },
+                        { value: 'combos', label: 'COMBOS' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
@@ -1069,7 +1085,11 @@ export default function AdminPage() {
                     </button>
                     <button
                       onClick={() => {
-                        if (confirm(`Delete ${item.name}?`)) deleteFoodItem(item.id);
+                        openConfirm(
+                          'Delete Menu Item',
+                          `Delete ${item.name}?`,
+                          () => deleteFoodItem(item.id),
+                        );
                       }}
                       className="p-1.5 text-[#EF4444] hover:bg-[#EF4444]/10 rounded border border-[#EF4444] min-h-[36px] min-w-[36px] flex items-center justify-center"
                       title="Delete Item"
@@ -1130,6 +1150,19 @@ export default function AdminPage() {
           </div>
         )}
       </main>
+
+      <ConfirmDialog
+        open={confirmState.open}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmLabel="Confirm"
+        cancelLabel="Cancel"
+        onConfirm={() => {
+          confirmState.onConfirm();
+          setConfirmState((prev) => ({ ...prev, open: false }));
+        }}
+        onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

@@ -23,7 +23,6 @@ interface GamingContextType {
   deleteFoodItem: (id: string) => void;
   createBooking: (bookingData: {
     gamerName: string;
-    gamerTag: string;
     phone: string;
     email: string;
     stationId: string;
@@ -447,10 +446,23 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
   const [games, setGames] = useState<Game[]>(defaultGames);
   const [foodMenu, setFoodMenu] = useState<FoodItem[]>(defaultFoodItems);
   const [bookings, setBookings] = useState<Booking[]>(defaultBookings);
-  const [tournaments] = useState<Tournament[]>(defaultTournaments);
-  const [announcementText, setAnnouncementText] = useState<string>(
+  const [tournaments, setTournaments] = useState<Tournament[]>(defaultTournaments);
+  const [announcementText, setAnnouncementTextState] = useState<string>(
     'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 10:30 AM TO 11:30 PM : BOOK ONLINE OR WALK IN'
   );
+
+  const syncCafeData = (action: string, payload: unknown) => {
+    fetch('/api/cafe-data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, payload }),
+    }).catch((err) => console.error('Failed to sync cafe data:', err));
+  };
+
+  const setAnnouncementText = (text: string) => {
+    setAnnouncementTextState(text);
+    syncCafeData('setSetting', { key: 'announcementText', value: text });
+  };
 
   const [selectedStationForBooking, setSelectedStationForBooking] = useState<GamingStation | null>(null);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -458,54 +470,49 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedStations = localStorage.getItem('playaftr_stations');
-      if (savedStations) setStations(JSON.parse(savedStations));
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/cafe-data');
+        if (!res.ok) return;
+        let data = await res.json();
 
-      // v2 key: older browsers still hold the previous sample games list.
-      const savedGames = localStorage.getItem('playaftr_games_v2');
-      if (savedGames) setGames(JSON.parse(savedGames));
+        if (!data.stations || data.stations.length === 0) {
+          const seedRes = await fetch('/api/cafe-data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'seed',
+              payload: {
+                stations: defaultStations,
+                games: defaultGames,
+                foodMenu: defaultFoodItems,
+                tournaments: defaultTournaments,
+                announcementText,
+              },
+            }),
+          });
+          if (seedRes.ok) {
+            data = await seedRes.json();
+          }
+        }
 
-      const savedMenu = localStorage.getItem('playaftr_menu');
-      if (savedMenu) setFoodMenu(JSON.parse(savedMenu));
-
-      const savedBookings = localStorage.getItem('playaftr_bookings');
-      if (savedBookings) setBookings(JSON.parse(savedBookings));
-
-      const savedAnnounce = localStorage.getItem('playaftr_announcement');
-      if (savedAnnounce) setAnnouncementText(savedAnnounce);
-    } catch {}
+        if (cancelled) return;
+        if (data.stations?.length) setStations(data.stations);
+        if (data.games?.length) setGames(data.games);
+        if (data.foodMenu?.length) setFoodMenu(data.foodMenu);
+        if (data.tournaments?.length) setTournaments(data.tournaments);
+        if (typeof data.settings?.announcementText === 'string') {
+          setAnnouncementTextState(data.settings.announcementText);
+        }
+      } catch (err) {
+        console.error('Failed to load cafe data from Postgres:', err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('playaftr_stations', JSON.stringify(stations));
-    } catch {}
-  }, [stations]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('playaftr_games_v2', JSON.stringify(games));
-    } catch {}
-  }, [games]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('playaftr_menu', JSON.stringify(foodMenu));
-    } catch {}
-  }, [foodMenu]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('playaftr_bookings', JSON.stringify(bookings));
-    } catch {}
-  }, [bookings]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('playaftr_announcement', announcementText);
-    } catch {}
-  }, [announcementText]);
 
   const totalRevenue = bookings
     .filter((b) => b.status !== 'cancelled')
@@ -527,16 +534,23 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
       id: `station-${Date.now()}`,
     };
     setStations((prev) => [newStation, ...prev]);
+    syncCafeData('upsertStation', newStation);
   };
 
   const updateStation = (id: string, updates: Partial<GamingStation>) => {
     setStations((prev) =>
-      prev.map((station) => (station.id === id ? { ...station, ...updates } : station))
+      prev.map((station) => {
+        if (station.id !== id) return station;
+        const updated = { ...station, ...updates };
+        syncCafeData('upsertStation', updated);
+        return updated;
+      })
     );
   };
 
   const deleteStation = (id: string) => {
     setStations((prev) => prev.filter((station) => station.id !== id));
+    syncCafeData('deleteStation', { id });
   };
 
   const addGame = (gameData: Omit<Game, 'id'>) => {
@@ -545,16 +559,23 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
       id: `game-${Date.now()}`,
     };
     setGames((prev) => [newGame, ...prev]);
+    syncCafeData('upsertGame', newGame);
   };
 
   const updateGame = (id: string, updates: Partial<Game>) => {
     setGames((prev) =>
-      prev.map((game) => (game.id === id ? { ...game, ...updates } : game))
+      prev.map((game) => {
+        if (game.id !== id) return game;
+        const updated = { ...game, ...updates };
+        syncCafeData('upsertGame', updated);
+        return updated;
+      })
     );
   };
 
   const deleteGame = (id: string) => {
     setGames((prev) => prev.filter((game) => game.id !== id));
+    syncCafeData('deleteGame', { id });
   };
 
   const addFoodItem = (itemData: Omit<FoodItem, 'id'>) => {
@@ -563,21 +584,27 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
       id: `food-${Date.now()}`,
     };
     setFoodMenu((prev) => [newItem, ...prev]);
+    syncCafeData('upsertFoodItem', newItem);
   };
 
   const updateFoodItem = (id: string, updates: Partial<FoodItem>) => {
     setFoodMenu((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...updates } : item))
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        const updated = { ...item, ...updates };
+        syncCafeData('upsertFoodItem', updated);
+        return updated;
+      })
     );
   };
 
   const deleteFoodItem = (id: string) => {
     setFoodMenu((prev) => prev.filter((item) => item.id !== id));
+    syncCafeData('deleteFoodItem', { id });
   };
 
   const createBooking = (bookingData: {
     gamerName: string;
-    gamerTag: string;
     phone: string;
     email: string;
     stationId: string;
@@ -607,7 +634,6 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
     const newBooking: Booking = {
       id: generatedId,
       gamerName: bookingData.gamerName,
-      gamerTag: bookingData.gamerTag.toUpperCase(),
       phone: bookingData.phone,
       email: bookingData.email,
       stationId: targetStation.id,
@@ -630,7 +656,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
 
     updateStation(targetStation.id, {
       status: 'occupied',
-      currentGamer: bookingData.gamerTag.toUpperCase(),
+      currentGamer: bookingData.gamerName.toUpperCase(),
       activeUntil: bookingData.timeSlot.split('-')[1]?.trim() || '2 hours',
     });
 

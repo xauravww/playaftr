@@ -3,16 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 import { BookingAddon } from '@/types';
-import { X, Plus, Minus, ArrowRight } from 'lucide-react';
-
-const timeSlots = [
-  '10:30 AM - 12:00 PM',
-  '12:00 PM - 02:00 PM',
-  '02:00 PM - 05:00 PM',
-  '05:00 PM - 08:00 PM',
-  '08:00 PM - 10:00 PM',
-  '10:00 PM - 11:30 PM',
-];
+import { X, Plus, Minus, ArrowRight, ArrowLeft } from 'lucide-react';
+import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
+import { SlotPicker } from '@/components/ui/SlotPicker';
+import { TIME_SLOTS } from '@/lib/slots';
 
 export default function BookingModal() {
   const {
@@ -26,13 +20,13 @@ export default function BookingModal() {
 
   const [stationId, setStationId] = useState<string>('');
   const [date, setDate] = useState<string>('');
-  const [timeSlot, setTimeSlot] = useState<string>(timeSlots[1]);
+  const [timeSlot, setTimeSlot] = useState<string>(TIME_SLOTS[3] || TIME_SLOTS[0]);
   const [durationHours, setDurationHours] = useState<number>(2);
   const [foodQuantities, setFoodQuantities] = useState<Record<string, number>>({});
-  const [gamerTag, setGamerTag] = useState<string>('');
   const [gamerName, setGamerName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [email, setEmail] = useState<string>('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [specialRequests, setSpecialRequests] = useState<string>('');
   const [discountCode, setDiscountCode] = useState<string>('');
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
@@ -64,8 +58,9 @@ export default function BookingModal() {
     const code = discountCode.trim().toUpperCase();
     if (code === 'FIRSTBLOOD' || code === 'ACID100') {
       setAppliedPromo(code);
+      setFormError(null);
     } else {
-      alert('Invalid code. Use "FIRSTBLOOD" for 20% off or "ACID100" for ₹100 off.');
+      setFormError('Invalid code. Use "FIRSTBLOOD" for 20% off or "ACID100" for ₹100 off.');
     }
   };
 
@@ -86,10 +81,11 @@ export default function BookingModal() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!gamerTag || !gamerName || !phone) {
-      alert('Please fill in Gamer Tag, Name, and Phone number.');
+    if (!gamerName || !phone) {
+      setFormError('Please fill in your Name and Phone number.');
       return;
     }
+    setFormError(null);
 
     const selectedAddons: BookingAddon[] = foodMenu
       .filter((item) => (foodQuantities[item.id] || 0) > 0)
@@ -102,9 +98,8 @@ export default function BookingModal() {
 
     createBooking({
       gamerName,
-      gamerTag,
       phone,
-      email: email || `${gamerTag.toLowerCase()}@playaftr.gg`,
+      email: email || `${gamerName.toLowerCase().replace(/\s+/g, '')}@playaftr.gg`,
       stationId: currentStation.id,
       date,
       timeSlot,
@@ -118,26 +113,30 @@ export default function BookingModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/80 backdrop-blur-md overflow-y-auto">
-      <div
-        className="relative w-full max-w-2xl bg-[#F8F4E8] border-2 border-[#09090B] rounded-[20px] sm:rounded-[24px] p-4 sm:p-7 my-6 transition-all max-h-[92vh] overflow-y-auto"
-        style={{ boxShadow: '8px 8px 0px 0px #09090B' }}
-      >
-        {/* Close Button with min-h-[44px] */}
-        <button
-          onClick={() => setIsBookingModalOpen(false)}
-          className="absolute top-4 right-4 p-2 rounded-lg border-2 border-[#09090B] bg-[#F8F4E8] shadow-brutal-xs hover:bg-[#D2E823] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-          aria-label="Close"
-        >
-          <X className="w-5 h-5 text-[#09090B]" />
-        </button>
+    <div className="fixed inset-0 z-50 bg-[#F8F4E8] overflow-y-auto">
+      <div className="sticky top-0 z-10 bg-[#F8F4E8] border-b-2 border-[#09090B]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setIsBookingModalOpen(false)}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] border-2 border-[#09090B] bg-white font-dela text-xs uppercase text-[#09090B] shadow-brutal-xs hover:bg-[#D2E823] transition-colors min-h-[44px]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>BACK</span>
+          </button>
+          <span className="font-mono-code text-xs font-bold uppercase text-[#09090B]/70">
+            ONLINE RESERVATION
+          </span>
+        </div>
+      </div>
 
-        {/* Modal Header */}
-        <div className="mb-5 pr-12">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+        {/* Header */}
+        <div className="mb-6">
           <div className="inline-block px-3 py-1 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-full text-xs font-dela uppercase shadow-brutal-xs mb-2">
             ONLINE RESERVATION
           </div>
-          <h2 className="font-dela text-xl sm:text-3xl uppercase tracking-tighter text-[#09090B]">
+          <h2 className="font-dela text-2xl sm:text-3xl uppercase tracking-tighter text-[#09090B]">
             BOOK A GAMING SLOT
           </h2>
           <p className="font-space text-xs sm:text-sm text-[#09090B]/70 font-bold">
@@ -179,36 +178,20 @@ export default function BookingModal() {
           </div>
 
           {/* 2. Date & Time Window */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-3">
             <div>
               <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
                 2. SELECT DATE
               </label>
-              <input
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
-              />
+              <CustomDatePicker value={date} onChange={setDate} />
             </div>
 
-            <div>
-              <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
-                3. TIME WINDOW
-              </label>
-              <select
-                value={timeSlot}
-                onChange={(e) => setTimeSlot(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
-              >
-                {timeSlots.map((slot) => (
-                  <option key={slot} value={slot}>
-                    {slot}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SlotPicker
+              startTime={timeSlot}
+              onStartTimeChange={setTimeSlot}
+              durationHours={durationHours}
+              onDurationChange={setDurationHours}
+            />
           </div>
 
           {/* 3. Duration */}
@@ -282,15 +265,7 @@ export default function BookingModal() {
             <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
               6. YOUR DETAILS
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
-                type="text"
-                required
-                placeholder="GAMER TAG"
-                value={gamerTag}
-                onChange={(e) => setGamerTag(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs uppercase focus:outline-none min-h-[44px]"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
                 type="text"
                 required
@@ -360,6 +335,12 @@ export default function BookingModal() {
               <span className="text-xl text-[#09090B]">₹{totalAmount}</span>
             </div>
           </div>
+
+          {formError && (
+            <div className="p-3 bg-[#FF5757]/15 border-2 border-[#09090B] text-xs font-bold text-[#09090B]">
+              {formError}
+            </div>
+          )}
 
           {/* Submit Action */}
           <button
