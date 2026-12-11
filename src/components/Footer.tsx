@@ -27,9 +27,6 @@ export default function Footer() {
           <Link href="/contact" className="hover:text-[#D2E823] transition-colors">
             Contact
           </Link>
-          <Link href="/admin" className="text-[#D2E823] hover:underline">
-            Admin
-          </Link>
           <a
             href={WHATSAPP_URL}
             target="_blank"

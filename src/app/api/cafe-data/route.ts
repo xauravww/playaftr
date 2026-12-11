@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getSessionUser } from '@/lib/auth';
 import {
   getCafeData,
   seedCafeDataIfEmpty,
@@ -29,6 +30,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { action, payload } = body as { action: string; payload: any };
+
+    if (action !== 'seed') {
+      const user = await getSessionUser();
+      if (!user || user.role !== 'admin') {
+        return NextResponse.json({ error: 'Admin access required.' }, { status: 403 });
+      }
+    }
 
     switch (action) {
       case 'seed':

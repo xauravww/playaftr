@@ -76,6 +76,18 @@ async function ensureSchema(): Promise<Pool> {
           key TEXT PRIMARY KEY,
           value JSONB NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS users (
+          id TEXT PRIMARY KEY,
+          email TEXT UNIQUE NOT NULL,
+          phone TEXT,
+          name TEXT NOT NULL,
+          password_hash TEXT NOT NULL,
+          role TEXT NOT NULL DEFAULT 'user',
+          created_at TEXT NOT NULL
+        );
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT UNIQUE;
+        ALTER TABLE users ALTER COLUMN phone DROP NOT NULL;
       `)
       .then(() => undefined);
   }
@@ -403,4 +415,41 @@ export async function setSiteSetting(key: string, value: unknown): Promise<void>
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
     [key, JSON.stringify(value)],
   );
+}
+
+// --- Users ---
+
+export type UserRow = {
+  id: string;
+  email: string;
+  phone: string | null;
+  name: string;
+  password_hash: string;
+  role: 'user' | 'admin';
+  created_at: string;
+};
+
+export async function findUserByEmail(email: string): Promise<UserRow | undefined> {
+  const pool = await ensureSchema();
+  const { rows } = await pool.query<UserRow>('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email.trim()]);
+  return rows[0];
+}
+
+export async function createUser(params: {
+  email: string;
+  phone?: string;
+  name: string;
+  passwordHash: string;
+  role?: 'user' | 'admin';
+}): Promise<UserRow> {
+  const pool = await ensureSchema();
+  const id = `usr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const createdAt = new Date().toISOString();
+  const { rows } = await pool.query<UserRow>(
+    `INSERT INTO users (id, email, phone, name, password_hash, role, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING *`,
+    [id, params.email.trim().toLowerCase(), params.phone || null, params.name, params.passwordHash, params.role || 'user', createdAt],
+  );
+  return rows[0];
 }

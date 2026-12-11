@@ -16,7 +16,7 @@ const menuLinks = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const { games, stations } = useGamingCafe();
+  const { games, stations, setIsBookingModalOpen } = useGamingCafe();
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -112,18 +112,6 @@ export default function Navbar() {
             }`}
           >
             Contact
-          </Link>
-          <Link
-            href="/admin"
-            className="text-[#09090B]/70 hover:text-[#09090B] px-2 py-1.5 min-h-[44px] flex items-center"
-          >
-            Admin
-          </Link>
-          <Link
-            href="/book"
-            className="btn-brutal-acid text-[11px] px-3.5 py-2 rounded-[8px] shadow-brutal-xs ml-1 min-h-[44px]"
-          >
-            Book a slot
           </Link>
         </div>
 
@@ -264,14 +252,6 @@ export default function Navbar() {
               Instagram
             </a>
           </div>
-          <Link
-            href="/book"
-            onClick={() => setOpen(false)}
-            className="btn-brutal-acid w-full text-xs py-3 rounded-[8px] shadow-brutal min-h-[44px]"
-          >
-            <Gamepad2 className="w-4 h-4" />
-            Book a slot
-          </Link>
         </div>
       </div>
     </header>

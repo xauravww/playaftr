@@ -6,6 +6,7 @@ import { useGamingCafe } from '@/context/GamingCafeContext';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
 import { SlotPicker, BookedRange } from '@/components/ui/SlotPicker';
+import { AuthGate } from '@/components/ui/AuthGate';
 import { TIME_SLOTS } from '@/lib/slots';
 
 type Props = {
@@ -120,6 +121,9 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
       </div>
 
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+        <AuthGate>
+          {(user) => (
+            <>
 
         {result ? (
           <div className="text-center py-6">
@@ -219,6 +223,9 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
             </form>
           </>
         )}
+            </>
+          )}
+        </AuthGate>
       </div>
     </div>
   );

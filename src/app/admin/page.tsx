@@ -7,6 +7,7 @@ import GameCoverArt from '@/components/GameCoverArt';
 import { GamingStation, GameCategory, GamePlatform, StationCategory } from '@/types';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { AuthGate } from '@/components/ui/AuthGate';
 import {
   ArrowLeft,
   Plus,
@@ -23,6 +24,14 @@ import {
 } from 'lucide-react';
 
 export default function AdminPage() {
+  return (
+    <AuthGate requireAdmin>
+      {() => <AdminDashboard />}
+    </AuthGate>
+  );
+}
+
+function AdminDashboard() {
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
     title: string;

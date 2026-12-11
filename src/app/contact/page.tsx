@@ -133,7 +133,7 @@ export default function ContactPage() {
                 </p>
                 <div className="flex flex-col gap-2.5">
                   <Link
-                    href="/book"
+                    href="/#stations"
                     className="btn-brutal w-full text-xs py-3 rounded-[8px] min-h-[44px]"
                   >
                     <Gamepad2 className="w-4 h-4" />
