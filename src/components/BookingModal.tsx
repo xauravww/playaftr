@@ -275,11 +275,17 @@ export default function BookingModal() {
                 onChange={(e) => setGamerName(e.target.value)}
               />
               <Input
+                prefix="+91"
                 type="tel"
                 required
+                inputMode="numeric"
+                maxLength={10}
                 placeholder="PHONE / WHATSAPP"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                validate={(v) =>
+                  v && !/^\d{10}$/.test(v) ? 'Enter a valid 10-digit mobile number.' : null
+                }
               />
             </div>
             <div className="mt-2">

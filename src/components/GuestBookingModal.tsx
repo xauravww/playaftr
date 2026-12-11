@@ -166,12 +166,17 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input
                 label="Mobile number"
+                prefix="+91"
                 type="tel"
                 required
                 inputMode="numeric"
-                placeholder="9876 543210"
+                maxLength={10}
+                placeholder="9876543210"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                validate={(v) =>
+                  v && !/^\d{10}$/.test(v) ? 'Enter a valid 10-digit mobile number.' : null
+                }
               />
 
               <div>

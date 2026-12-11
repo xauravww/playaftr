@@ -113,3 +113,10 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 - **Never render unbounded dynamic lists.** Every dynamic collection (stations, games, food items, bookings, tournaments) must be paginated, windowed, or capped with a "Show more" control (`PAGE_SIZE`).
 - **Search and filter:** Provide search or category filtering on any list that can grow beyond a handful of items.
 - **Empty states and overflow:** Every dynamic list must render a clean empty state when `0` items match, and use `min-w-0`, `truncate`, or `line-clamp` so long titles or descriptions never break layouts.
+
+---
+
+## Rule 13 : Form Validation, AllowClear & Live Errors
+
+- **Every input box must support `allowClear`.** Users must be able to clear non-empty inputs with a single click.
+- **Live `onChange` validation:** Validate input values on change (and before submit) and display clear, inline error messages immediately below the field.

@@ -200,7 +200,7 @@ export async function tryCreateBooking(params: {
 
   // Basic phone validation (Indian mobile: 10 digits)
   const digits = phone.replace(/\D/g, '');
-  if (!/^[6-9]\d{9}$/.test(digits)) {
+  if (!/^\d{10}$/.test(digits)) {
     return { ok: false, error: 'Enter a valid 10-digit mobile number.' };
   }
 
@@ -219,53 +219,71 @@ export async function tryCreateBooking(params: {
     return { ok: false, error: 'Choose a valid time window within 10:30 AM to 11:30 PM.' };
   }
 
-  // Spam limit: max bookings per phone per day
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const { rows: countRows } = await pool.query<{ c: string }>(
-    `SELECT COUNT(*) AS c FROM bookings WHERE phone = $1 AND created_at >= $2 AND status != 'cancelled'`,
-    [phone, todayStart.toISOString()],
-  );
-  if (Number(countRows[0]?.c ?? 0) >= SPAM_MAX_PER_DAY) {
-    return { ok: false, error: `You can book up to ${SPAM_MAX_PER_DAY} slots per day. Please try again tomorrow.` };
-  }
-
-  // Conflict check: same station + date, overlapping continuous range
-  const existing = await listBookings({ stationId, date });
-  const conflict = existing.find(
-    (b) => b.status !== 'cancelled' && isConflicting(b.time_slot, b.duration_hours || 2, slot, durationHours),
-  );
-  if (conflict) {
-    return { ok: false, error: 'That station is already reserved during this time. Pick another slot or duration.' };
-  }
-
-  const id = `AFTR-${Date.now().toString(36).toUpperCase()}`;
+  const id = `AFTR-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
   const passPin = Math.floor(1000 + Math.random() * 9000).toString();
   const confirmToken = `ct_${Math.random().toString(36).slice(2, 12)}`;
   const createdAt = new Date().toISOString();
 
-  const { rows } = await pool.query<BookingRow>(
-    `INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, station_id, station_name, date, time_slot, duration_hours, status, pass_pin, created_at, confirm_token)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'held', $11, $12, $13)
-     RETURNING *`,
-    [
-      id,
-      phone,
-      params.gamerName || null,
-      params.gamerTag || null,
-      params.email || null,
-      stationId,
-      params.stationName || null,
-      date,
-      slot,
-      params.durationHours || 2,
-      passPin,
-      createdAt,
-      confirmToken,
-    ],
-  );
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Serialize concurrent booking attempts for the same station + date
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`${stationId}:${date}`]);
 
-  return { ok: true, booking: getBooking(rows[0], params.stationName) };
+    // Spam limit: max bookings per phone per day
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const { rows: countRows } = await client.query<{ c: string }>(
+      `SELECT COUNT(*) AS c FROM bookings WHERE phone = $1 AND created_at >= $2 AND status != 'cancelled'`,
+      [phone, todayStart.toISOString()],
+    );
+    if (Number(countRows[0]?.c ?? 0) >= SPAM_MAX_PER_DAY) {
+      await client.query('ROLLBACK');
+      return { ok: false, error: `You can book up to ${SPAM_MAX_PER_DAY} slots per day. Please try again tomorrow.` };
+    }
+
+    // Conflict check: same station + date, overlapping continuous range
+    const { rows: existing } = await client.query<BookingRow>(
+      `SELECT * FROM bookings WHERE station_id = $1 AND date = $2 AND status != 'cancelled'`,
+      [stationId, date],
+    );
+    const conflict = existing.find(
+      (b) => b.status !== 'cancelled' && isConflicting(b.time_slot, b.duration_hours || 2, slot, durationHours),
+    );
+    if (conflict) {
+      await client.query('ROLLBACK');
+      return { ok: false, error: 'That station is already reserved during this time. Pick another slot or duration.' };
+    }
+
+    const { rows } = await client.query<BookingRow>(
+      `INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, station_id, station_name, date, time_slot, duration_hours, status, pass_pin, created_at, confirm_token)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'held', $11, $12, $13)
+       RETURNING *`,
+      [
+        id,
+        phone,
+        params.gamerName || null,
+        params.gamerTag || null,
+        params.email || null,
+        stationId,
+        params.stationName || null,
+        date,
+        slot,
+        durationHours,
+        passPin,
+        createdAt,
+        confirmToken,
+      ],
+    );
+
+    await client.query('COMMIT');
+    return { ok: true, booking: getBooking(rows[0], params.stationName) };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 // Expire held bookings older than the hold window

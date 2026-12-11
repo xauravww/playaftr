@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AuthGate } from '@/components/ui/AuthGate';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { InfiniteScrollTrigger } from '@/components/ui/InfiniteScrollTrigger';
 import {
   ArrowLeft,
   Plus,
@@ -23,6 +24,7 @@ import {
   Check,
   X,
   RotateCcw,
+  Menu,
 } from 'lucide-react';
 
 export default function AdminPage() {
@@ -40,6 +42,9 @@ function AdminDashboard() {
     message: string;
     onConfirm: () => void;
   }>({ open: false, title: '', message: '', onConfirm: () => {} });
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [visibleBookingsCount, setVisibleBookingsCount] = useState(20);
+  const [visibleGamesCount, setVisibleGamesCount] = useState(20);
 
   const openConfirm = (title: string, message: string, onConfirm: () => void) => {
     setConfirmState({ open: true, title, message, onConfirm });
@@ -216,6 +221,15 @@ function AdminDashboard() {
       <header className="bg-[#09090B] text-[#F8F4E8] border-b-2 border-[#09090B] px-3 sm:px-6 md:px-8 py-3.5 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setSidebarOpen((o) => !o)}
+              className="lg:hidden !p-2 min-w-[44px]"
+              aria-label="Toggle admin sidebar"
+            >
+              <Menu className="w-4 h-4" />
+            </Button>
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border-2 border-[#F8F4E8] text-xs font-dela bg-transparent text-[#F8F4E8] hover:bg-[#D2E823] hover:text-[#09090B] hover:border-[#D2E823] transition-colors min-h-[44px]"
@@ -233,6 +247,8 @@ function AdminDashboard() {
 
           <div className="flex items-center gap-2.5 self-end sm:self-auto">
             <Button
+              variant="danger"
+              size="sm"
               onClick={() => {
                 openConfirm(
                   'Reset Data',
@@ -240,7 +256,6 @@ function AdminDashboard() {
                   () => resetToDefaultData(),
                 );
               }}
-              className="px-3 py-1.5 rounded-[8px] border-2 border-[#F8F4E8]/40 text-xs font-mono-code font-bold hover:bg-[#FF3366] hover:border-[#FF3366] text-[#F8F4E8] transition-colors flex items-center gap-1.5 min-h-[44px]"
               title="Reset state to default data"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -253,8 +268,79 @@ function AdminDashboard() {
         </div>
       </header>
 
-      {/* Main Admin Container */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 md:px-8 pt-6">
+      {/* Main Admin Container with Sidebar */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 md:px-8 pt-6 flex flex-col lg:flex-row gap-6 items-start">
+        {/* Mobile Sidebar Backdrop */}
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
+        {/* Sidebar Navigation */}
+        <aside
+          className={`${
+            sidebarOpen ? 'fixed inset-y-0 left-0 z-50 w-72 p-4 bg-[#F8F4E8] border-r-2 border-[#09090B] overflow-y-auto' : 'hidden'
+          } lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-24`}
+        >
+          <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[14px] p-3 shadow-brutal space-y-1.5">
+            <div className="px-2 py-1.5 mb-2 border-b-2 border-[#09090B]/15 flex items-center justify-between">
+              <span className="font-mono-code text-[11px] font-bold uppercase text-[#09090B]/60">
+                NAVIGATION
+              </span>
+              {sidebarOpen && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSidebarOpen(false)}
+                  className="lg:hidden !p-1.5 !min-h-0"
+                  aria-label="Close sidebar"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+            {[
+              { id: 'bookings', label: 'BOOKINGS', icon: Calendar, count: bookings.length },
+              { id: 'stations', label: 'STATIONS', icon: Monitor, count: stations.length },
+              { id: 'games', label: 'GAMES', icon: Gamepad2, count: games.length },
+              { id: 'menu', label: 'CAFE FOOD', icon: Utensils, count: foodMenu.length },
+              { id: 'announcer', label: 'MARQUEE BANNER', icon: Megaphone },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <Button
+                  key={tab.id}
+                  fullWidth
+                  variant={isActive ? 'primary' : 'ghost'}
+                  onClick={() => {
+                    setActiveTab(tab.id as typeof activeTab);
+                    setSidebarOpen(false);
+                  }}
+                  className="!justify-between px-3 py-2.5"
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{tab.label}</span>
+                  </span>
+                  {tab.count !== undefined && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded font-mono-code text-[10px] font-bold ${
+                        isActive ? 'bg-[#D2E823] text-[#09090B]' : 'bg-[#09090B] text-[#F8F4E8]'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </Button>
+              );
+            })}
+          </div>
+        </aside>
+
+        <main className="flex-1 min-w-0 w-full">
         {/* Metric Cards Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 mb-6">
           <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[14px] p-4 shadow-brutal flex flex-col justify-between">
@@ -312,43 +398,6 @@ function AdminDashboard() {
               IN LOCAL CAFE LIBRARY
             </span>
           </div>
-        </div>
-
-        {/* Tab Navigation Controls with min-h-[44px] */}
-        <div className="flex gap-2 border-b-2 border-[#09090B] pb-3 mb-6 overflow-x-auto no-scrollbar">
-          {[
-            { id: 'bookings', label: 'BOOKINGS', icon: Calendar, count: bookings.length },
-            { id: 'stations', label: 'STATIONS', icon: Monitor, count: stations.length },
-            { id: 'games', label: 'GAMES', icon: Gamepad2, count: games.length },
-            { id: 'menu', label: 'CAFE FOOD', icon: Utensils, count: foodMenu.length },
-            { id: 'announcer', label: 'MARQUEE BANNER', icon: Megaphone },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <Button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`px-3.5 py-2.5 rounded-[8px] border-2 border-[#09090B] font-dela text-xs uppercase tracking-tight flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer min-h-[44px] ${
-                  isActive
-                    ? 'bg-[#09090B] text-[#D2E823] shadow-brutal-xs'
-                    : 'bg-[#F8F4E8] text-[#09090B] shadow-brutal-xs hover:bg-[#D2E823]'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded font-mono-code text-[10px] font-bold ${
-                      isActive ? 'bg-[#D2E823] text-[#09090B]' : 'bg-[#09090B] text-[#F8F4E8]'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </Button>
-            );
-          })}
         </div>
 
         {/* TAB 1: BOOKINGS */}
@@ -503,10 +552,10 @@ function AdminDashboard() {
                         </td>
                       </tr>
                     ) : (
-                      filteredBookings.map((b) => (
+                      filteredBookings.slice(0, visibleBookingsCount).map((b) => (
                         <tr key={b.id} className="hover:bg-[#F8F4E8]/50 transition-colors">
                           <td className="p-3 font-bold">
-                            <span className="block font-dela text-xs text-[#09090B]">#{b.id}</span>
+                            <span className="block font-mono-code font-bold text-xs text-[#09090B] whitespace-nowrap">#{b.id}</span>
                             <span className="text-[10px] text-[#09090B]/60">PIN: {b.passPin}</span>
                           </td>
                           <td className="p-3">
@@ -542,24 +591,30 @@ function AdminDashboard() {
                             <div className="flex items-center justify-end gap-1.5">
                               {b.status === 'confirmed' && (
                                 <Button
+                                  variant="acid"
+                                  size="sm"
                                   onClick={() => updateBookingStatus(b.id, 'active')}
-                                  className="px-2.5 py-1.5 bg-[#10B981] text-[#09090B] border border-[#09090B] rounded font-mono-code text-[10px] font-bold hover:bg-[#D2E823] transition-colors min-h-[36px]"
+                                  className="whitespace-nowrap"
                                 >
                                   CHECK IN
                                 </Button>
                               )}
                               {b.status === 'active' && (
                                 <Button
+                                  variant="primary"
+                                  size="sm"
                                   onClick={() => updateBookingStatus(b.id, 'completed')}
-                                  className="px-2.5 py-1.5 bg-[#09090B] text-[#D2E823] border border-[#09090B] rounded font-mono-code text-[10px] font-bold hover:bg-[#D2E823] hover:text-[#09090B] transition-colors min-h-[36px]"
+                                  className="whitespace-nowrap"
                                 >
                                   FINISH
                                 </Button>
                               )}
                               {b.status !== 'cancelled' && b.status !== 'completed' && (
                                 <Button
+                                  variant="danger"
+                                  size="sm"
                                   onClick={() => cancelBooking(b.id)}
-                                  className="px-2 py-1.5 bg-[#EF4444] text-[#FFFFFF] border border-[#09090B] rounded font-mono-code text-[10px] font-bold min-h-[36px]"
+                                  className="whitespace-nowrap"
                                 >
                                   CANCEL
                                 </Button>
@@ -908,7 +963,7 @@ function AdminDashboard() {
 
             {/* Games Grid in Admin */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-              {games.map((game) => (
+              {games.slice(0, visibleGamesCount).map((game) => (
                 <div
                   key={game.id}
                   className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[14px] overflow-hidden shadow-brutal flex flex-col justify-between"
@@ -1161,6 +1216,7 @@ function AdminDashboard() {
           </div>
         )}
       </main>
+      </div>
 
       <ConfirmDialog
         open={confirmState.open}

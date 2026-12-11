@@ -7,6 +7,7 @@ import { Search, ArrowRight } from 'lucide-react';
 import GuestBookingModal from '@/components/GuestBookingModal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { InfiniteScrollTrigger } from '@/components/ui/InfiniteScrollTrigger';
 import GameCoverArt from '@/components/GameCoverArt';
 
 const categoryFilters: { id: GameCategory | 'all'; label: string }[] = [
@@ -181,17 +182,12 @@ export default function GamesSection({ standalone = false }: { standalone?: bool
         </div>
       )}
 
-      {/* Show more */}
-      {filteredGames.length > visibleGames.length && (
-        <div className="flex justify-center mt-6">
-          <Button
-            variant="secondary"
-            onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-          >
-            Show more games ({filteredGames.length - visibleGames.length} left)
-          </Button>
-        </div>
-      )}
+      {/* Infinite scroll */}
+      <InfiniteScrollTrigger
+        hasMore={filteredGames.length > visibleGames.length}
+        onLoadMore={() => setVisibleCount((count) => count + PAGE_SIZE)}
+        label={`Loading more games (${filteredGames.length - visibleGames.length} left)...`}
+      />
 
       <GuestBookingModal
         open={bookingOpen}
