@@ -1,5 +1,5 @@
-import type { ComponentProps, ReactNode } from 'react';
-import { Check, CircleAlert, Plus, Search } from 'lucide-react';
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import { ArrowLeft, Check, CircleAlert, Plus, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -24,27 +24,46 @@ export function ActionButton({ className = '', ...props }: ComponentProps<typeof
 }
 
 export function SectionHeader({
-  title, description, action, actionId, expanded, onAction,
+  title, description, action, actionId, onAction,
 }: {
   title: string;
-  description: string;
+  description?: string;
   action?: string;
   actionId?: string;
-  expanded?: boolean;
   onAction?: () => void;
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         <h1 tabIndex={-1} className="scroll-mt-20 font-dela text-3xl leading-tight sm:text-4xl">{title}</h1>
-        <p className="mt-1.5 text-sm text-(--ink-black)/75 sm:text-base">{description}</p>
+        {description && <p className="mt-1.5 text-sm text-(--ink-black)/75 sm:text-base">{description}</p>}
       </div>
       {action && (
-        <ActionButton id={actionId} onClick={onAction} aria-expanded={expanded} className="max-sm:w-full">
+        <ActionButton id={actionId} onClick={onAction} className="max-sm:w-full">
           <Plus size={18} aria-hidden="true" /> {action}
         </ActionButton>
       )}
     </header>
+  );
+}
+
+export function EditorHeader({ title, description, backLabel, onBack, busy }: {
+  title: string;
+  description?: string;
+  backLabel: string;
+  onBack: () => void;
+  busy?: boolean;
+}) {
+  const backRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { backRef.current?.focus(); }, []);
+
+  return (
+    <div className="space-y-3">
+      <ActionButton ref={backRef} variant="ghost" size="sm" onClick={onBack} disabled={busy} className="-ml-2 scroll-mt-20 px-2!">
+        <ArrowLeft size={17} aria-hidden="true" /> {backLabel}
+      </ActionButton>
+      <SectionHeader title={title} description={description} />
+    </div>
   );
 }
 

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { GamingStation, Game, FoodItem, Booking, Tournament, CafeStats, BookingAddon } from '@/types';
+import { GamingStation, Game, FoodItem, Booking, Tournament, CafeStats, BookingAddon, Reservation } from '@/types';
+import { OPENING_HOURS } from '@/lib/place';
 
 interface GamingContextType {
   stations: GamingStation[];
@@ -32,7 +33,7 @@ interface GamingContextType {
     foodItems: BookingAddon[];
     discountCode?: string;
     specialRequests?: string;
-  }) => Booking;
+  }) => Promise<Booking>;
   updateBookingStatus: (id: string, status: Booking['status']) => void;
   cancelBooking: (id: string) => void;
   selectedStationForBooking: GamingStation | null;
@@ -440,6 +441,7 @@ const defaultBookings: Booking[] = [
 ];
 
 const GamingCafeContext = createContext<GamingContextType | undefined>(undefined);
+const DEFAULT_ANNOUNCEMENT = `PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN ${OPENING_HOURS.toUpperCase()} : BOOK ONLINE OR WALK IN`;
 
 export function GamingCafeProvider({ children }: { children: React.ReactNode }) {
   const [stations, setStations] = useState<GamingStation[]>(defaultStations);
@@ -447,9 +449,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
   const [foodMenu, setFoodMenu] = useState<FoodItem[]>(defaultFoodItems);
   const [bookings, setBookings] = useState<Booking[]>(defaultBookings);
   const [tournaments, setTournaments] = useState<Tournament[]>(defaultTournaments);
-  const [announcementText, setAnnouncementTextState] = useState<string>(
-    'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 10:30 AM TO 11:30 PM : BOOK ONLINE OR WALK IN'
-  );
+  const [announcementText, setAnnouncementTextState] = useState(DEFAULT_ANNOUNCEMENT);
 
   const syncCafeData = (action: string, payload: unknown) => {
     fetch('/api/cafe-data', {
@@ -477,7 +477,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
         if (!res.ok) return;
         let data = await res.json();
 
-        if (!data.stations || data.stations.length === 0) {
+        if (!data.stations?.length && !data.games?.length && !data.foodMenu?.length && !data.tournaments?.length && !Object.keys(data.settings ?? {}).length) {
           const seedRes = await fetch('/api/cafe-data', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -488,7 +488,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
                 games: defaultGames,
                 foodMenu: defaultFoodItems,
                 tournaments: defaultTournaments,
-                announcementText,
+                announcementText: DEFAULT_ANNOUNCEMENT,
               },
             }),
           });
@@ -498,10 +498,10 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
         }
 
         if (cancelled) return;
-        if (data.stations?.length) setStations(data.stations);
-        if (data.games?.length) setGames(data.games);
-        if (data.foodMenu?.length) setFoodMenu(data.foodMenu);
-        if (data.tournaments?.length) setTournaments(data.tournaments);
+        if (Array.isArray(data.stations)) setStations(data.stations);
+        if (Array.isArray(data.games)) setGames(data.games);
+        if (Array.isArray(data.foodMenu)) setFoodMenu(data.foodMenu);
+        if (Array.isArray(data.tournaments)) setTournaments(data.tournaments);
         if (typeof data.settings?.announcementText === 'string') {
           setAnnouncementTextState(data.settings.announcementText);
         }
@@ -603,19 +603,29 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
     syncCafeData('deleteFoodItem', { id });
   };
 
-  const createBooking = (bookingData: {
-    gamerName: string;
-    phone: string;
-    email: string;
-    stationId: string;
-    date: string;
-    timeSlot: string;
-    durationHours: number;
-    foodItems: BookingAddon[];
-    discountCode?: string;
-    specialRequests?: string;
-  }): Booking => {
-    const targetStation = stations.find((s) => s.id === bookingData.stationId) || stations[0];
+  const createBooking: GamingContextType['createBooking'] = async (bookingData) => {
+    const targetStation = stations.find((s) => s.id === bookingData.stationId);
+    if (!targetStation) throw new Error('Choose an available station.');
+
+    const response = await fetch('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        reserve: true,
+        gamerName: bookingData.gamerName,
+        phone: bookingData.phone,
+        stationId: targetStation.id,
+        date: bookingData.date,
+        timeSlot: bookingData.timeSlot,
+        durationHours: bookingData.durationHours,
+      }),
+    });
+    const data = await response.json() as { booking?: Reservation; error?: string };
+    if (!response.ok || !data.booking || data.booking.status !== 'confirmed') {
+      throw new Error(data.error || 'Couldn’t book this slot. Please try again.');
+    }
+
+    const reservation = data.booking;
     const stationCost = targetStation.hourlyRate * bookingData.durationHours;
     const foodCost = bookingData.foodItems.reduce((acc, f) => acc + f.price * f.quantity, 0);
     const subtotal = stationCost + foodCost;
@@ -628,37 +638,28 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
     }
 
     const totalAmount = Math.max(0, subtotal - discount);
-    const generatedPin = Math.floor(1000 + Math.random() * 9000).toString();
-    const generatedId = `AFTR-${Math.floor(1000 + Math.random() * 9000)}`;
-
     const newBooking: Booking = {
-      id: generatedId,
-      gamerName: bookingData.gamerName,
-      phone: bookingData.phone,
+      id: reservation.id,
+      gamerName: reservation.gamerName ?? bookingData.gamerName,
+      phone: reservation.phone,
       email: bookingData.email,
-      stationId: targetStation.id,
-      stationName: targetStation.name,
+      stationId: reservation.stationId,
+      stationName: reservation.stationName,
       stationCategory: targetStation.category,
-      date: bookingData.date,
-      timeSlot: bookingData.timeSlot,
-      durationHours: bookingData.durationHours,
+      date: reservation.date,
+      timeSlot: reservation.timeSlot,
+      durationHours: reservation.durationHours,
       foodItems: bookingData.foodItems,
       subtotal,
       discount,
       totalAmount,
       status: 'confirmed',
-      passPin: generatedPin,
-      createdAt: new Date().toISOString(),
+      passPin: reservation.passPin ?? '',
+      createdAt: reservation.createdAt,
       specialRequests: bookingData.specialRequests,
     };
 
     setBookings((prev) => [newBooking, ...prev]);
-
-    updateStation(targetStation.id, {
-      status: 'occupied',
-      currentGamer: bookingData.gamerName.toUpperCase(),
-      activeUntil: bookingData.timeSlot.split('-')[1]?.trim() || '2 hours',
-    });
 
     setLastCreatedBooking(newBooking);
     setIsTicketModalOpen(true);
@@ -682,9 +683,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
     setGames(defaultGames);
     setFoodMenu(defaultFoodItems);
     setBookings(defaultBookings);
-    setAnnouncementText(
-      'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 10:30 AM TO 11:30 PM : BOOK ONLINE OR WALK IN'
-    );
+    setAnnouncementText(DEFAULT_ANNOUNCEMENT);
     try {
       localStorage.clear();
     } catch {}

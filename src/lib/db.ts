@@ -195,6 +195,7 @@ export async function tryCreateBooking(params: {
   gamerTag?: string;
   email?: string;
   walkIn?: boolean;
+  reserve?: boolean;
 }): Promise<{ ok: true; booking: ReturnType<typeof getBooking> } | { ok: false; error: string }> {
   const pool = await ensureSchema();
   const phone = params.phone.trim();
@@ -235,10 +236,10 @@ export async function tryCreateBooking(params: {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`${stationId}:${date}`]);
 
     let stationName = params.stationName;
-    if (params.walkIn) {
+    if (params.walkIn || params.reserve) {
       const { rows } = await client.query<{ data: GamingStation }>('SELECT data FROM stations WHERE id = $1', [stationId]);
       const station = rows[0]?.data;
-      if (!station || station.status !== 'available') {
+      if (!station || station.status === 'maintenance' || (params.walkIn && station.status !== 'available')) {
         await client.query('ROLLBACK');
         return { ok: false, error: 'That station is no longer available. Choose another station.' };
       }
@@ -285,7 +286,7 @@ export async function tryCreateBooking(params: {
         date,
         slot,
         durationHours,
-        params.walkIn ? 'active' : 'held',
+        params.walkIn ? 'active' : params.reserve ? 'confirmed' : 'held',
         passPin,
         createdAt,
         confirmToken,

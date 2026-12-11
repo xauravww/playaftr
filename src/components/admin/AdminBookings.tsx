@@ -7,7 +7,7 @@ import type { GamingStation, Reservation } from '@/types';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { WalkInForm } from './WalkInForm';
 import {
-  ActionButton, EmptyState, Feedback, ListFooter, PAGE_SIZE, SearchField, SectionHeader, StatusBadge,
+  ActionButton, EditorHeader, EmptyState, Feedback, ListFooter, PAGE_SIZE, SearchField, SectionHeader, StatusBadge,
   panelClass, type ConfirmAction,
 } from './admin-ui';
 import { errorMessage, jsonRequest, requestJson } from './admin-request';
@@ -25,6 +25,7 @@ const DATE_FILTERS = [
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'all', label: 'All dates' },
 ];
+const STATUS_FILTER_OPTIONS = FILTERS.map(({ id, label }) => ({ value: id, label }));
 
 const STATUS = {
   held: { label: 'Held', tone: 'warning' },
@@ -141,28 +142,35 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
     requestAnimationFrame(() => document.getElementById('new-walk-in-trigger')?.focus());
   }
 
-  return (
-    <div className="space-y-6">
-      <SectionHeader title="Bookings" description="Check players in, start walk-ins, and finish sessions." action="New walk-in" actionId="new-walk-in-trigger" expanded={adding} onAction={() => { if (!walkInSaving) setAdding((value) => !value); }} />
+  if (adding) {
+    return (
+      <div className="max-w-3xl space-y-5 sm:space-y-6">
+        <EditorHeader title="New walk-in" description="Add the player and choose a station to start their session now." backLabel="Back to bookings" onBack={closeWalkIn} busy={walkInSaving} />
+        <WalkInForm
+          stations={stations}
+          blockedStationIds={new Set(available.filter((booking) => booking.status === 'active' && booking.date === today).map((booking) => booking.stationId))}
+          cafeLoading={cafeLoading}
+          cafeError={cafeError}
+          retryCafe={retryCafe}
+          queueBusy={loading || savingId !== null}
+          onCancel={closeWalkIn}
+          onSaving={setWalkInSaving}
+          onCreated={(booking) => {
+            setBookings((prev) => [booking, ...(prev ?? []).filter((item) => item.id !== booking.id)]);
+            closeWalkIn();
+            setToday(booking.date);
+            setDateFilter('today');
+            clearFilters();
+            setFeedback({ text: `${booking.gamerName || 'Player'} checked in. Booking ${booking.id}${booking.passPin ? `, PIN ${booking.passPin}` : ''}.` });
+          }}
+        />
+      </div>
+    );
+  }
 
-      {adding && <WalkInForm
-        stations={stations}
-        blockedStationIds={new Set(available.filter((booking) => booking.status === 'active' && booking.date === today).map((booking) => booking.stationId))}
-        cafeLoading={cafeLoading}
-        cafeError={cafeError}
-        retryCafe={retryCafe}
-        queueBusy={loading || savingId !== null}
-        onCancel={closeWalkIn}
-        onSaving={setWalkInSaving}
-        onCreated={(booking) => {
-          setBookings((prev) => [booking, ...(prev ?? []).filter((item) => item.id !== booking.id)]);
-          closeWalkIn();
-          setToday(booking.date);
-          setDateFilter('today');
-          clearFilters();
-          setFeedback({ text: `${booking.gamerName || 'Player'} checked in. Booking ${booking.id}${booking.passPin ? `, PIN ${booking.passPin}` : ''}.` });
-        }}
-      />}
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      <SectionHeader title="Bookings" description="Check players in, start walk-ins, and finish sessions." action="New walk-in" actionId="new-walk-in-trigger" onAction={() => setAdding(true)} />
 
       <section aria-label="Front desk summary" className={`${panelClass} overflow-hidden`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-(--ink-black)/15 px-4 py-2.5 sm:px-5">
@@ -190,11 +198,12 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
               {loading ? 'Refreshing…' : 'Refresh'}
             </ActionButton>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-3">
-            <SearchField label="Search bookings" placeholder="Search name, phone or booking ID" value={search} onChange={(value) => { setSearch(value); setLimit(PAGE_SIZE); }} />
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-3">
+            <div className="min-w-0 max-sm:col-span-2"><SearchField label="Search bookings" placeholder="Search name, phone or booking ID" value={search} onChange={(value) => { setSearch(value); setLimit(PAGE_SIZE); }} /></div>
             <CustomSelect ariaLabel="Booking date" value={dateFilter} onChange={(value) => { setDateFilter(value); setLimit(PAGE_SIZE); }} options={DATE_FILTERS} />
+            <CustomSelect className="sm:hidden" ariaLabel="Booking status" value={status} onChange={(value) => { setStatus(value as StatusFilter); setLimit(PAGE_SIZE); }} options={STATUS_FILTER_OPTIONS} />
           </div>
-          <div role="group" aria-label="Booking status" className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label="Booking status" className="hidden flex-wrap gap-1.5 sm:flex">
             {FILTERS.map((filter) => (
               <ActionButton key={filter.id} variant="ghost" size="sm" aria-pressed={status === filter.id} onClick={() => { setStatus(filter.id); setLimit(PAGE_SIZE); }} className={`rounded-lg! px-2.5! text-xs! sm:text-sm! ${status === filter.id ? 'border-(--ink-black)! bg-(--ink-black)! text-(--bg-paper)!' : 'border-(--ink-black)/15! hover:border-(--ink-black)/40!'}`}>
                 {filter.label}
@@ -253,7 +262,7 @@ function BookingRow({ booking, stationName, disabled, saving, onChange, confirm 
 
   return (
     <div role="row" className={`${rowGrid} grid grid-cols-2 gap-x-3 gap-y-3 border-t border-(--ink-black)/12 px-4 py-4 first-of-type:border-t-0 sm:px-5 xl:py-3.5`}>
-      <div role="cell" className="col-span-2 min-w-0 xl:col-auto">
+      <div role="cell" className="min-w-0 max-xl:col-start-1 max-xl:row-start-1">
         <div className="break-words text-base leading-tight font-bold">{player}</div>
         <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-(--ink-black)/75 sm:text-sm">
           {booking.phone && <a href={`tel:${booking.phone}`} className="break-all underline decoration-(--ink-black)/35 underline-offset-2 hover:decoration-current max-xl:inline-flex max-xl:min-h-11 max-xl:items-center">{booking.phone}</a>}
@@ -270,8 +279,8 @@ function BookingRow({ booking, stationName, disabled, saving, onChange, confirm 
         <div className="break-words text-sm font-semibold tabular-nums">{range ? `${formatMinutesToTime(range.start)} to ${formatMinutesToTime(range.end)}` : booking.timeSlot}</div>
         <time dateTime={booking.date} className="mt-0.5 block text-xs text-(--ink-black)/75">{formatDate(booking.date)}</time>
       </div>
-      <div role="cell" className="flex min-w-0 items-center"><StatusBadge tone={status.tone}>{status.label}</StatusBadge></div>
-      <div role="cell" className="min-w-0 max-xl:col-span-2 max-xl:row-start-4">
+      <div role="cell" className="flex min-w-0 items-center max-xl:col-start-2 max-xl:row-start-1 max-xl:self-start max-xl:justify-self-end"><StatusBadge tone={status.tone}>{status.label}</StatusBadge></div>
+      <div role="cell" className="min-w-0 empty:hidden max-xl:col-span-2 max-xl:row-start-3 xl:empty:block">
         {(canCheckIn || inSession) && (
           <div className="flex flex-wrap items-center gap-1.5 xl:gap-1">
             <ActionButton variant={canCheckIn ? 'acid' : 'secondary'} size="sm" disabled={disabled} aria-label={`${canCheckIn ? 'Check in' : 'Finish session for'} ${player}`} onClick={() => onChange(booking, canCheckIn ? 'active' : 'completed')} className="px-2.5!">

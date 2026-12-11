@@ -33,7 +33,6 @@ export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError
   const [error, setError] = useState('');
 
   useEffect(() => {
-    document.getElementById('walk-in-name')?.focus();
     const timer = window.setInterval(() => setNow(getCafeClock()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
@@ -66,35 +65,30 @@ export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError
   }
 
   return (
-    <section className={`${panelClass} scroll-mt-20 px-4 py-4 shadow-brutal-xs sm:p-5`} aria-labelledby="walk-in-heading">
-      <h2 id="walk-in-heading" className="text-xl font-bold tracking-tight">New walk-in</h2>
-      <p className="mt-0.5 text-sm text-(--ink-black)/75">Add the player and choose a station to start their session now.</p>
-
-      <form onSubmit={submit} noValidate className="mt-4 space-y-4" aria-busy={saving}>
-        {error && <Feedback error>{error}</Feedback>}
-        {!cafeLoading && cafeError && <div className="space-y-2">
-          <Feedback error>{cafeError}</Feedback>
-          <ActionButton variant="secondary" onClick={retryCafe}>Reload stations</ActionButton>
-        </div>}
-        {!cafeLoading && !cafeError && options.length === 0 && <Feedback error>No stations are available. Check station availability before starting a walk-in.</Feedback>}
-        {!duration && <Feedback error>There isn’t time for a 30-minute session right now. The café is open from {formatMinutesToTime(OPEN_MINUTES)} to {formatMinutesToTime(CLOSE_MINUTES)}.</Feedback>}
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-          <AdminInput id="walk-in-name" label="Player name" required value={name} onChange={(event) => setName(event.target.value)} validate={validateName} error={attempted ? validateName(name) ?? undefined : undefined} disabled={saving} />
-          <AdminInput label="Mobile number" type="tel" inputMode="numeric" prefix="+91" required value={phone} onChange={(event) => setPhone(normalizePhone(event.target.value))} validate={(value) => validatePhone(normalizePhone(value))} error={attempted ? validatePhone(phone) ?? undefined : undefined} disabled={saving} />
-          <CustomSelect label="Station" value={station?.id ?? ''} onChange={setStationId} placeholder={cafeLoading ? 'Loading stations…' : 'Choose a station'} options={options.map((item) => ({ value: item.id, label: `${item.name} · ${formatRupees(item.hourlyRate)}/hr` }))} disabled={saving || options.length === 0} error={stationError ? 'Choose a station.' : undefined} />
-          <CustomSelect label="Duration" value={duration?.toString() ?? ''} onChange={setHours} placeholder="No times available" options={timeOptions.map((value) => ({ value: value.toString(), label: value === 0.5 ? '30 minutes' : `${value} ${value === 1 ? 'hour' : 'hours'}` }))} disabled={saving || !duration} />
-          <AdminInput label="Gamer tag (optional)" value={tag} onChange={(event) => setTag(event.target.value)} disabled={saving} />
+    <form onSubmit={submit} noValidate className={`${panelClass} space-y-4 px-4 py-4 shadow-brutal-xs sm:p-5`} aria-label="Walk-in details" aria-busy={saving}>
+      {error && <Feedback error>{error}</Feedback>}
+      {!cafeLoading && cafeError && <div className="space-y-2">
+        <Feedback error>{cafeError}</Feedback>
+        <ActionButton variant="secondary" onClick={retryCafe}>Reload stations</ActionButton>
+      </div>}
+      {!cafeLoading && !cafeError && options.length === 0 && <Feedback error>No stations are available. Check station availability before starting a walk-in.</Feedback>}
+      {!duration && <Feedback error>There isn’t time for a 30-minute session right now. The café is open from {formatMinutesToTime(OPEN_MINUTES)} to {formatMinutesToTime(CLOSE_MINUTES)}.</Feedback>}
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        <AdminInput label="Player name" required value={name} onChange={(event) => setName(event.target.value)} validate={validateName} error={attempted ? validateName(name) ?? undefined : undefined} disabled={saving} />
+        <AdminInput label="Mobile number" type="tel" inputMode="numeric" prefix="+91" required value={phone} onChange={(event) => setPhone(normalizePhone(event.target.value))} validate={(value) => validatePhone(normalizePhone(value))} error={attempted ? validatePhone(phone) ?? undefined : undefined} disabled={saving} />
+        <CustomSelect label="Station" value={station?.id ?? ''} onChange={setStationId} placeholder={cafeLoading ? 'Loading stations…' : 'Choose a station'} options={options.map((item) => ({ value: item.id, label: `${item.name} · ${formatRupees(item.hourlyRate)}/hr` }))} disabled={saving || options.length === 0} error={stationError ? 'Choose a station.' : undefined} />
+        <CustomSelect label="Duration" value={duration?.toString() ?? ''} onChange={setHours} placeholder="No times available" options={timeOptions.map((value) => ({ value: value.toString(), label: value === 0.5 ? '30 minutes' : `${value} ${value === 1 ? 'hour' : 'hours'}` }))} disabled={saving || !duration} />
+        <AdminInput label="Gamer tag (optional)" value={tag} onChange={(event) => setTag(event.target.value)} disabled={saving} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--ink-black)/15 pt-3">
+        <p className="text-sm text-(--ink-black)/75">
+          {duration ? <>Starts now · Ends about <strong>{formatMinutesToTime(now.minutes + duration * 60)}</strong>{station && <> · <strong>{formatRupees(station.hourlyRate * duration)}</strong> station cost</>}</> : 'Walk-ins start at the time you submit.'}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <ActionButton variant="secondary" onClick={onCancel} disabled={saving}>Cancel</ActionButton>
+          <ActionButton type="submit" disabled={saving || queueBusy || cafeLoading || !duration || options.length === 0}>{saving ? 'Starting…' : 'Start session'}</ActionButton>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--ink-black)/15 pt-3">
-          <p className="text-sm text-(--ink-black)/75">
-            {duration ? <>Starts now · Ends about <strong>{formatMinutesToTime(now.minutes + duration * 60)}</strong>{station && <> · <strong>{formatRupees(station.hourlyRate * duration)}</strong> station cost</>}</> : 'Walk-ins start at the time you submit.'}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <ActionButton variant="secondary" onClick={onCancel} disabled={saving}>Cancel</ActionButton>
-            <ActionButton type="submit" disabled={saving || queueBusy || cafeLoading || !duration || options.length === 0}>{saving ? 'Starting…' : 'Start session'}</ActionButton>
-          </div>
-        </div>
-      </form>
-    </section>
+      </div>
+    </form>
   );
 }

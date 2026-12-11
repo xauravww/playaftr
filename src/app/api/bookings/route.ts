@@ -13,6 +13,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const walkIn = body.walkIn === true;
+    const reserve = !walkIn && body.reserve === true;
     if (walkIn && user.role !== 'admin') {
       return NextResponse.json({ error: 'Staff access is required to start a walk-in.' }, { status: 403 });
     }
@@ -22,20 +23,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Enter the player’s name and choose a station.' }, { status: 400 });
     }
 
-    await expireStaleHolds();
     const now = getCafeClock();
+    const date = walkIn ? now.date : String(body.date || '');
+    if (reserve && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < now.date)) {
+      return NextResponse.json({ error: 'Choose today or a future date.' }, { status: 400 });
+    }
+
+    await expireStaleHolds();
 
     const result = await tryCreateBooking({
       phone: String(body.phone || user.phone || ''),
       stationId: String(body.stationId || ''),
       stationName: body.stationName ? String(body.stationName) : undefined,
-      date: walkIn ? now.date : String(body.date || ''),
+      date,
       timeSlot: walkIn ? formatMinutesToTime(now.minutes) : String(body.timeSlot || ''),
       durationHours: walkIn ? Number(body.durationHours) : Number(body.durationHours) || 2,
       gamerName: gamerName || user.name,
       gamerTag: walkIn ? String(body.gamerTag ?? '').trim() : undefined,
       email: walkIn ? undefined : body.email ? String(body.email) : user.email,
       walkIn,
+      reserve,
     });
 
     if (!result.ok) {

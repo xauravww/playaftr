@@ -14,21 +14,18 @@ export const foodCategories = options({ drinks: 'Drinks & coffee', bites: 'Sides
 
 type EditorProps<T> = { item?: T; saving: boolean; close: () => void; save: (item: T) => void; error?: string };
 
-function Editor({ title, saving, close, error, submit, children }: {
-  title: string; saving: boolean; close: () => void; error?: string; submit: (event: FormEvent) => void; children: ReactNode;
+function Editor({ saving, close, error, submit, children }: {
+  saving: boolean; close: () => void; error?: string; submit: (event: FormEvent) => void; children: ReactNode;
 }) {
   return (
-    <section className={`${panelClass} p-4 shadow-brutal-xs sm:p-5`} aria-labelledby="catalog-editor">
-      <h2 id="catalog-editor" className="text-xl font-bold tracking-tight">{title}</h2>
-      <form onSubmit={submit} noValidate className="mt-4 space-y-4" aria-busy={saving}>
-        {error && <Feedback error>{error}</Feedback>}
-        <fieldset disabled={saving} className="grid min-w-0 gap-4 sm:grid-cols-2">{children}</fieldset>
-        <div className="flex flex-wrap justify-end gap-2.5 border-t border-(--ink-black)/15 pt-4">
-          <ActionButton variant="secondary" onClick={close} disabled={saving}>Cancel</ActionButton>
-          <ActionButton type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</ActionButton>
-        </div>
-      </form>
-    </section>
+    <form onSubmit={submit} noValidate className={`${panelClass} space-y-4 p-4 shadow-brutal-xs sm:p-5`} aria-busy={saving}>
+      {error && <Feedback error>{error}</Feedback>}
+      <fieldset disabled={saving} className="grid min-w-0 gap-4 sm:grid-cols-2">{children}</fieldset>
+      <div className="flex flex-wrap justify-end gap-2.5 border-t border-(--ink-black)/15 pt-4">
+        <ActionButton variant="secondary" onClick={close} disabled={saving}>Cancel</ActionButton>
+        <ActionButton type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</ActionButton>
+      </div>
+    </form>
   );
 }
 
@@ -58,8 +55,8 @@ export function StationEditor({ item, ...editor }: EditorProps<GamingStation>) {
     });
   }
 
-  return <Editor {...editor} title={item ? 'Edit station' : 'Add station'} submit={submit}>
-    <AdminInput id="catalog-name" label="Station name" required value={name} onChange={(event) => setName(event.target.value)} validate={nameError} error={attempted ? nameError(name) ?? undefined : undefined} className="scroll-mt-26" />
+  return <Editor {...editor} submit={submit}>
+    <AdminInput label="Station name" required value={name} onChange={(event) => setName(event.target.value)} validate={nameError} error={attempted ? nameError(name) ?? undefined : undefined} />
     <CustomSelect label="Category" value={category} onChange={(value) => setCategory(value as GamingStation['category'])} options={stationCategories} />
     <AdminInput label="Hourly rate (₹)" required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} validate={validatePrice} error={attempted ? validatePrice(price) ?? undefined : undefined} />
     <CustomSelect label="Availability" value={status} onChange={(value) => setStatus(value as GamingStation['status'])} options={stationStatuses} />
@@ -91,8 +88,8 @@ export function GameEditor({ item, ...editor }: EditorProps<Game>) {
     editor.save({ ...item, id: item?.id ?? newItemId('game'), title: name.trim(), category, platforms: supported, cover: cover.trim(), description: description.trim(), isTrending: item?.isTrending ?? false, isNewDrop: item?.isNewDrop ?? true });
   }
 
-  return <Editor {...editor} title={item ? 'Edit game' : 'Add game'} submit={submit}>
-    <AdminInput id="catalog-name" label="Game title" required value={name} onChange={(event) => setName(event.target.value)} validate={nameError} error={attempted ? nameError(name) ?? undefined : undefined} className="scroll-mt-26" />
+  return <Editor {...editor} submit={submit}>
+    <AdminInput label="Game title" required value={name} onChange={(event) => setName(event.target.value)} validate={nameError} error={attempted ? nameError(name) ?? undefined : undefined} />
     <CustomSelect label="Genre" value={category} onChange={(value) => setCategory(value as Game['category'])} options={gameCategories} />
     <div role="group" aria-labelledby="platform-label" aria-describedby={attempted && !supported.length ? 'platform-error' : undefined}>
       <p id="platform-label" className="mb-1.5 text-sm font-semibold">Platforms</p>
@@ -125,8 +122,8 @@ export function FoodEditor({ item, ...editor }: EditorProps<FoodItem>) {
     editor.save({ ...item, id: item?.id ?? newItemId('food'), name: name.trim(), category, price: Number(price), tag: tag.trim(), description: description.trim(), isPopular: item?.isPopular ?? false, isSoldOut: item?.isSoldOut ?? false });
   }
 
-  return <Editor {...editor} title={item ? 'Edit menu item' : 'Add menu item'} submit={submit}>
-    <AdminInput id="catalog-name" label="Item name" required value={name} onChange={(event) => setName(event.target.value)} validate={nameError} error={attempted ? nameError(name) ?? undefined : undefined} className="scroll-mt-26" />
+  return <Editor {...editor} submit={submit}>
+    <AdminInput label="Item name" required value={name} onChange={(event) => setName(event.target.value)} validate={nameError} error={attempted ? nameError(name) ?? undefined : undefined} />
     <CustomSelect label="Category" value={category} onChange={(value) => setCategory(value as FoodItem['category'])} options={foodCategories} />
     <AdminInput label="Price (₹)" required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} validate={validatePrice} error={attempted ? validatePrice(price) ?? undefined : undefined} />
     <AdminInput label="Menu label (optional)" value={tag} onChange={(event) => setTag(event.target.value)} placeholder="e.g. Cold drink" />

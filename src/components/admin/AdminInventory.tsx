@@ -6,7 +6,7 @@ import GameCoverArt from '@/components/GameCoverArt';
 import { CustomSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import type { FoodItem, Game, GamingStation } from '@/types';
 import { FoodEditor, GameEditor, StationEditor, foodCategories, gameCategories, stationCategories, stationStatuses } from './CatalogEditors';
-import { ActionButton, EmptyState, Feedback, ListFooter, PAGE_SIZE, SearchField, SectionHeader, StatusBadge, formatRupees, panelClass, type ConfirmAction } from './admin-ui';
+import { ActionButton, EditorHeader, EmptyState, Feedback, ListFooter, PAGE_SIZE, SearchField, SectionHeader, StatusBadge, formatRupees, panelClass, type ConfirmAction } from './admin-ui';
 import { errorMessage } from './admin-request';
 import type { AdminCafe } from './useAdminCafe';
 
@@ -50,7 +50,6 @@ function Inventory<T extends Item>({
     setEditor(item);
     setNotice(null);
     setEditorError('');
-    requestAnimationFrame(() => document.getElementById('catalog-name')?.focus());
   }
 
   function closeEditor() {
@@ -85,16 +84,24 @@ function Inventory<T extends Item>({
   }
 
   const action = `Add ${singular}`;
+  if (editor) {
+    return (
+      <div className="max-w-3xl space-y-5 sm:space-y-6">
+        <EditorHeader title={editor === 'new' ? action : `Edit ${singular}`} backLabel={`Back to ${title.toLowerCase()}`} onBack={closeEditor} busy={Boolean(savingId)} />
+        {edit({
+          item: editor === 'new' ? undefined : editor,
+          saving: Boolean(savingId),
+          close: closeEditor,
+          error: editorError,
+          save: (item) => void run(item.id, () => save(item), `${name(item)} saved.`, true),
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <SectionHeader title={title} description={description} action={canEdit ? action : undefined} actionId="add-catalog-item" expanded={editor === 'new'} onAction={() => { if (!savingId) openEditor('new'); }} />
-      {editor && edit({
-        item: editor === 'new' ? undefined : editor,
-        saving: Boolean(savingId),
-        close: closeEditor,
-        error: editorError,
-        save: (item) => void run(item.id, () => save(item), `${name(item)} saved.`, true),
-      })}
+      <SectionHeader title={title} description={description} action={canEdit ? action : undefined} actionId="add-catalog-item" onAction={() => { if (!savingId) openEditor('new'); }} />
 
       <section className={panelClass} aria-label={`${title} list`} aria-busy={cafe.loading}>
         {cafe.loading && !cafe.data ? (

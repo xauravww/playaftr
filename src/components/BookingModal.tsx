@@ -3,51 +3,58 @@
 import React, { useState, useEffect } from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 import { BookingAddon } from '@/types';
-import { X, Plus, Minus, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Plus, Minus, ArrowRight, ArrowLeft } from 'lucide-react';
 import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
-import { SlotPicker } from '@/components/ui/SlotPicker';
+import { SlotPicker, type BookedRange } from '@/components/ui/SlotPicker';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AuthGate } from '@/components/ui/AuthGate';
-import { TIME_SLOTS } from '@/lib/slots';
+import { TIME_SLOTS, getCafeClock } from '@/lib/slots';
 
 export default function BookingModal() {
+  const { isBookingModalOpen } = useGamingCafe();
+  return isBookingModalOpen ? <BookingForm /> : null;
+}
+
+function BookingForm() {
   const {
     stations,
     foodMenu,
-    isBookingModalOpen,
     setIsBookingModalOpen,
     selectedStationForBooking,
     createBooking,
   } = useGamingCafe();
 
   const [stationId, setStationId] = useState<string>('');
-  const [date, setDate] = useState<string>('');
+  const [date, setDate] = useState(() => getCafeClock().date);
   const [timeSlot, setTimeSlot] = useState<string>(TIME_SLOTS[3] || TIME_SLOTS[0]);
   const [durationHours, setDurationHours] = useState<number>(2);
   const [foodQuantities, setFoodQuantities] = useState<Record<string, number>>({});
   const [gamerName, setGamerName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
-  const [email, setEmail] = useState<string>('');
+  const [submitting, setSubmitting] = useState(false);
+  const [availability, setAvailability] = useState<{ key: string; slots: BookedRange[] } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [specialRequests, setSpecialRequests] = useState<string>('');
   const [discountCode, setDiscountCode] = useState<string>('');
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
 
+  const bookableStations = stations.filter((station) => station.status !== 'maintenance');
+  const currentStation = bookableStations.find((station) => station.id === (stationId || selectedStationForBooking?.id)) ?? bookableStations[0];
+  const selectedId = currentStation?.id;
+  const availabilityKey = `${selectedId}:${date}`;
+
   useEffect(() => {
-    if (selectedStationForBooking) {
-      setStationId(selectedStationForBooking.id);
-    } else if (stations.length > 0 && !stationId) {
-      setStationId(stations[0].id);
-    }
-
-    const today = new Date().toISOString().split('T')[0];
-    setDate(today);
-  }, [selectedStationForBooking, stations]);
-
-  if (!isBookingModalOpen) return null;
-
-  const currentStation = stations.find((s) => s.id === stationId) || stations[0];
+    if (!selectedId) return;
+    const controller = new AbortController();
+    fetch(`/api/bookings?stationId=${encodeURIComponent(selectedId)}&date=${encodeURIComponent(date)}`, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (!controller.signal.aborted && Array.isArray(data?.slots)) setAvailability({ key: availabilityKey, slots: data.slots });
+      })
+      .catch(() => { /* The server still checks availability when the form is submitted. */ });
+    return () => controller.abort();
+  }, [selectedId, date, availabilityKey]);
 
   const handleFoodQty = (id: string, delta: number) => {
     setFoodQuantities((prev) => {
@@ -67,7 +74,7 @@ export default function BookingModal() {
     }
   };
 
-  const stationCost = (currentStation?.hourlyRate || 150) * durationHours;
+  const stationCost = (currentStation?.hourlyRate ?? 0) * durationHours;
   const foodCost = foodMenu.reduce((sum, item) => {
     const qty = foodQuantities[item.id] || 0;
     return sum + item.price * qty;
@@ -82,10 +89,11 @@ export default function BookingModal() {
   }
   const totalAmount = Math.max(0, subtotal - discount);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, email: string) => {
     e.preventDefault();
-    if (!gamerName || !phone) {
-      setFormError('Please fill in your Name and Phone number.');
+    if (submitting || !currentStation) return;
+    if (!gamerName.trim() || !/^\d{10}$/.test(phone)) {
+      setFormError('Enter your name and a 10-digit mobile number.');
       return;
     }
     setFormError(null);
@@ -99,27 +107,25 @@ export default function BookingModal() {
         quantity: foodQuantities[item.id],
       }));
 
-    createBooking({
-      gamerName,
-      phone,
-      email: email || `${gamerName.toLowerCase().replace(/\s+/g, '')}@playaftr.gg`,
-      stationId: currentStation.id,
-      date,
-      timeSlot,
-      durationHours,
-      foodItems: selectedAddons,
-      discountCode: appliedPromo || undefined,
-      specialRequests: specialRequests || undefined,
-    });
-
-    setIsBookingModalOpen(false);
+    setSubmitting(true);
+    try {
+      await createBooking({
+        gamerName: gamerName.trim(), phone, email, stationId: currentStation.id, date, timeSlot, durationHours,
+        foodItems: selectedAddons, discountCode: appliedPromo || undefined, specialRequests: specialRequests || undefined,
+      });
+      setIsBookingModalOpen(false);
+    } catch (error) {
+      setFormError(error instanceof Error && error.message !== 'Failed to fetch' ? error.message : 'Couldn’t confirm your booking. Check your connection and try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-[#F8F4E8] overflow-y-auto">
       <div className="sticky top-0 z-10 bg-[#F8F4E8] border-b-2 border-[#09090B]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Button variant="secondary" size="sm" onClick={() => setIsBookingModalOpen(false)}>
+          <Button variant="secondary" size="sm" onClick={() => setIsBookingModalOpen(false)} disabled={submitting}>
             <ArrowLeft className="w-4 h-4" />
             <span>BACK</span>
           </Button>
@@ -131,7 +137,7 @@ export default function BookingModal() {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         <AuthGate>
-          {() => (
+          {(user) => (
             <>
         {/* Header */}
         <div className="mb-6">
@@ -146,19 +152,19 @@ export default function BookingModal() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={(event) => void handleSubmit(event, user.email)} className="space-y-5" aria-busy={submitting}>
           {/* 1. Station Select */}
           <div>
             <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-2">
               1. PICK A GAMING STATION
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {stations.map((st) => (
+              {bookableStations.map((st) => (
                 <div
                   key={st.id}
                   onClick={() => setStationId(st.id)}
                   className={`border-2 border-[#09090B] rounded-[10px] p-2.5 cursor-pointer transition-all min-h-[44px] ${
-                    stationId === st.id
+                    selectedId === st.id
                       ? 'bg-[#09090B] text-[#D2E823] shadow-brutal-xs'
                       : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#D2E823]/20'
                   }`}
@@ -185,7 +191,7 @@ export default function BookingModal() {
               <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
                 2. SELECT DATE
               </label>
-              <CustomDatePicker value={date} onChange={setDate} />
+              <CustomDatePicker value={date} onChange={setDate} min={getCafeClock().date} />
             </div>
 
             <SlotPicker
@@ -193,6 +199,7 @@ export default function BookingModal() {
               onStartTimeChange={setTimeSlot}
               durationHours={durationHours}
               onDurationChange={setDurationHours}
+              bookedRanges={availability?.key === availabilityKey ? availability.slots : []}
             />
           </div>
 
@@ -337,14 +344,15 @@ export default function BookingModal() {
           </div>
 
           {formError && (
-            <div className="p-3 bg-[#FF5757]/15 border-2 border-[#09090B] text-xs font-bold text-[#09090B]">
+            <div role="alert" className="p-3 bg-[#FF5757]/15 border-2 border-[#09090B] text-xs font-bold text-[#09090B]">
               {formError}
             </div>
           )}
 
           {/* Submit Action */}
-          <Button type="submit" variant="acid" size="lg" fullWidth>
-            <span>CONFIRM AND GET PASS</span>
+          {!currentStation && <p className="text-sm font-semibold">No stations are available for online booking.</p>}
+          <Button type="submit" variant="acid" size="lg" fullWidth disabled={submitting || !currentStation}>
+            <span>{submitting ? 'Confirming booking…' : 'Confirm and get pass'}</span>
             <ArrowRight className="w-4 h-4" />
           </Button>
         </form>
