@@ -90,10 +90,10 @@ export default function RootLayout({
       </head>
       <body className="antialiased min-h-screen bg-[#F8F4E8] text-[#09090B] font-space selection:bg-[#D2E823] selection:text-[#09090B] overflow-x-hidden">
         {/* Global SVG Noise Overlay (3% opacity) */}
-        <div className="fixed inset-0 pointer-events-none z-[9000] svg-noise-bg" aria-hidden="true" />
+        <div className="fixed inset-0 pointer-events-none z-[9000] svg-noise-bg" aria-hidden="true" data-site-effect />
 
         {/* CRT scanline overlay for retro arcade feel */}
-        <div className="crt-scanlines fixed inset-0 pointer-events-none z-[8990]" aria-hidden="true" />
+        <div className="crt-scanlines fixed inset-0 pointer-events-none z-[8990]" aria-hidden="true" data-site-effect />
 
         {/* Custom Mix-Blend-Difference Cursor (desktop fine pointer only) */}
         <CustomCursor />

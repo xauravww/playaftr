@@ -50,7 +50,7 @@ export function SlotPicker({
       .filter((occ) => occ.start > startMins)
       .sort((a, b) => a.start - b.start)[0];
     const limitMins = nextBooked ? Math.min(CLOSE_MINUTES, nextBooked.start) : CLOSE_MINUTES;
-    return Math.max(0.5, (limitMins - startMins) / 60);
+    return Math.max(0.5, Math.floor((limitMins - startMins) / 30) / 2);
   };
 
   const startMins = parseTimeToMinutes(startTime) ?? 10 * 60 + 30;

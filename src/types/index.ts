@@ -83,6 +83,21 @@ export interface Booking {
   specialRequests?: string;
 }
 
+export interface Reservation {
+  id: string;
+  phone: string;
+  gamerName: string | null;
+  gamerTag: string | null;
+  stationId: string;
+  stationName: string;
+  date: string;
+  timeSlot: string;
+  durationHours: number;
+  status: Booking['status'] | 'held';
+  passPin: string | null;
+  createdAt: string;
+}
+
 export interface Tournament {
   id: string;
   title: string;

@@ -20,6 +20,9 @@ interface AuthGateProps {
   children: (user: AuthUser, logout: () => Promise<void>) => React.ReactNode;
 }
 
+const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? null : 'Enter your staff email address.';
+const validatePassword = (value: string) => value ? null : 'Enter your password.';
+
 export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checking, setChecking] = useState(true);
@@ -29,6 +32,7 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [attempted, setAttempted] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,13 +53,36 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
   }, []);
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    const response = await fetch('/api/auth/logout', { method: 'POST' });
+    if (!response.ok) throw new Error('Could not sign out.');
+    setPassword('');
+    setError('');
+    setAttempted(false);
     setUser(null);
+  };
+
+  const switchAccount = async () => {
+    setSubmitting(true);
+    setError('');
+    try {
+      await handleLogout();
+    } catch {
+      setError('Couldn’t sign out. Try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (requireAdmin) {
+      setAttempted(true);
+      if (validateEmail(email) || validatePassword(password)) {
+        document.getElementById(validateEmail(email) ? 'staff-email' : 'staff-password')?.focus();
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
@@ -77,6 +104,48 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
       setSubmitting(false);
     }
   };
+
+  if (requireAdmin && (checking || user?.role !== 'admin')) {
+    const signInButton = 'font-(family-name:--font-space)! font-bold normal-case! tracking-normal!';
+    const fieldLabel = 'mb-1.5 block text-sm font-semibold';
+    const fieldClass = 'font-(family-name:--font-space)! text-base! font-medium!';
+
+    return (
+      <main className="grid min-h-dvh place-items-center px-4 py-8">
+        <section aria-labelledby="staff-access-title" className="w-full max-w-md overflow-hidden rounded-xl border-2 border-(--ink-black) bg-white shadow-brutal">
+          <div className="flex items-center gap-3 border-b-2 border-(--ink-black) bg-(--ink-black) px-5 py-4 text-(--bg-paper) sm:px-7">
+            <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-(--acid-lime) font-dela text-(--ink-black)">P</span>
+            <span className="font-dela text-sm tracking-tight">PLAYAFTR</span>
+          </div>
+          <div className="p-5 sm:p-7">
+            <h1 id="staff-access-title" className="font-dela text-2xl leading-tight sm:text-3xl">{user ? 'Staff access required' : 'Staff sign-in'}</h1>
+            {checking ? (
+              <p role="status" className="mt-4 flex items-center gap-2 text-sm text-(--ink-black)/75"><Loader2 size={16} className="motion-safe:animate-spin" aria-hidden="true" /> Checking staff access…</p>
+            ) : user ? (
+              <div className="mt-2 space-y-4">
+                <p className="wrap-anywhere text-sm text-(--ink-black)/75">You’re signed in as {user.email}. Sign out to use a staff account.</p>
+                {error && <p role="alert" className="rounded-lg border border-(--status-danger-border) bg-(--status-danger-bg) p-3 text-sm font-semibold text-(--status-danger-ink)">{error}</p>}
+                <Button variant="acid" fullWidth onClick={switchAccount} disabled={submitting} className={signInButton}><LogOut size={16} aria-hidden="true" />{submitting ? 'Signing out…' : 'Sign out'}</Button>
+              </div>
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-(--ink-black)/75">Use your PlayAftr staff account to manage bookings and the café.</p>
+                <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-5 space-y-4">
+                  {error && <p role="alert" className="rounded-lg border border-(--status-danger-border) bg-(--status-danger-bg) p-3 text-sm font-semibold text-(--status-danger-ink)">{error}</p>}
+                  <Input id="staff-email" label="Staff email" labelClassName={fieldLabel} className={fieldClass} type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted ? validateEmail(email) ?? undefined : undefined} disabled={submitting} />
+                  <Input id="staff-password" label="Password" labelClassName={fieldLabel} className={fieldClass} type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} validate={validatePassword} error={attempted ? validatePassword(password) ?? undefined : undefined} disabled={submitting} />
+                  <Button type="submit" variant="acid" fullWidth disabled={submitting} className={signInButton}>{submitting ? 'Signing in…' : 'Sign in'}</Button>
+                </form>
+              </>
+            )}
+            <Link href="/" className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-semibold underline decoration-(--ink-black)/35 underline-offset-4 hover:decoration-current">
+              <ArrowLeft size={15} aria-hidden="true" /> Back to website
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   if (checking) {
     return (
@@ -107,9 +176,7 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
           {mode === 'login' ? 'SIGN IN TO CONTINUE' : 'REGISTER YOUR ACCOUNT'}
         </h3>
         <p className="font-space text-xs sm:text-sm text-[#09090B]/70 font-bold mb-5">
-          {requireAdmin
-            ? 'Admin credentials are required to access this panel.'
-            : 'Sign in with your email to book a gaming slot.'}
+          Sign in with your email to book a gaming slot.
         </p>
 
         {error && (
@@ -154,41 +221,18 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
           </Button>
         </form>
 
-        {!requireAdmin && (
-          <div className="mt-4 pt-3 border-t border-[#09090B]/15 text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setMode((m) => (m === 'login' ? 'register' : 'login'));
-                setError('');
-              }}
-              className="font-mono-code text-xs font-bold text-[#09090B] underline hover:text-[#09090B]/70"
-            >
-              {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Login'}
-            </button>
-          </div>
-        )}
+        <div className="mt-4 border-t border-[#09090B]/15 pt-3 text-center">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setMode((m) => (m === 'login' ? 'register' : 'login'));
+              setError('');
+            }}
+            className="font-(family-name:--font-mono)! text-xs! font-bold normal-case! text-(--ink-black) underline"
+          >
+            {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Login'}
+          </Button>
         </div>
-      </div>
-    );
-  }
-
-  if (requireAdmin && user.role !== 'admin') {
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border-2 border-[#09090B] rounded-[16px] p-6 shadow-[6px_6px_0px_0px_#09090B] text-center space-y-4">
-        <h3 className="font-dela text-xl uppercase text-[#09090B]">ACCESS DENIED</h3>
-        <p className="font-space text-sm text-[#09090B]/70 font-bold">
-          Signed in as {user.name} ({user.email}). Admin role is required.
-        </p>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="inline-flex items-center gap-2 px-4 py-2 border-2 border-[#09090B] bg-[#D2E823] font-dela text-xs uppercase rounded-[8px] min-h-[44px]"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>LOGOUT</span>
-        </button>
         </div>
       </div>
     );

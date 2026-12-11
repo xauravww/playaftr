@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { tryCreateBooking, listBookings, expireStaleHolds, getBookingById, updateBookingStatusById } from '@/lib/db';
+import { tryCreateBooking, listBookings, expireStaleHolds, getBooking, getBookingById, updateBookingStatusById } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth';
+import { formatMinutesToTime, getCafeClock } from '@/lib/slots';
 
 // POST /api/bookings — create a booking (requires logged-in user)
 export async function POST(req: NextRequest) {
@@ -10,29 +11,39 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please log in to book a slot.' }, { status: 401 });
     }
 
-    await expireStaleHolds();
     const body = await req.json();
+    const walkIn = body.walkIn === true;
+    if (walkIn && user.role !== 'admin') {
+      return NextResponse.json({ error: 'Staff access is required to start a walk-in.' }, { status: 403 });
+    }
+
+    const gamerName = String(body.gamerName ?? '').trim();
+    if (walkIn && (!gamerName || !String(body.stationId ?? '').trim())) {
+      return NextResponse.json({ error: 'Enter the player’s name and choose a station.' }, { status: 400 });
+    }
+
+    await expireStaleHolds();
+    const now = getCafeClock();
 
     const result = await tryCreateBooking({
       phone: String(body.phone || user.phone || ''),
       stationId: String(body.stationId || ''),
       stationName: body.stationName ? String(body.stationName) : undefined,
-      date: String(body.date || ''),
-      timeSlot: String(body.timeSlot || ''),
-      durationHours: Number(body.durationHours) || 2,
-      gamerName: body.gamerName ? String(body.gamerName) : user.name,
-      email: body.email ? String(body.email) : user.email,
+      date: walkIn ? now.date : String(body.date || ''),
+      timeSlot: walkIn ? formatMinutesToTime(now.minutes) : String(body.timeSlot || ''),
+      durationHours: walkIn ? Number(body.durationHours) : Number(body.durationHours) || 2,
+      gamerName: gamerName || user.name,
+      gamerTag: walkIn ? String(body.gamerTag ?? '').trim() : undefined,
+      email: walkIn ? undefined : body.email ? String(body.email) : user.email,
+      walkIn,
     });
 
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: 409 });
     }
 
-    return NextResponse.json(
-      { booking: { ...result.booking, confirmToken: undefined } },
-      { status: 201 },
-    );
-  } catch (e) {
+    return NextResponse.json({ booking: result.booking }, { status: 201 });
+  } catch {
     return NextResponse.json({ error: 'Something went wrong.' }, { status: 500 });
   }
 }
@@ -40,7 +51,6 @@ export async function POST(req: NextRequest) {
 // GET /api/bookings?stationId=&date= — list bookings for a station/date, or ?all=true for admin
 export async function GET(req: NextRequest) {
   try {
-    await expireStaleHolds();
     const { searchParams } = new URL(req.url);
     const all = searchParams.get('all') === 'true';
 
@@ -49,10 +59,12 @@ export async function GET(req: NextRequest) {
       if (!user || user.role !== 'admin') {
         return NextResponse.json({ error: 'Admin access required.' }, { status: 403 });
       }
+      await expireStaleHolds();
       const rows = await listBookings();
-      return NextResponse.json({ bookings: rows });
+      return NextResponse.json({ bookings: rows.map((row) => getBooking(row)) });
     }
 
+    await expireStaleHolds();
     const stationId = searchParams.get('stationId');
     const date = searchParams.get('date');
 
@@ -65,7 +77,7 @@ export async function GET(req: NextRequest) {
         status: r.status,
       }));
     return NextResponse.json({ slots });
-  } catch (e) {
+  } catch {
     return NextResponse.json({ error: 'Something went wrong.' }, { status: 500 });
   }
 }
@@ -95,7 +107,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     return NextResponse.json({ ok: true, id });
-  } catch (e) {
+  } catch {
     return NextResponse.json({ error: 'Something went wrong.' }, { status: 500 });
   }
 }

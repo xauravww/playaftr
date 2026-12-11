@@ -7,6 +7,15 @@
   --acid-lime: #D2E823;
   --acid-cyan: #00F0FF;
   --acid-pink: #FF3366;
+  --status-ready-bg: #e6f3dc;
+  --status-ready-border: #79a963;
+  --status-ready-ink: #213b19;
+  --status-warn-bg: #ffe8ca;
+  --status-warn-border: #ab7c36;
+  --status-danger-bg: #ffe9eb;
+  --status-danger-border: #a1283e;
+  --status-danger-ink: #842035;
+  --status-muted-bg: #f0eeeb;
   --font-dela: 'Dela Gothic One', cursive, sans-serif;
   --font-space: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
@@ -345,4 +354,14 @@ main > * {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Keep dense staff screens clear of the public site's arcade effects. */
+body:has([data-admin-workspace]) > [data-site-effect] {
+  display: none;
+}
+
+[data-admin-workspace] :is(a, button, input, textarea):focus-visible {
+  outline: 2px solid var(--admin-focus, var(--ink-black));
+  outline-offset: 3px;
 }

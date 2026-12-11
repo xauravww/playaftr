@@ -7,7 +7,7 @@ import {
   getBookingRange,
   rangesOverlap,
 } from '@/lib/slots';
-import type { GamingStation, Game, FoodItem, Tournament } from '@/types';
+import type { GamingStation, Game, FoodItem, Tournament, Reservation } from '@/types';
 
 const globalForPg = globalThis as unknown as { pgPool?: Pool; pgSchemaReady?: Promise<void> };
 
@@ -106,7 +106,7 @@ export type BookingRow = {
   date: string;
   time_slot: string;
   duration_hours: number;
-  status: string;
+  status: Reservation['status'];
   pass_pin: string | null;
   created_at: string;
   confirm_token: string | null;
@@ -167,13 +167,12 @@ export async function updateBookingStatusById(id: string, status: string): Promi
   await pool.query('UPDATE bookings SET status = $1 WHERE id = $2', [status, id]);
 }
 
-export function getBooking(row: BookingRow, stationName?: string) {
+export function getBooking(row: BookingRow, stationName?: string): Reservation {
   return {
     id: row.id,
     phone: row.phone,
     gamerName: row.gamer_name,
     gamerTag: row.gamer_tag,
-    email: row.email,
     stationId: row.station_id,
     stationName: row.station_name || stationName || '',
     date: row.date,
@@ -182,7 +181,6 @@ export function getBooking(row: BookingRow, stationName?: string) {
     status: row.status,
     passPin: row.pass_pin,
     createdAt: row.created_at,
-    confirmToken: row.confirm_token,
   };
 }
 
@@ -196,6 +194,7 @@ export async function tryCreateBooking(params: {
   gamerName?: string;
   gamerTag?: string;
   email?: string;
+  walkIn?: boolean;
 }): Promise<{ ok: true; booking: ReturnType<typeof getBooking> } | { ok: false; error: string }> {
   const pool = await ensureSchema();
   const phone = params.phone.trim();
@@ -216,7 +215,7 @@ export async function tryCreateBooking(params: {
   }
   const requestedRange = getBookingRange(slot, durationHours);
   if (
-    !TIME_SLOTS.includes(slot) ||
+    (!params.walkIn && !TIME_SLOTS.includes(slot)) ||
     !requestedRange ||
     requestedRange.start < OPEN_MINUTES ||
     requestedRange.end > CLOSE_MINUTES
@@ -235,6 +234,17 @@ export async function tryCreateBooking(params: {
     // Serialize concurrent booking attempts for the same station + date
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`${stationId}:${date}`]);
 
+    let stationName = params.stationName;
+    if (params.walkIn) {
+      const { rows } = await client.query<{ data: GamingStation }>('SELECT data FROM stations WHERE id = $1', [stationId]);
+      const station = rows[0]?.data;
+      if (!station || station.status !== 'available') {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'That station is no longer available. Choose another station.' };
+      }
+      stationName = station.name;
+    }
+
     // Spam limit: max bookings per phone per day
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
@@ -252,9 +262,9 @@ export async function tryCreateBooking(params: {
       `SELECT * FROM bookings WHERE station_id = $1 AND date = $2 AND status != 'cancelled'`,
       [stationId, date],
     );
-    const conflict = existing.find(
-      (b) => b.status !== 'cancelled' && isConflicting(b.time_slot, b.duration_hours || 2, slot, durationHours),
-    );
+    const conflict = existing.find((b) => (
+      (params.walkIn && b.status === 'active') || isConflicting(b.time_slot, b.duration_hours || 2, slot, durationHours)
+    ));
     if (conflict) {
       await client.query('ROLLBACK');
       return { ok: false, error: 'That station is already reserved during this time. Pick another slot or duration.' };
@@ -262,7 +272,7 @@ export async function tryCreateBooking(params: {
 
     const { rows } = await client.query<BookingRow>(
       `INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, station_id, station_name, date, time_slot, duration_hours, status, pass_pin, created_at, confirm_token)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'held', $11, $12, $13)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING *`,
       [
         id,
@@ -271,10 +281,11 @@ export async function tryCreateBooking(params: {
         params.gamerTag || null,
         params.email || null,
         stationId,
-        params.stationName || null,
+        stationName || null,
         date,
         slot,
         durationHours,
+        params.walkIn ? 'active' : 'held',
         passPin,
         createdAt,
         confirmToken,
@@ -282,7 +293,7 @@ export async function tryCreateBooking(params: {
     );
 
     await client.query('COMMIT');
-    return { ok: true, booking: getBooking(rows[0], params.stationName) };
+    return { ok: true, booking: getBooking(rows[0], stationName) };
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;

@@ -120,3 +120,9 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 
 - **Every input box must support `allowClear`.** Users must be able to clear non-empty inputs with a single click.
 - **Live `onChange` validation:** Validate input values on change (and before submit) and display clear, inline error messages immediately below the field.
+
+## Rule 14 : Staff Console
+
+- `/admin` opens on today's booking queue in the café's local time. Online reservations and walk-ins use the same booking API. Show loading, no results, and failed requests as distinct states.
+- Keep check-in and finish actions on each booking. On phones, use stacked booking rows with visible actions. Confirm cancellations and deletions by naming the affected booking or item.
+- Use the PlayAftr palette and display type on staff screens. Keep table text and form labels in the body font, and reserve lime for selected sections and key actions.

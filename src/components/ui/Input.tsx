@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { Button } from './Button';
 
 interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
   label?: string;
+  labelClassName?: string;
   error?: string;
   prefix?: string;
   allowClear?: boolean;
@@ -14,6 +16,7 @@ interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, '
 
 export function Input({
   label,
+  labelClassName = 'font-dela text-xs uppercase text-(--ink-black) block mb-1.5',
   error,
   prefix,
   allowClear = true,
@@ -24,10 +27,16 @@ export function Input({
   value,
   onChange,
   disabled,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   ...props
 }: InputProps) {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  const inputRef = useRef<HTMLInputElement>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const displayError = error || liveError;
+  const errorId = `${fieldId}-error`;
   const hasValue = value !== undefined && value !== null && String(value).length > 0;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -38,6 +47,7 @@ export function Input({
   };
 
   const handleClear = () => {
+    inputRef.current?.focus();
     if (onClear) {
       onClear();
     } else if (onChange) {
@@ -55,7 +65,7 @@ export function Input({
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={id} className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">
+        <label htmlFor={fieldId} className={labelClassName}>
           {label}
         </label>
       )}
@@ -65,33 +75,37 @@ export function Input({
             {prefix}
           </span>
         )}
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <input
-            id={id}
+            ref={inputRef}
+            id={fieldId}
             value={value}
             onChange={handleChange}
             disabled={disabled}
-            className={`w-full bg-[#FFFFFF] border-2 ${
-              displayError ? 'border-[#FF3366]' : 'border-[#09090B]'
+            aria-invalid={displayError ? true : invalid}
+            aria-describedby={[describedBy, displayError ? errorId : undefined].filter(Boolean).join(' ') || undefined}
+            className={`w-full bg-white border-2 ${
+              displayError ? 'border-(--status-danger-border)' : 'border-(--ink-black)'
             } ${prefix ? 'rounded-r-[8px] rounded-l-none' : 'rounded-[8px]'} p-2.5 ${
-              allowClear && hasValue && !disabled ? 'pr-9' : ''
+              allowClear && hasValue && !disabled ? 'pr-11' : ''
             } font-mono-code text-xs font-bold text-[#09090B] shadow-[2px_2px_0px_0px_#09090B] focus:outline-none focus:bg-[#F8F4E8] min-h-[44px] ${className}`}
             {...props}
           />
           {allowClear && hasValue && !disabled && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleClear}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-[#09090B]/10 text-[#09090B]/60 hover:text-[#09090B] transition-colors"
-              aria-label="Clear input"
+              className="absolute top-1/2 right-0 -translate-y-1/2 min-h-11! w-11 rounded-lg! border-transparent! p-0! text-(--ink-black)/70 hover:text-(--ink-black)!"
+              aria-label={`Clear ${label ?? props['aria-label'] ?? 'input'}`}
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              <X className="size-4" aria-hidden="true" />
+            </Button>
           )}
         </div>
       </div>
       {displayError && (
-        <p className="mt-1 text-[11px] font-bold text-[#FF3366]">{displayError}</p>
+        <p id={errorId} aria-live="polite" className="mt-1 text-xs font-bold text-(--status-danger-ink)">{displayError}</p>
       )}
     </div>
   );

@@ -3,6 +3,16 @@
 export const OPEN_MINUTES = 10 * 60 + 30; // 10:30 AM
 export const CLOSE_MINUTES = 23 * 60 + 30; // 11:30 PM
 
+const cafeClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+export function getCafeClock(now = new Date()) {
+  const parts = Object.fromEntries(cafeClock.formatToParts(now).map(({ type, value }) => [type, value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
 export function formatMinutesToTime(totalMinutes: number): string {
   const h24 = Math.floor(totalMinutes / 60);
   const mins = totalMinutes % 60;

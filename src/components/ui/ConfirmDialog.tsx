@@ -1,8 +1,7 @@
 'use client';
 
-import React from 'react';
-import { AlertTriangle, X } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { useEffect, useId, useRef } from 'react';
+import { Button } from './Button';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -10,52 +9,63 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  destructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 export function ConfirmDialog({
-  open,
-  title,
-  message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
-  onConfirm,
-  onCancel,
+  open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', destructive = false, onConfirm, onCancel,
 }: ConfirmDialogProps) {
+  const id = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    cancelRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/55 p-4" onClick={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md bg-[#F8F4E8] border-2 border-[#09090B] shadow-[8px_8px_0px_0px_#09090B] p-6"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-message`}
+        className="w-full max-w-md rounded-xl border-2 border-(--ink-black) bg-white p-5 shadow-brutal-lg sm:p-6"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            onCancel();
+          } else if (event.key === 'Tab') {
+            if (event.shiftKey && document.activeElement === cancelRef.current) {
+              event.preventDefault();
+              confirmRef.current?.focus();
+            } else if (!event.shiftKey && document.activeElement === confirmRef.current) {
+              event.preventDefault();
+              cancelRef.current?.focus();
+            }
+          }
+        }}
       >
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-[#09090B] shrink-0" />
-            <h3 className="font-bold text-lg text-[#09090B]">{title}</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="p-1 border-2 border-[#09090B] bg-white hover:bg-[#D2E823] transition-colors"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <p className="text-sm text-[#09090B]/80 mb-6">{message}</p>
-
-        <div className="flex items-center justify-end gap-3">
-          <Button variant="secondary" onClick={onCancel}>
-            {cancelLabel}
-          </Button>
-          <Button variant="acid" onClick={onConfirm}>
-            {confirmLabel}
-          </Button>
+        <h2 id={`${id}-title`} className="font-dela text-xl tracking-tight">{title}</h2>
+        <p id={`${id}-message`} className="mt-2 wrap-anywhere text-sm text-(--ink-black)/80">{message}</p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+          <Button ref={cancelRef} variant="secondary" onClick={onCancel} className="font-(family-name:--font-space)! font-bold normal-case!">{cancelLabel}</Button>
+          <Button ref={confirmRef} variant={destructive ? 'danger' : 'acid'} onClick={onConfirm} className="font-(family-name:--font-space)! font-bold text-(--ink-black)! normal-case!">{confirmLabel}</Button>
         </div>
       </div>
     </div>
