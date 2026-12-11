@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { tryCreateBooking, listBookings, expireStaleHolds, getBookingById } from '@/lib/db';
+import { tryCreateBooking, listBookings, expireStaleHolds, getBookingById, updateBookingStatusById } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth';
 
 // POST /api/bookings — create a booking (requires logged-in user)
@@ -37,11 +37,22 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// GET /api/bookings?stationId=&date= — list bookings for a station/date (availability)
+// GET /api/bookings?stationId=&date= — list bookings for a station/date, or ?all=true for admin
 export async function GET(req: NextRequest) {
   try {
     await expireStaleHolds();
     const { searchParams } = new URL(req.url);
+    const all = searchParams.get('all') === 'true';
+
+    if (all) {
+      const user = await getSessionUser();
+      if (!user || user.role !== 'admin') {
+        return NextResponse.json({ error: 'Admin access required.' }, { status: 403 });
+      }
+      const rows = await listBookings();
+      return NextResponse.json({ bookings: rows });
+    }
+
     const stationId = searchParams.get('stationId');
     const date = searchParams.get('date');
 
@@ -59,18 +70,30 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// PATCH /api/bookings/:id — confirm a held booking by id
+// PATCH /api/bookings — update booking status (admin) or confirm held booking
 export async function PATCH(req: NextRequest) {
   try {
+    const body = await req.json().catch(() => ({}));
     const url = new URL(req.url);
-    let id = url.pathname.split('/').pop() || '';
-    if (!id) {
-      const body = await req.json();
-      id = String(body.id || '');
-    }
+    const id = String(body.id || url.pathname.split('/').pop() || '');
+    if (!id) return NextResponse.json({ error: 'Missing booking id.' }, { status: 400 });
+
     const booking = await getBookingById(id);
     if (!booking) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
-    // For simplicity we confirm immediately (held -> confirmed on front-end success).
+
+    if (body.status) {
+      const user = await getSessionUser();
+      if (!user || user.role !== 'admin') {
+        return NextResponse.json({ error: 'Admin access required.' }, { status: 403 });
+      }
+      const allowed = ['held', 'confirmed', 'active', 'completed', 'cancelled'];
+      if (!allowed.includes(String(body.status))) {
+        return NextResponse.json({ error: 'Invalid status.' }, { status: 400 });
+      }
+      await updateBookingStatusById(id, String(body.status));
+      return NextResponse.json({ ok: true, id, status: body.status });
+    }
+
     return NextResponse.json({ ok: true, id });
   } catch (e) {
     return NextResponse.json({ error: 'Something went wrong.' }, { status: 500 });

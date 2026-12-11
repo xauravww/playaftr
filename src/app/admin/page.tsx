@@ -25,17 +25,19 @@ import {
   X,
   RotateCcw,
   Menu,
+  LogOut,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function AdminPage() {
   return (
     <AuthGate requireAdmin>
-      {() => <AdminDashboard />}
+      {(_user, logout) => <AdminDashboard onLogout={logout} />}
     </AuthGate>
   );
 }
 
-function AdminDashboard() {
+function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
     title: string;
@@ -264,6 +266,10 @@ function AdminDashboard() {
             <span className="bg-[#D2E823] text-[#09090B] px-2.5 py-1 rounded-[6px] font-mono-code text-xs font-bold">
               STAFF MODE
             </span>
+            <Button variant="secondary" size="sm" onClick={onLogout} title="Sign out">
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">LOGOUT</span>
+            </Button>
           </div>
         </div>
       </header>
@@ -572,20 +578,22 @@ function AdminDashboard() {
                           <td className="p-3 font-bold text-xs text-[#09090B]">
                             ₹{b.totalAmount}
                           </td>
-                          <td className="p-3">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border border-[#09090B] ${
-                                b.status === 'confirmed'
-                                  ? 'bg-[#3B82F6] text-[#FFFFFF]'
-                                  : b.status === 'active'
-                                  ? 'bg-[#10B981] text-[#09090B]'
-                                  : b.status === 'completed'
-                                  ? 'bg-[#9CA3AF] text-[#09090B]'
-                                  : 'bg-[#EF4444] text-[#FFFFFF]'
-                              }`}
-                            >
-                              {b.status}
-                            </span>
+                          <td className="p-3 min-w-[145px]">
+                            <CustomSelect
+                              value={b.status}
+                              onChange={(v) =>
+                                updateBookingStatus(
+                                  b.id,
+                                  v as 'confirmed' | 'active' | 'completed' | 'cancelled',
+                                )
+                              }
+                              options={[
+                                { value: 'confirmed', label: 'CONFIRMED' },
+                                { value: 'active', label: 'ACTIVE' },
+                                { value: 'completed', label: 'COMPLETED' },
+                                { value: 'cancelled', label: 'CANCELLED' },
+                              ]}
+                            />
                           </td>
                           <td className="p-3 text-right">
                             <div className="flex items-center justify-end gap-1.5">

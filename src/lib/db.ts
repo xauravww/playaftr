@@ -162,6 +162,11 @@ export async function cancelBooking(id: string): Promise<void> {
   await pool.query("UPDATE bookings SET status = 'cancelled' WHERE id = $1", [id]);
 }
 
+export async function updateBookingStatusById(id: string, status: string): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query('UPDATE bookings SET status = $1 WHERE id = $2', [status, id]);
+}
+
 export function getBooking(row: BookingRow, stationName?: string) {
   return {
     id: row.id,
