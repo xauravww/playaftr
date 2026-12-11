@@ -173,7 +173,7 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
     const passwordError = mode === 'register' ? newPasswordError : validatePassword;
     return (
       <div className={compact ? '' : 'flex min-h-[60vh] items-center justify-center px-4'}>
-        <section aria-labelledby={headingId} className="w-full max-w-xl overflow-hidden rounded-xl border-2 border-(--ink-black) bg-white shadow-brutal">
+        <section aria-labelledby={headingId} className="w-full max-w-md overflow-hidden rounded-xl border-2 border-(--ink-black) bg-white shadow-brutal">
           <div className="flex items-center gap-3 border-b-2 border-(--ink-black) bg-(--ink-black) px-5 py-4 text-(--bg-paper) sm:px-7">
             <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-(--acid-lime) font-dela text-(--ink-black)">P</span>
             <span className="font-dela text-sm tracking-tight">PLAYAFTR</span>
@@ -183,14 +183,14 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
           <p className="mt-2 text-sm text-(--ink-black)/75">{mode === 'login' ? 'Use your PlayAftr account to reserve a slot.' : 'Enter your details to continue to the booking form.'}</p>
           <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-4 space-y-4">
             {error && <FormFeedback error>{error}</FormFeedback>}
-            {mode === 'register' && <FormInput label="Name" name="displayName" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} validate={(value) => value.trim() ? null : 'Enter your name.'} error={attempted && !name.trim() ? 'Enter your name.' : undefined} disabled={submitting} />}
-            <FormInput label="Email" name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted ? validateEmail(email) ?? undefined : undefined} disabled={submitting} />
-            <FormInput key={mode} label="Password" name="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required placeholder={mode === 'register' ? 'At least 8 characters' : undefined} value={password} onChange={(event) => setPassword(event.target.value)} validate={passwordError} error={attempted ? passwordError(password) ?? undefined : undefined} disabled={submitting} />
+            {mode === 'register' && <Input id="user-name" label="Name" name="displayName" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} validate={(value) => value.trim() ? null : 'Enter your name.'} error={attempted && !name.trim() ? 'Enter your name.' : undefined} disabled={submitting} />}
+            <Input id="user-email" label="Email" name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted ? validateEmail(email) ?? undefined : undefined} disabled={submitting} />
+            <Input key={mode} id="user-password" label="Password" name="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required placeholder={mode === 'register' ? 'At least 8 characters' : undefined} value={password} onChange={(event) => setPassword(event.target.value)} validate={passwordError} error={attempted ? passwordError(password) ?? undefined : undefined} disabled={submitting} />
             {mode === 'login' && <Link href="/forgot-password" className={recoveryLink}>Forgot password?</Link>}
-            <FormButton type="submit" fullWidth disabled={submitting}>
+            <Button type="submit" variant="acid" fullWidth disabled={submitting}>
               {submitting && <Loader2 size={17} className="motion-safe:animate-spin" aria-hidden="true" />}
               {mode === 'login' ? (submitting ? 'Signing in…' : 'Sign in') : (submitting ? 'Creating account…' : 'Create account')}
-            </FormButton>
+            </Button>
           </form>
           <div className="mt-4 border-t border-(--ink-black)/15 pt-2">
             <FormButton variant="ghost" onClick={() => { setMode((current) => current === 'login' ? 'register' : 'login'); setPassword(''); setAttempted(false); setError(''); }} className="px-1! underline decoration-(--ink-black)/35 underline-offset-4">
