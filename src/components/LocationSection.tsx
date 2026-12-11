@@ -1,70 +1,28 @@
-'use client';
-
-import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
-import { WHATSAPP_URL } from '@/lib/contact';
-import { GOOGLE_MAPS_URL, OPENING_HOURS } from '@/lib/place';
+import { ArrowRight, ArrowUpRight, Clock, MapPin } from 'lucide-react';
+import { GOOGLE_MAPS_URL, OPENING_HOURS, PLACE_ADDRESS } from '@/lib/place';
+import { PublicLink, publicContainer, publicPanel } from '@/components/public/PublicUI';
 
 export default function LocationSection() {
   return (
-    <section id="location" className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto py-10 border-t-2 border-[#09090B]">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-        {/* Left: Facts */}
-        <div>
-          <h2 className="font-dela text-xl sm:text-2xl uppercase tracking-tight text-[#09090B] mb-2">
-            Location and hours
-          </h2>
-          <p className="font-space text-sm text-[#09090B]/80 mb-5">
-            In Sector 5, Gurgaon. Walk in during open hours or reserve a station online.
-          </p>
-
-          <div className="space-y-4 font-mono-code text-xs sm:text-sm">
-            <div className="p-3.5 bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] shadow-brutal-xs">
-              <span className="text-[#09090B]/60 font-bold block text-[11px] uppercase mb-0.5">Address</span>
-              <span className="font-bold text-[#09090B]">1st Floor, Sarah Tower, near Mata Chintpurni Mandir, Sector 5, Gurgaon 122001</span>
-            </div>
-
-            <div className="p-3.5 bg-[#FFFFFF] border-2 border-[#09090B] rounded-[10px] shadow-brutal-xs">
-              <span className="text-[#09090B]/60 font-bold block text-[11px] uppercase mb-0.5">Opening hours</span>
-              <span className="font-bold text-[#09090B]">Open {OPENING_HOURS}, every day</span>
-            </div>
+    <section id="location" className={`${publicContainer} scroll-mt-24 py-8 sm:py-10`} aria-labelledby="location-heading">
+      <h2 id="location-heading" className="font-dela text-2xl sm:text-3xl">Location and hours</h2>
+      <div className={`${publicPanel} mt-4 grid divide-y divide-(--ink-black)/15 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:divide-x md:divide-y-0`}>
+        <dl className="grid min-w-0 gap-5 p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <MapPin size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <div><dt className="font-bold">Address</dt><dd className="mt-1 text-sm leading-relaxed text-(--ink-black)/75">{PLACE_ADDRESS}</dd></div>
           </div>
-        </div>
-
-        {/* Right: Quick Contact & Pass Card */}
-        <div className="bg-[#D2E823] border-2 border-[#09090B] rounded-[16px] p-6 shadow-brutal flex flex-col justify-between h-full">
-          <div>
-            <span className="font-mono-code text-xs font-bold uppercase text-[#09090B] block mb-2">
-              Open every day
-            </span>
-            <h3 className="font-dela text-xl sm:text-2xl uppercase tracking-tight text-[#09090B] mb-3">
-              {OPENING_HOURS}
-            </h3>
-            <p className="font-space text-xs sm:text-sm text-[#09090B]/85 mb-6">
-              Book a PC or PS5 before you come, or walk in and take whatever is free. Food and
-              drinks come to your seat.
-            </p>
+          <div className="flex items-start gap-3">
+            <Clock size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <div><dt className="font-bold">Opening hours</dt><dd className="mt-1 text-sm text-(--ink-black)/75">{OPENING_HOURS}, every day</dd></div>
           </div>
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-brutal text-xs py-3 px-3 rounded-[8px] flex items-center justify-center gap-1.5 flex-1 min-w-0 min-h-[44px]"
-            >
-              <span>WhatsApp desk</span>
-              <ArrowUpRight className="w-4 h-4 shrink-0" />
-            </a>
-            <a
-              href={GOOGLE_MAPS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-brutal-outline text-xs py-3 px-3 rounded-[8px] flex items-center justify-center gap-1.5 flex-1 min-w-0 min-h-[44px]"
-            >
-              <span>Get directions</span>
-              <ArrowUpRight className="w-4 h-4 shrink-0" />
-            </a>
+        </dl>
+        <div className="flex min-w-0 flex-col items-start justify-center p-5 sm:p-6">
+          <h3 className="text-lg font-bold">Planning a visit?</h3>
+          <p className="mt-1 max-w-sm text-sm leading-relaxed text-(--ink-black)/75">The café is on the first floor of Sarah Tower, near Mata Chintpurni Mandir.</p>
+          <div className="mt-4 flex flex-wrap gap-2 sm:gap-3">
+            <PublicLink href={GOOGLE_MAPS_URL} variant="primary">Get directions <ArrowUpRight size={16} aria-hidden="true" /></PublicLink>
+            <PublicLink href="/contact" variant="text">Contact the desk <ArrowRight size={16} aria-hidden="true" /></PublicLink>
           </div>
         </div>
       </div>

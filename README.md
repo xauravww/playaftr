@@ -144,3 +144,9 @@ Stop the inbox with `docker compose -f compose.mailpit.yaml down`.
 ### Configure deployed email
 
 Set `APP_ORIGIN` to your public HTTPS origin and `AUTH_SECRET` to a strong private value. Set `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` to your SMTP provider’s values and supply `SMTP_USER` and `SMTP_PASSWORD` if it requires sign-in. Use `SMTP_SECURE=true` for TLS on port 465, or `SMTP_SECURE=false` and `SMTP_REQUIRE_TLS=true` for STARTTLS on port 587.
+
+## Public pages and search
+
+Update public titles and descriptions in `src/lib/site-seo.ts`. Canonical URLs, social previews, the public URL list in `/sitemap.xml`, and the site guide in `/llms.txt` use the same production domain. `/robots.txt` links to the sitemap. The homepage includes structured business information with the address, opening hours, and venue photos.
+
+After deployment, submit `https://www.playaftr.com/sitemap.xml` to Google Search Console. Update `/privacy` and `/terms` if account data, payment, or booking policies change.

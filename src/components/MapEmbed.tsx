@@ -7,13 +7,13 @@ type MapEmbedProps = {
 export default function MapEmbed({ className = '' }: MapEmbedProps) {
   return (
     <div
-      className={`w-full h-[280px] sm:h-[360px] bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] shadow-brutal-xs overflow-hidden ${className}`}
+      className={`h-[280px] w-full overflow-hidden rounded-xl border border-(--ink-black)/20 bg-white sm:h-[360px] ${className}`}
     >
       <iframe
         src={GOOGLE_MAPS_EMBED_URL}
         title={`Map showing ${PLACE_NAME} in Sector 5, Gurgaon`}
-        loading="eager"
-        referrerPolicy="no-referrer-when-downgrade"
+        loading="lazy"
+        referrerPolicy="strict-origin-when-cross-origin"
         className="w-full h-full border-0"
         allowFullScreen
       />

@@ -7,7 +7,7 @@ export default function PhotoGallery() {
       {cafePhotos.map((photo) => (
         <div
           key={photo.src}
-          className={`group relative overflow-hidden bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] shadow-brutal-xs ${photo.aspect} ${
+          className={`group relative overflow-hidden rounded-xl border border-(--ink-black)/20 bg-white ${photo.aspect} ${
             photo.wide ? 'col-span-2 sm:col-span-2' : ''
           }`}
         >
@@ -15,7 +15,7 @@ export default function PhotoGallery() {
             src={photo.src}
             alt={photo.alt}
             fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 33vw"
+            sizes={photo.wide ? '(max-width: 639px) 100vw, (max-width: 1280px) 66vw, 800px' : '(max-width: 639px) 50vw, (max-width: 1280px) 33vw, 400px'}
             className="object-cover motion-safe:group-hover:scale-[1.03] motion-safe:transition-transform motion-safe:duration-300"
           />
         </div>

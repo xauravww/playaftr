@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Loader2, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { FormButton, FormInput, FormFeedback, formPanelClass } from '@/components/ui/FormControls';
+import { FormButton, FormFeedback, formPanelClass } from '@/components/ui/FormControls';
 import { newPasswordError, normalizeEmail } from '@/lib/auth-validation';
 
 export type AuthUser = {
@@ -191,6 +191,12 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
               {submitting && <Loader2 size={17} className="motion-safe:animate-spin" aria-hidden="true" />}
               {mode === 'login' ? (submitting ? 'Signing in…' : 'Sign in') : (submitting ? 'Creating account…' : 'Create account')}
             </Button>
+            {mode === 'register' && (
+              <nav aria-label="Account policies" className="flex flex-wrap gap-x-4 text-sm">
+                <Link href="/terms" className={recoveryLink}>Terms of use</Link>
+                <Link href="/privacy" className={recoveryLink}>Privacy policy</Link>
+              </nav>
+            )}
           </form>
           <div className="mt-4 border-t border-(--ink-black)/15 pt-2">
             <FormButton variant="ghost" onClick={() => { setMode((current) => current === 'login' ? 'register' : 'login'); setPassword(''); setAttempted(false); setError(''); }} className="px-1! underline decoration-(--ink-black)/35 underline-offset-4">

@@ -1,6 +1,7 @@
 'use client';
 
 import { Game, GameCategory } from '@/types';
+import Image from 'next/image';
 
 // Original vector "cover art" per game, no stock photos.
 // The glyph comes from the genre, the colours from a hash of the game id,
@@ -147,11 +148,14 @@ export default function GameCoverArt({ game }: { game: Game }) {
   // If a real cover image is available, use it; otherwise fall back to vector art.
   if (game.cover) {
     return (
-      <div className="crt-frame relative h-full w-full bg-[#09090b] overflow-hidden">
-        <img
+      <div className="relative h-full w-full overflow-hidden bg-(--ink-black)">
+        <Image
           src={game.cover}
           alt={`${game.title} cover art`}
-          className="h-full w-full object-cover"
+          fill
+          unoptimized
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+          className="object-cover"
         />
       </div>
     );
@@ -163,7 +167,7 @@ export default function GameCoverArt({ game }: { game: Game }) {
   const cfg = PALETTES[(hash >>> 3) % PALETTES.length];
 
   return (
-    <div className="crt-frame relative h-full w-full bg-[#09090b] overflow-hidden">
+    <div className="relative h-full w-full overflow-hidden bg-(--ink-black)">
       <svg viewBox="0 0 240 160" className="h-full w-full" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${game.title} cover art`}>
         <defs>
           <radialGradient id={`glow-${game.id}`} cx="0.5" cy="0.4" r="0.75">

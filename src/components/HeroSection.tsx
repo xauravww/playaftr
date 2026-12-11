@@ -1,68 +1,34 @@
-'use client';
-
-import React from 'react';
-import { useGamingCafe } from '@/context/GamingCafeContext';
+import Image from 'next/image';
+import { ArrowRight, Clock, MapPin } from 'lucide-react';
+import { cafePhotos } from '@/lib/media';
 import { OPENING_HOURS } from '@/lib/place';
-import { ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { QuickBookButton } from '@/components/booking/QuickBookButton';
+import { PublicLink, publicContainer } from '@/components/public/PublicUI';
 
 export default function HeroSection() {
-  const { setIsBookingModalOpen, games } = useGamingCafe();
+  const photo = cafePhotos[0];
 
   return (
-    <section className="px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto pt-6 pb-10 md:pt-10 md:pb-14">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-6 items-center">
-        {/* Left Side: 7 Columns */}
-        <div className="lg:col-span-7 flex flex-col items-start">
-          <div className="inline-block px-3 py-1 bg-[#D2E823] border-2 border-[#09090B] rounded-full text-xs font-mono-code font-bold uppercase shadow-brutal-xs mb-4">
-            Sector 5, Gurgaon • Open {OPENING_HOURS}
-          </div>
-
-          <h1 className="font-dela text-2xl sm:text-4xl lg:text-5xl uppercase tracking-tight text-[#09090B] mb-3 leading-tight">
-            No PC? No problem,{" "}
-            <span className="inline-block px-3 py-0.5 bg-[#D2E823] border-2 border-[#09090B] shadow-brutal-xs -rotate-1">
-              just play
-            </span>
+    <section className={`${publicContainer} pt-6 sm:pt-10`} aria-labelledby="home-heading">
+      <div className="grid overflow-hidden rounded-2xl border-2 border-(--ink-black) bg-white shadow-brutal md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col items-start justify-center px-5 py-8 sm:p-10 lg:px-12 lg:py-14">
+          <h1 id="home-heading" className="font-dela text-[clamp(1.85rem,4.15vw,3.85rem)] leading-[1.14]">
+            <span className="block">Gaming café</span> <span className="block">in Gurgaon</span>
           </h1>
-
-          <p className="font-space text-sm sm:text-base text-[#09090B]/80 max-w-md mb-6">
-            Play GTA 6, EA Sports FC 26, Tekken 8 and {Math.max(games.length - 3, 0)} more PS4 and PS5 games on our consoles, with proper seating and space.
-          </p>
-
-          {/* Action buttons */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-            <Button
-              variant="acid"
-              size="lg"
-              onClick={() => setIsBookingModalOpen(true)}
-            >
-              <span>Book a slot</span>
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-
-            <a
-              href="#games"
-              className="btn-brutal-outline text-xs sm:text-sm px-6 py-3.5 rounded-[10px] shadow-brutal flex items-center justify-center gap-2 min-h-[44px]"
-            >
-              <span>Browse games</span>
-            </a>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-(--ink-black)/75 lg:text-lg">Book a gaming PC, PS5 pod, or racing simulator in Sector 5. Play solo, bring friends, or walk in and ask what’s free.</p>
+          <div className="mt-6 flex w-full flex-wrap gap-3 sm:w-auto">
+            <QuickBookButton className="px-4!" />
+            <PublicLink href="/games">Browse games <ArrowRight size={16} aria-hidden="true" /></PublicLink>
           </div>
         </div>
-
-        {/* Right Side: 5 Columns with hero image */}
-        <div className="lg:col-span-5">
-          <div className="relative rounded-[20px] border-2 border-[#09090B] overflow-hidden bg-[#09090B] shadow-brutal-lg">
-            <div className="relative h-[280px] sm:h-[380px] w-full">
-              <div className="crt-frame absolute inset-0">
-                <img
-                  src="/art/hero.png"
-                  alt="PlayAftr arcade lobby"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
+        <div className="relative aspect-[16/10] min-w-0 bg-(--ink-black) md:aspect-auto md:border-l-2 md:border-(--ink-black)">
+          <Image src={photo.src} alt={photo.alt} fill loading="eager" fetchPriority="high" sizes="(min-width: 1280px) 576px, (min-width: 768px) 48vw, 100vw" className="object-cover object-center" />
         </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-2 border-b border-(--ink-black)/15 pb-4 text-sm font-semibold">
+        <PublicLink href="/contact" variant="text" className="justify-start! no-underline hover:underline"><MapPin className="shrink-0" size={17} aria-hidden="true" /> Sarah Tower, Sector 5</PublicLink>
+        <p className="flex min-h-11 items-center gap-2 text-(--ink-black)/75"><Clock className="shrink-0" size={17} aria-hidden="true" /> Open {OPENING_HOURS} daily</p>
       </div>
     </section>
   );

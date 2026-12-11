@@ -1,199 +1,129 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { ArrowRight, Search } from 'lucide-react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
-import { GameCategory, GamePlatform, GamingStation } from '@/types';
-import { Search, ArrowRight } from 'lucide-react';
+import type { Game, GameCategory, GamePlatform } from '@/types';
 import GuestBookingModal from '@/components/GuestBookingModal';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { InfiniteScrollTrigger } from '@/components/ui/InfiniteScrollTrigger';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import { Badge } from '@/components/ui/Badge';
+import { FormButton, FormInput } from '@/components/ui/FormControls';
 import GameCoverArt from '@/components/GameCoverArt';
+import { PublicLink, publicContainer, publicPanel } from '@/components/public/PublicUI';
 
-const categoryFilters: { id: GameCategory | 'all'; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'fps', label: 'Shooters' },
-  { id: 'racing', label: 'Racing' },
-  { id: 'fighting', label: 'Fighting' },
-  { id: 'battle-royale', label: 'Battle Royale' },
-  { id: 'rpg-aaa', label: 'Story & Action' },
-  { id: 'sports', label: 'Sports' },
-  { id: 'party', label: 'Party' },
+const genres = [
+  { value: 'all', label: 'All genres' }, { value: 'fps', label: 'Shooters' },
+  { value: 'racing', label: 'Racing' }, { value: 'fighting', label: 'Fighting' },
+  { value: 'battle-royale', label: 'Battle royale' }, { value: 'rpg-aaa', label: 'Story and action' },
+  { value: 'sports', label: 'Sports' }, { value: 'party', label: 'Party' },
 ];
-
-const platformFilters: { id: GamePlatform | 'all'; label: string }[] = [
-  { id: 'all', label: 'All consoles' },
-  { id: 'PS4', label: 'PS4' },
-  { id: 'PS5', label: 'PS5' },
-];
-
-const PAGE_SIZE = 12;
+const consoles = [{ value: 'all', label: 'All consoles' }, { value: 'PS4', label: 'PS4' }, { value: 'PS5', label: 'PS5' }];
+const pageSize = 12;
+const shelfPicks = ['fc26', 'tekken8', 'gt7', 'rdr2'];
 
 export default function GamesSection({ standalone = false }: { standalone?: boolean }) {
   const { games } = useGamingCafe();
-  const [selectedCategory, setSelectedCategory] = useState<GameCategory | 'all'>('all');
-  const [selectedPlatform, setSelectedPlatform] = useState<GamePlatform | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const [selectedStation, setSelectedStation] = useState<GamingStation | null>(null);
+  return standalone ? <GameCatalog games={games} /> : <GamePreview games={games} />;
+}
 
-  const openBooking = (station: GamingStation | null) => {
-    setSelectedStation(station);
-    setBookingOpen(true);
-  };
-
-  const chooseCategory = (id: GameCategory | 'all') => {
-    setSelectedCategory(id);
-    setVisibleCount(PAGE_SIZE);
-  };
-
-  const choosePlatform = (id: GamePlatform | 'all') => {
-    setSelectedPlatform(id);
-    setVisibleCount(PAGE_SIZE);
-  };
-
-  const filteredGames = games.filter((game) => {
-    const matchesCategory = selectedCategory === 'all' || game.category === selectedCategory;
-    const matchesPlatform = selectedPlatform === 'all' || game.platforms.includes(selectedPlatform);
-    const query = searchQuery.toLowerCase();
-    const matchesSearch =
-      game.title.toLowerCase().includes(query) ||
-      game.description.toLowerCase().includes(query) ||
-      game.platforms.some((p) => p.toLowerCase().includes(query));
-    return matchesCategory && matchesPlatform && matchesSearch;
-  });
-
-  const visibleGames = filteredGames.slice(0, visibleCount);
+function GamePreview({ games }: { games: Game[] }) {
+  const available = games.filter((game) => !game.isSoldOut);
+  const featured = shelfPicks.flatMap((id) => available.filter((game) => game.id === id));
+  const titles = [...featured, ...available.filter((game) => !shelfPicks.includes(game.id))].slice(0, 4);
 
   return (
-    <section id="games" className={`px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto ${standalone ? 'pt-8 pb-10' : 'py-10 border-t-2'} border-[#09090B]`}>
-      {/* Header & Search */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 gap-4">
+    <section id="games" aria-labelledby="games-heading" className={`${publicContainer} scroll-mt-24 py-8`}>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="font-dela text-xl sm:text-2xl uppercase tracking-tight text-[#09090B]">
-            Games on the shelf
-          </h2>
-          <p className="font-space text-sm text-[#09090B]/80 max-w-lg mt-1">
-            All {games.length} PS4 and PS5 titles we keep at the cafe. Pick one and book your slot.
-          </p>
+          <h2 id="games-heading" className="font-dela text-2xl sm:text-3xl">On the game shelf</h2>
+          <p className="mt-1 text-sm text-(--ink-black)/75">Browse the PS4 and PS5 discs at the café.</p>
         </div>
+        <PublicLink href="/games" variant="text">View the game library <ArrowRight size={16} aria-hidden="true" /></PublicLink>
+      </div>
+      {titles.length > 0 ? (
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 sm:gap-4">
+          {titles.map((game) => <GameTile key={game.id} game={game} />)}
+        </ul>
+      ) : <p className={`${publicPanel} p-5 text-sm text-(--ink-black)/75`}>Ask the desk what’s on the shelf today.</p>}
+    </section>
+  );
+}
 
-        {/* Search Input + Book a slot */}
-        <div className="flex flex-col items-stretch gap-3 w-full md:w-72">
-          <div className="relative">
-            <Input
-              type="text"
-              placeholder={`Search ${games.length} games...`}
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setVisibleCount(PAGE_SIZE);
-              }}
-              className="pl-9"
-            />
-            <Search className="w-4 h-4 text-[#09090B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+function GameCatalog({ games }: { games: Game[] }) {
+  const [genre, setGenre] = useState<GameCategory | 'all'>('all');
+  const [platform, setPlatform] = useState<GamePlatform | 'all'>('all');
+  const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(pageSize);
+  const [bookingOpen, setBookingOpen] = useState(false);
+
+  const query = search.trim().toLowerCase();
+  const filtered = games.filter((game) => (
+    (genre === 'all' || game.category === genre) && (platform === 'all' || game.platforms.includes(platform)) &&
+    `${game.title} ${game.description} ${game.platforms.join(' ')}`.toLowerCase().includes(query)
+  ));
+
+  function clear() {
+    setGenre('all');
+    setPlatform('all');
+    setSearch('');
+    setLimit(pageSize);
+  }
+
+  return (
+    <section id="games" aria-label="Game library" className={`${publicContainer} space-y-5 pb-10 sm:pb-12`}>
+      <div className={`${publicPanel} space-y-3 p-4 sm:p-5`}>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_11rem_11rem]">
+          <div className="relative min-w-0">
+            <FormInput type="search" label="Search the library" placeholder="Search by game title" value={search} onChange={(event) => { setSearch(event.target.value); setLimit(pageSize); }} className="pl-9! [&::-webkit-search-cancel-button]:hidden" />
+            <Search className="pointer-events-none absolute top-10 left-3 text-(--ink-black)/70" size={17} aria-hidden="true" />
           </div>
-          <Button variant="acid" size="sm" onClick={() => openBooking(null)}>
-            <span>Book a slot</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Button>
+          <CustomSelect label="Genre" value={genre} onChange={(value) => { setGenre(value as GameCategory | 'all'); setLimit(pageSize); }} options={genres} />
+          <CustomSelect label="Console" value={platform} onChange={(value) => { setPlatform(value as GamePlatform | 'all'); setLimit(pageSize); }} options={consoles} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p role="status" className="text-sm text-(--ink-black)/75">{filtered.length} {filtered.length === 1 ? 'game' : 'games'} found</p>
+          <FormButton size="sm" onClick={() => setBookingOpen(true)}>Book a slot <ArrowRight size={16} aria-hidden="true" /></FormButton>
         </div>
       </div>
 
-      {/* Category Tabs */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
-        {categoryFilters.map((cat) => (
-          <Button
-            key={cat.id}
-            variant={selectedCategory === cat.id ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => chooseCategory(cat.id)}
-            className="whitespace-nowrap"
-          >
-            {cat.label}
-          </Button>
-        ))}
-      </div>
-
-      {/* Platform Tabs */}
-      <div className="flex flex-wrap items-center gap-2 mb-5">
-        {platformFilters.map((platform) => (
-          <Button
-            key={platform.id}
-            variant={selectedPlatform === platform.id ? 'acid' : 'secondary'}
-            size="sm"
-            onClick={() => choosePlatform(platform.id)}
-            className="whitespace-nowrap"
-          >
-            {platform.label}
-          </Button>
-        ))}
-        <span className="font-mono-code text-[11px] font-bold text-[#09090B]/60 ml-1">
-          {filteredGames.length} {filteredGames.length === 1 ? 'game' : 'games'} found
-        </span>
-      </div>
-
-      {/* Grid of Games */}
-      {visibleGames.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {visibleGames.map((game) => (
-            <div
-              key={game.id}
-              className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] overflow-hidden flex flex-col justify-between shadow-brutal-xs hover:translate-x-[1px] hover:translate-y-[1px] transition-transform"
-            >
-              <div className="relative h-32 sm:h-36 w-full bg-[#09090B]">
-                <GameCoverArt game={game} />
-                <div className="absolute bottom-2 left-2 flex gap-1">
-                  {game.platforms.map((p) => (
-                    <span
-                      key={p}
-                      className="px-1.5 py-0.2 bg-[#09090B] text-[#D2E823] font-mono-code text-[10px] font-bold rounded"
-                    >
-                      {p}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="font-dela text-xs sm:text-sm uppercase text-[#09090B] truncate mb-3">
-                    {game.title}
-                  </h3>
-                </div>
-
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  fullWidth
-                  onClick={() => openBooking(null)}
-                >
-                  Book slot
-                </Button>
-              </div>
+      {filtered.length > 0 ? (
+        <>
+          <h2 className="sr-only">Game titles</h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {filtered.slice(0, limit).map((game) => <GameTile key={game.id} game={game} onBook={game.isSoldOut ? undefined : () => setBookingOpen(true)} />)}
+          </ul>
+          {limit < filtered.length && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--ink-black)/15 pt-4">
+              <p className="text-sm text-(--ink-black)/75">Showing {limit} of {filtered.length} games</p>
+              <FormButton variant="secondary" onClick={() => setLimit((count) => count + pageSize)}>Show more</FormButton>
             </div>
-          ))}
-        </div>
+          )}
+        </>
       ) : (
-        <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] p-8 text-center shadow-brutal-xs">
-          <p className="font-dela text-sm uppercase text-[#09090B] mb-1">No games match that search</p>
-          <p className="font-space text-sm text-[#09090B]/70">Clear the filters or ask the desk about a title.</p>
+        <div className={`${publicPanel} space-y-3 p-6 text-center sm:p-8`}>
+          <h2 className="text-lg font-bold">{games.length ? 'No games match your filters' : 'No games to show right now'}</h2>
+          <p className="text-sm text-(--ink-black)/75">{games.length ? 'Try a different search or clear the filters.' : 'Contact the desk to ask what’s available.'}</p>
+          {games.length ? <FormButton variant="secondary" onClick={clear}>Clear filters</FormButton> : <PublicLink href="/contact">Contact the desk</PublicLink>}
         </div>
       )}
 
-      {/* Infinite scroll */}
-      <InfiniteScrollTrigger
-        hasMore={filteredGames.length > visibleGames.length}
-        onLoadMore={() => setVisibleCount((count) => count + PAGE_SIZE)}
-        label={`Loading more games (${filteredGames.length - visibleGames.length} left)...`}
-      />
-
-      <GuestBookingModal
-        open={bookingOpen}
-        onClose={() => setBookingOpen(false)}
-        initialStation={selectedStation}
-      />
+      <GuestBookingModal open={bookingOpen} onClose={() => setBookingOpen(false)} />
     </section>
+  );
+}
+
+function GameTile({ game, onBook }: { game: Game; onBook?: () => void }) {
+  return (
+    <li className={`${publicPanel} flex flex-col overflow-hidden`}>
+      <div className="relative aspect-[16/9] bg-(--ink-black)"><GameCoverArt game={game} /></div>
+      <div className="flex flex-1 flex-col items-start gap-2.5 p-3 sm:p-4">
+        <h3 className="line-clamp-2 wrap-anywhere text-sm leading-snug font-bold sm:text-base">{game.title}</h3>
+        <div className="flex flex-wrap gap-1">
+          {game.platforms.map((platform) => <Badge key={platform} variant="paper" className="border! border-(--ink-black)/25! px-2! py-0.5! font-space text-[11px]! shadow-none!">{platform}</Badge>)}
+          {game.isSoldOut && <span className="px-1 text-xs font-medium text-(--ink-black)/75">Unavailable</span>}
+        </div>
+        {onBook && <FormButton variant="ghost" size="sm" onClick={onBook} aria-label={`Book a slot to play ${game.title}`} className="-ml-2 mt-auto justify-start! gap-1.5! px-2!">Book a slot <ArrowRight size={14} aria-hidden="true" /></FormButton>}
+      </div>
+    </li>
   );
 }

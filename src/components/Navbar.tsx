@@ -19,9 +19,9 @@ const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 
 function Brand({ brandRef }: { brandRef?: Ref<HTMLAnchorElement> }) {
   return (
-    <Link ref={brandRef} href="/" aria-label="PlayAftr home" className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg ${focusRing}`}>
-      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-md bg-(--ink-black) font-dela text-sm text-(--acid-lime) sm:size-8">P</span>
-      <span className="font-dela text-sm leading-none tracking-tight sm:text-lg lg:text-xl">PLAYAFTR</span>
+    <Link ref={brandRef} href="/" aria-label="PlayAftr home" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg">
+      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-(--acid-lime) font-dela text-base text-(--ink-black)">P</span>
+      <span className="font-dela text-sm leading-none tracking-tight sm:text-base lg:text-lg">PLAYAFTR</span>
     </Link>
   );
 }
@@ -37,7 +37,7 @@ function BookLink({ current, inDrawer = false, onNavigate }: {
       aria-label="Book a slot"
       aria-current={current ? 'page' : undefined}
       onNavigate={onNavigate}
-      className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-(--ink-black) px-2.5 text-sm font-bold transition-colors active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none sm:px-3.5 ${focusRing} ${inDrawer ? 'w-full' : ''} ${current ? 'bg-(--ink-black) text-(--acid-lime)' : 'bg-(--acid-lime) shadow-brutal-xs hover:bg-(--acid-lime)/65'}`}
+      className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg border-2 px-2.5 text-sm font-bold motion-safe:transition-colors sm:px-3.5 ${inDrawer ? `w-full border-(--ink-black) bg-(--acid-lime) text-(--ink-black) ${focusRing}` : current ? 'border-(--acid-lime)/70 text-(--acid-lime) hover:bg-white/10' : 'border-(--acid-lime) bg-(--acid-lime) text-(--ink-black) hover:bg-[#c5db1c]'}`}
     >
       <span>Book<span className={inDrawer ? undefined : 'max-sm:sr-only'}> a slot</span></span>
       <ArrowRight size={16} className={inDrawer ? 'shrink-0' : 'hidden shrink-0 sm:block'} aria-hidden="true" />
@@ -46,9 +46,13 @@ function BookLink({ current, inDrawer = false, onNavigate }: {
 }
 
 export default function Navbar() {
+  const pathname = usePathname();
+  return <Navigation key={pathname} pathname={pathname} />;
+}
+
+function Navigation({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
-  const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -111,8 +115,8 @@ export default function Navbar() {
 
   return (
     <>
-      <header inert={open} className="sticky top-2 z-40 mx-auto w-full max-w-6xl px-3 sm:top-3 sm:px-6">
-        <nav aria-label="Main navigation" className="flex min-h-16 items-center justify-between gap-2 rounded-xl border-2 border-(--ink-black) bg-(--bg-paper) px-2.5 py-2 text-(--ink-black) shadow-brutal sm:px-4 lg:px-6">
+      <header inert={open} className="sticky top-0 z-40 border-b-2 border-(--ink-black) bg-(--ink-black) text-(--bg-paper) [--admin-focus:var(--acid-lime)]">
+        <nav aria-label="Main navigation" className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8">
           <Brand brandRef={brandRef} />
 
           <ul className="hidden min-w-0 items-center gap-0.5 md:flex lg:gap-1">
@@ -121,7 +125,7 @@ export default function Navbar() {
                 <Link
                   href={href}
                   aria-current={isCurrent(href) ? 'page' : undefined}
-                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2.5 text-sm font-semibold transition-colors lg:px-3.5 ${focusRing} ${isCurrent(href) ? 'bg-(--ink-black) text-(--bg-paper)' : 'hover:bg-(--ink-black)/8'}`}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2.5 text-sm font-semibold motion-safe:transition-colors lg:px-3.5 ${isCurrent(href) ? 'bg-white/12 text-(--bg-paper)' : 'text-(--bg-paper)/80 hover:bg-white/10 hover:text-(--bg-paper)'}`}
                 >
                   {label}
                 </Link>
@@ -130,11 +134,11 @@ export default function Navbar() {
           </ul>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Link href="/admin" prefetch={false} aria-label="Staff console" className={`hidden min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-(--ink-black)/75 hover:bg-(--ink-black)/8 hover:text-(--ink-black) md:inline-flex ${focusRing}`}>
+            <Link href="/admin" prefetch={false} aria-label="Staff console" className="hidden min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-(--bg-paper)/75 hover:bg-white/10 hover:text-(--bg-paper) md:inline-flex">
               <Shield size={16} aria-hidden="true" /> Staff
             </Link>
             <BookLink current={isCurrent('/book')} />
-            <Button ref={triggerRef} variant="secondary" size="sm" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} aria-controls={menuId} className={`min-h-11! w-11 shrink-0 p-0! md:hidden ${focusRing}`}>
+            <Button ref={triggerRef} variant="ghost" size="sm" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} aria-controls={menuId} className="min-h-11! w-11 shrink-0 border-(--bg-paper)/35! p-0! text-(--bg-paper)! hover:bg-white/10! md:hidden">
               <Menu size={20} aria-hidden="true" />
             </Button>
           </div>

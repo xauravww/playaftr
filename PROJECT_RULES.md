@@ -150,3 +150,11 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 
 - Match staff-console forms with simple panels, sentence-case labels, and shared form controls. Keep the booking summary beside the form on desktop and below it on phones.
 - Use searchable station and menu pickers with bounded results. Choose date, start time, and duration through custom pickers. Show only slots and durations that fit the selected station’s availability.
+
+---
+
+## Rule 18 : Public Pages and Search Metadata
+
+- Use the shared public layout with an ink header, paper background, and sentence-case labels. Reserve lime for primary actions. Use real venue photos from `src/lib/media.ts` for the homepage and social previews.
+- Define public titles, descriptions, and canonical URLs in `src/lib/site-seo.ts`. Keep the sitemap and `llms.txt` aligned with those routes, and keep staff, account recovery, and API routes out of the sitemap.
+- Link Privacy and Terms from the public footer and account registration. Describe actual account and booking behavior without inventing cancellation fees, refund promises, or data retention periods.

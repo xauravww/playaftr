@@ -17,8 +17,8 @@ export const OPENING_HOURS = '10:30 AM to 11:30 PM';
 export const PLACE_ADDRESS =
   '1st Floor, Sarah Tower, near Mata Chintpurni Mandir, Sector 5, Gurgaon 122001';
 
-export const PLACE_ADDRESS_FULL =
-  '1st Floor, Sarah Tower, Old Railway Rd, near Mata Chintpurni Mandir, Sector 5, Gurugram, Haryana 122001, India';
+export const PLACE_STREET_ADDRESS = '1st Floor, Sarah Tower, Old Railway Rd, near Mata Chintpurni Mandir, Sector 5';
+export const PLACE_ADDRESS_FULL = `${PLACE_STREET_ADDRESS}, Gurugram, Haryana 122001, India`;
 
 export const PLACE_LATITUDE = 28.4769896;
 export const PLACE_LONGITUDE = 77.016476;
