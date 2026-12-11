@@ -11,12 +11,10 @@ export const metadata: Metadata = {
 
 export default function BookPage() {
   return (
-    <main className="flex min-h-dvh flex-col bg-(--bg-paper) text-(--ink-black)">
+    <main data-booking-workspace className="flex min-h-dvh flex-col bg-(--bg-paper) text-(--ink-black)">
       <Navbar />
-      <section aria-labelledby="booking-title" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-8 sm:py-12">
-        <h1 id="booking-title" className="font-dela text-3xl leading-tight tracking-tight sm:text-4xl">Book a gaming slot</h1>
-        <p className="mt-2 text-sm text-(--ink-black)/75 sm:text-base">Pick a station and time, then pay at the café when you arrive.</p>
-        <div className="mt-6">
+      <section className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-8 sm:px-8 sm:py-10">
+        <div className="w-full flex justify-center">
           <BookingPanel />
         </div>
       </section>

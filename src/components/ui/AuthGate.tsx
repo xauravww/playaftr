@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, Lock, LogOut } from 'lucide-react';
+import { ArrowLeft, Loader2, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
+import { FormButton, FormInput, FormFeedback, formPanelClass } from '@/components/ui/FormControls';
 import { newPasswordError, normalizeEmail } from '@/lib/auth-validation';
 
 export type AuthUser = {
@@ -28,6 +28,7 @@ const validatePassword = (value: string) => value ? null : 'Enter your password.
 const recoveryLink = 'inline-flex min-h-11 items-center rounded-sm text-sm font-semibold underline decoration-(--ink-black)/35 underline-offset-4 hover:decoration-current';
 
 export function AuthGate({ requireAdmin = false, compact = false, children }: AuthGateProps) {
+  const headingId = useId();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -84,6 +85,14 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
       setAttempted(true);
       if (validateStaffEmail(email) || validatePassword(password)) {
         document.getElementById(validateStaffEmail(email) ? 'staff-email' : 'staff-password')?.focus();
+        return;
+      }
+    } else {
+      setAttempted(true);
+      const invalid = mode === 'register' && !name.trim() ? 'displayName' : validateEmail(email) ? 'email' : (mode === 'register' ? newPasswordError(password) : validatePassword(password)) ? 'password' : null;
+      if (invalid) {
+        const input = (e.currentTarget as HTMLFormElement).elements.namedItem(invalid);
+        if (input instanceof HTMLInputElement) input.focus();
         return;
       }
     }
@@ -154,101 +163,42 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
 
   if (checking) {
     return (
-      <div className="py-12 flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-[#09090B]" />
+      <div role="status" className={`${formPanelClass} flex max-w-lg items-center gap-2 p-5 text-sm text-(--ink-black)/75`}>
+        <Loader2 size={17} className="motion-safe:animate-spin" aria-hidden="true" /> Checking sign-in…
       </div>
     );
   }
 
   if (!user) {
+    const passwordError = mode === 'register' ? newPasswordError : validatePassword;
     return (
-      <div className={`flex items-center justify-center ${compact ? 'py-4' : 'min-h-[70vh] p-4'}`}>
-        <div className="w-full max-w-md bg-white border-2 border-[#09090B] rounded-[16px] p-5 sm:p-7 shadow-[6px_6px_0px_0px_#09090B]">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <Badge variant="acid">
-            <Lock className="w-3.5 h-3.5" />
-            <span>{mode === 'login' ? 'LOGIN REQUIRED' : 'CREATE ACCOUNT'}</span>
-          </Badge>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border-2 border-[#09090B] bg-[#F8F4E8] font-dela text-[11px] uppercase text-[#09090B] hover:bg-[#D2E823] transition-colors min-h-11"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>BACK</span>
-          </Link>
-        </div>
-        <h3 className="font-dela text-xl sm:text-2xl uppercase text-[#09090B] mb-1">
-          {mode === 'login' ? 'SIGN IN TO CONTINUE' : 'REGISTER YOUR ACCOUNT'}
-        </h3>
-        <p className="font-space text-xs sm:text-sm text-[#09090B]/70 font-bold mb-5">
-          Sign in with your email to book a gaming slot.
-        </p>
-
-        {error && (
-          <div className="mb-4 p-3 bg-[#FF3366]/10 border-2 border-[#09090B] text-xs font-bold text-[#09090B]">
-            {error}
+      <div className={compact ? '' : 'flex min-h-[60vh] items-center justify-center px-4'}>
+        <section aria-labelledby={headingId} className="w-full max-w-xl overflow-hidden rounded-xl border-2 border-(--ink-black) bg-white shadow-brutal">
+          <div className="flex items-center gap-3 border-b-2 border-(--ink-black) bg-(--ink-black) px-5 py-4 text-(--bg-paper) sm:px-7">
+            <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-(--acid-lime) font-dela text-(--ink-black)">P</span>
+            <span className="font-dela text-sm tracking-tight">PLAYAFTR</span>
           </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {mode === 'register' && (
-            <Input
-              label="Name"
-              type="text"
-              required
-              autoComplete="name"
-              placeholder="Your full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              validate={(value) => value.trim() ? null : 'Enter your name.'}
-            />
-          )}
-
-          <Input
-            label="Email"
-            type="email"
-            required
-            autoComplete="username"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            validate={validateEmail}
-          />
-
-            <Input
-              key={mode}
-              label="Password"
-              type="password"
-              required
-              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-              placeholder={mode === 'register' ? 'At least 8 characters' : 'Your password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              validate={mode === 'register' ? newPasswordError : validatePassword}
-            />
-
+          <div className="p-5 sm:p-7">
+          <h2 id={headingId} className="font-dela text-2xl leading-tight sm:text-3xl">{mode === 'login' ? 'Sign in to book' : 'Create an account'}</h2>
+          <p className="mt-2 text-sm text-(--ink-black)/75">{mode === 'login' ? 'Use your PlayAftr account to reserve a slot.' : 'Enter your details to continue to the booking form.'}</p>
+          <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-4 space-y-4">
+            {error && <FormFeedback error>{error}</FormFeedback>}
+            {mode === 'register' && <FormInput label="Name" name="displayName" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} validate={(value) => value.trim() ? null : 'Enter your name.'} error={attempted && !name.trim() ? 'Enter your name.' : undefined} disabled={submitting} />}
+            <FormInput label="Email" name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted ? validateEmail(email) ?? undefined : undefined} disabled={submitting} />
+            <FormInput key={mode} label="Password" name="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required placeholder={mode === 'register' ? 'At least 8 characters' : undefined} value={password} onChange={(event) => setPassword(event.target.value)} validate={passwordError} error={attempted ? passwordError(password) ?? undefined : undefined} disabled={submitting} />
             {mode === 'login' && <Link href="/forgot-password" className={recoveryLink}>Forgot password?</Link>}
-
-          <Button type="submit" variant="acid" size="lg" fullWidth disabled={submitting}>
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-            <span>{mode === 'login' ? 'LOGIN' : 'CREATE ACCOUNT'}</span>
-          </Button>
-        </form>
-
-        <div className="mt-4 border-t border-[#09090B]/15 pt-3 text-center">
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setMode((m) => (m === 'login' ? 'register' : 'login'));
-              setPassword('');
-              setError('');
-            }}
-            className="font-(family-name:--font-mono)! text-xs! font-bold normal-case! text-(--ink-black) underline"
-          >
-            {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Login'}
-          </Button>
-        </div>
-        </div>
+            <FormButton type="submit" fullWidth disabled={submitting}>
+              {submitting && <Loader2 size={17} className="motion-safe:animate-spin" aria-hidden="true" />}
+              {mode === 'login' ? (submitting ? 'Signing in…' : 'Sign in') : (submitting ? 'Creating account…' : 'Create account')}
+            </FormButton>
+          </form>
+          <div className="mt-4 border-t border-(--ink-black)/15 pt-2">
+            <FormButton variant="ghost" onClick={() => { setMode((current) => current === 'login' ? 'register' : 'login'); setPassword(''); setAttempted(false); setError(''); }} className="px-1! underline decoration-(--ink-black)/35 underline-offset-4">
+              {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Sign in'}
+            </FormButton>
+          </div>
+          </div>
+        </section>
       </div>
     );
   }
