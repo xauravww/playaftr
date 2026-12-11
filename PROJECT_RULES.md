@@ -121,7 +121,16 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 - **Every input box must support `allowClear`.** Users must be able to clear non-empty inputs with a single click.
 - **Live `onChange` validation:** Validate input values on change (and before submit) and display clear, inline error messages immediately below the field.
 
-## Rule 14 : Staff Console
+---
+
+## Rule 14 : Admin Single-View Focus (Create / Edit / List)
+
+- **One view at a time in `/admin`:** Never render a create or edit form on top of or alongside the data table/grid.
+- **Dedicated view with Back button:** Clicking Create or Edit switches to a dedicated Create/Edit view with a clear **Back** button, hiding the table/list until the user saves or goes back.
+
+---
+
+## Rule 15 : Staff Console
 
 - `/admin` opens on today's booking queue in the café's local time. Online reservations and walk-ins use the same booking API. Show loading, no results, and failed requests as distinct states.
 - Keep check-in and finish actions on each booking. On phones, use stacked booking rows with visible actions. Confirm cancellations and deletions by naming the affected booking or item.
