@@ -1,157 +1,138 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FormButton } from './FormControls';
+import { pickerPosition } from './picker-position';
+import { formatShortDate } from '@/lib/format';
+import { getCafeClock } from '@/lib/slots';
 
 interface CustomDatePickerProps {
-  value: string; // YYYY-MM-DD
+  value: string;
   onChange: (value: string) => void;
-  min?: string; // YYYY-MM-DD
+  min?: string;
   className?: string;
+  label?: string;
+  disabled?: boolean;
 }
 
-function parseYMD(ymd: string): Date {
-  const [y, m, d] = ymd.split('-').map(Number);
-  if (!y || !m || !d) return new Date();
-  return new Date(y, m - 1, d);
-}
+const fullDate = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthTitle = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthOf = (date: string) => new Date(`${date.slice(0, 7)}-01T00:00:00Z`);
+const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const squareControl = 'h-11 w-full rounded-md! border-0! px-0! py-0! text-sm! focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ink-black)';
 
-function formatYMD(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-export function CustomDatePicker({ value, onChange, min, className = '' }: CustomDatePickerProps) {
-  const [open, setOpen] = useState(false);
-  const initialDate = value ? parseYMD(value) : new Date();
-  const [viewYear, setViewYear] = useState(initialDate.getFullYear());
-  const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
-  const containerRef = useRef<HTMLDivElement>(null);
+export function CustomDatePicker({ value, onChange, min, className = '', label, disabled }: CustomDatePickerProps) {
+  const id = useId();
+  const [month, setMonth] = useState<Date | null>(null);
+  const [position, setPosition] = useState<CSSProperties>({});
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const open = month !== null && !disabled;
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+    if (!open) return;
+    const reposition = () => {
+      if (trigger.current) setPosition(pickerPosition(trigger.current, { fixedWidth: 344, height: 360 }));
     };
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!menu.current?.contains(target) && !trigger.current?.contains(target)) setMonth(null);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
+    const frame = requestAnimationFrame(() => {
+      const day = menu.current?.querySelector<HTMLButtonElement>('[data-calendar-date][aria-pressed="true"]:not(:disabled)')
+        ?? menu.current?.querySelector<HTMLButtonElement>('[data-calendar-date]:not(:disabled)');
+      (day ?? menu.current)?.focus({ preventScroll: true });
+    });
+    const viewport = window.visualViewport;
+    document.addEventListener('pointerdown', outside);
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
+    viewport?.addEventListener('resize', reposition);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
+      cancelAnimationFrame(frame);
+      document.removeEventListener('pointerdown', outside);
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
+      viewport?.removeEventListener('resize', reposition);
     };
-  }, []);
+  }, [open]);
 
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
-  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-IN', {
-    month: 'short',
-    year: 'numeric',
-  });
+  function close() {
+    setMonth(null);
+    trigger.current?.focus({ preventScroll: true });
+  }
 
-  const displayLabel = value
-    ? parseYMD(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-    : 'Pick a date';
+  function openCalendar() {
+    const day = value && (!min || value >= min) ? value : min || getCafeClock().date;
+    if (trigger.current) setPosition(pickerPosition(trigger.current, { fixedWidth: 344, height: 360 }));
+    setMonth(monthOf(day));
+  }
 
-  const prevMonth = () => {
-    if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear((y) => y - 1);
-    } else {
-      setViewMonth((m) => m - 1);
+  function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
     }
-  };
 
-  const nextMonth = () => {
-    if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear((y) => y + 1);
-    } else {
-      setViewMonth((m) => m + 1);
+    const buttons = Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
+    if (event.key === 'Tab' && ((event.shiftKey && document.activeElement === buttons[0]) || (!event.shiftKey && document.activeElement === buttons.at(-1)))) {
+      close();
+      return;
     }
-  };
+
+    const shift = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+    const days = buttons.filter((button) => button.hasAttribute('data-calendar-date'));
+    const current = days.indexOf(document.activeElement as HTMLButtonElement);
+    if (shift && current >= 0) {
+      event.preventDefault();
+      days[Math.max(0, Math.min(current + shift, days.length - 1))]?.focus();
+    }
+  }
+
+  const year = month?.getUTCFullYear() ?? 0;
+  const monthIndex = month?.getUTCMonth() ?? 0;
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="w-full min-h-[44px] flex items-center justify-between gap-2 bg-[#F8F4E8] border-2 border-[#09090B] px-3 py-2 text-left text-sm font-bold text-[#09090B] shadow-[2px_2px_0px_0px_#09090B] hover:bg-[#D2E823]/20 transition-colors"
+    <div className={`min-w-0 ${className}`}>
+      {label && <label id={`${id}-label`} htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label}</label>}
+      <FormButton
+        id={id}
+        ref={trigger}
+        variant="secondary"
+        onClick={open ? close : openCalendar}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? `${id}-calendar` : undefined}
+        aria-labelledby={label ? `${id}-label ${id}-value` : undefined}
+        className="w-full justify-between! rounded-lg! px-3! text-left text-sm! font-semibold! hover:bg-(--acid-lime)/20!"
       >
-        <span>{displayLabel}</span>
-        <Calendar className="w-4 h-4 shrink-0" />
-      </button>
+        <span id={`${id}-value`}>{value ? formatShortDate(value) : 'Choose a date'}</span>
+        <CalendarDays size={16} className="shrink-0" aria-hidden="true" />
+      </FormButton>
 
-      {open && (
-        <div className="absolute z-50 left-0 mt-1 w-72 bg-[#F8F4E8] border-2 border-[#09090B] shadow-[4px_4px_0px_0px_#09090B] p-3">
-          <div className="flex items-center justify-between mb-3">
-            <button
-              type="button"
-              onClick={prevMonth}
-              className="p-1.5 border-2 border-[#09090B] bg-white hover:bg-[#D2E823] transition-colors"
-              aria-label="Previous month"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#09090B]">
-              {monthLabel}
-            </span>
-            <button
-              type="button"
-              onClick={nextMonth}
-              className="p-1.5 border-2 border-[#09090B] bg-white hover:bg-[#D2E823] transition-colors"
-              aria-label="Next month"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+      {open && month && createPortal(
+        <div id={`${id}-calendar`} ref={menu} tabIndex={-1} role="dialog" aria-label="Choose a date" onKeyDown={handleKeys} style={position} className="overflow-y-auto overscroll-contain rounded-lg border-2 border-(--ink-black) bg-white pb-1 shadow-brutal">
+          <div className="flex items-center justify-between gap-2 border-b border-(--ink-black)/15 px-2 py-1">
+            <FormButton variant="ghost" size="sm" className="p-0!" aria-label="Previous month" disabled={Boolean(min && month <= monthOf(min))} onClick={() => setMonth(new Date(Date.UTC(year, monthIndex - 1, 1)))}><ChevronLeft size={17} aria-hidden="true" /></FormButton>
+            <span aria-live="polite" className="text-sm font-bold">{monthTitle.format(month)}</span>
+            <FormButton variant="ghost" size="sm" className="p-0!" aria-label="Next month" onClick={() => setMonth(new Date(Date.UTC(year, monthIndex + 1, 1)))}><ChevronRight size={17} aria-hidden="true" /></FormButton>
           </div>
-
-          <div className="grid grid-cols-7 gap-1 text-center mb-1">
-            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-              <div key={d} className="font-mono text-[10px] font-bold text-[#09090B]/60 py-1">
-                {d}
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 gap-1">
-            {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-              <div key={`empty-${i}`} />
-            ))}
-            {Array.from({ length: daysInMonth }).map((_, idx) => {
-              const day = idx + 1;
-              const ymd = formatYMD(new Date(viewYear, viewMonth, day));
-              const isDisabled = Boolean(min && ymd < min);
-              const isSelected = ymd === value;
-
-              return (
-                <button
-                  key={ymd}
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => {
-                    onChange(ymd);
-                    setOpen(false);
-                  }}
-                  className={`h-8 text-xs font-mono font-bold border transition-colors ${
-                    isSelected
-                      ? 'bg-[#D2E823] border-[#09090B] text-[#09090B]'
-                      : isDisabled
-                        ? 'border-transparent text-[#09090B]/25 cursor-not-allowed'
-                        : 'border-transparent hover:border-[#09090B] hover:bg-white text-[#09090B]'
-                  }`}
-                >
-                  {day}
-                </button>
-              );
+          <div className="grid grid-cols-7 pt-1 text-center">
+            {weekdays.map((day) => <span key={day} aria-hidden="true" className="py-1.5 text-xs font-semibold text-(--ink-black)/70">{day}</span>)}
+            {Array.from({ length: month.getUTCDay() }, (_, index) => <span key={`empty-${index}`} />)}
+            {Array.from({ length: new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate() }, (_, index) => {
+              const day = new Date(Date.UTC(year, monthIndex, index + 1));
+              const iso = day.toISOString().slice(0, 10);
+              const selected = iso === value;
+              return <FormButton key={iso} data-calendar-date={iso} variant="ghost" size="sm" disabled={Boolean(min && iso < min)} aria-label={fullDate.format(day)} aria-pressed={selected} onClick={() => { onChange(iso); close(); }} className={`${squareControl} ${selected ? 'bg-(--acid-lime)!' : ''}`}>{day.getUTCDate()}</FormButton>;
             })}
           </div>
-        </div>
+        </div>, document.body,
       )}
     </div>
   );

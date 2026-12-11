@@ -67,4 +67,36 @@ export function rangesOverlap(
   return a.start < b.end && b.start < a.end;
 }
 
+export interface BookedRange {
+  timeSlot: string;
+  durationHours: number;
+}
+
+export interface AvailableSlot {
+  time: string;
+  maxDurationHours: number;
+}
+
+export function getAvailableSlots(bookings: BookedRange[], earliest = OPEN_MINUTES): AvailableSlot[] {
+  const ranges = bookings.flatMap(({ timeSlot, durationHours }) => {
+    const range = getBookingRange(timeSlot, durationHours);
+    return range ? [range] : [];
+  });
+
+  return TIME_SLOTS.flatMap((time) => {
+    const start = parseTimeToMinutes(time);
+    if (start === null || start < earliest || ranges.some((range) => range.start <= start && start < range.end)) return [];
+    const end = ranges.reduce((limit, range) => range.start > start ? Math.min(range.start, limit) : limit, CLOSE_MINUTES);
+    const maxDurationHours = Math.floor((end - start) / 30) / 2;
+    return maxDurationHours > 0 ? [{ time, maxDurationHours }] : [];
+  });
+}
+
+export function formatDuration(hours: number) {
+  const whole = Math.floor(hours);
+  const minutes = Math.round((hours - whole) * 60);
+  if (!whole) return `${minutes} minutes`;
+  return `${whole} ${whole === 1 ? 'hour' : 'hours'}${minutes ? ` ${minutes} minutes` : ''}`;
+}
+
 export const SPAM_MAX_PER_DAY = 3;

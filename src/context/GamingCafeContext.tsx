@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { GamingStation, Game, FoodItem, Booking, Tournament, CafeStats, BookingAddon, Reservation } from '@/types';
 import { OPENING_HOURS } from '@/lib/place';
+import { calculateBookingAmounts } from '@/lib/booking-pricing';
 
 interface GamingContextType {
   stations: GamingStation[];
@@ -628,16 +629,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
     const reservation = data.booking;
     const stationCost = targetStation.hourlyRate * bookingData.durationHours;
     const foodCost = bookingData.foodItems.reduce((acc, f) => acc + f.price * f.quantity, 0);
-    const subtotal = stationCost + foodCost;
-
-    let discount = 0;
-    if (bookingData.discountCode && bookingData.discountCode.toUpperCase() === 'FIRSTBLOOD') {
-      discount = Math.round(subtotal * 0.2);
-    } else if (bookingData.discountCode && bookingData.discountCode.toUpperCase() === 'ACID100') {
-      discount = 100;
-    }
-
-    const totalAmount = Math.max(0, subtotal - discount);
+    const { subtotal, discount, totalAmount } = calculateBookingAmounts(stationCost, foodCost, bookingData.discountCode);
     const newBooking: Booking = {
       id: reservation.id,
       gamerName: reservation.gamerName ?? bookingData.gamerName,

@@ -356,12 +356,12 @@ main > * {
   scrollbar-width: none;
 }
 
-/* Keep staff and recovery screens clear of the public site's arcade effects. */
-body:has(:is([data-admin-workspace], [data-account-recovery])) > [data-site-effect] {
+/* Keep task-focused screens clear of the public site's arcade effects. */
+body:has(:is([data-admin-workspace], [data-account-recovery], [data-booking-workspace])) > [data-site-effect] {
   display: none;
 }
 
-:is([data-admin-workspace], [data-account-recovery]) :is(a, button, input, textarea):focus-visible {
+:is([data-admin-workspace], [data-account-recovery], [data-booking-workspace]) :is(a, button, input, textarea):focus-visible {
   outline: 2px solid var(--admin-focus, var(--ink-black));
   outline-offset: 3px;
 }

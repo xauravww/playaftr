@@ -143,3 +143,10 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 - Send email through the server-side SMTP transport. Use Mailpit for local tests. Build email links from the configured `APP_ORIGIN`.
 - Reset requests use the same confirmation for known and unknown addresses. Store only a hash of each reset token, expire it after 30 minutes, and sign out prior sessions when the password changes.
 - Welcome and confirmed online booking emails run after the main response. Send booking confirmations to the signed-in account’s email address.
+
+---
+
+## Rule 17 : Booking Form
+
+- Match staff-console forms with simple panels, sentence-case labels, and shared form controls. Keep the booking summary beside the form on desktop and below it on phones.
+- Use searchable station and menu pickers with bounded results. Choose date, start time, and duration through custom pickers. Show only slots and durations that fit the selected station’s availability.

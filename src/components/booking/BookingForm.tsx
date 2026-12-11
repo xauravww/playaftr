@@ -1,0 +1,195 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowRight, Loader2 } from 'lucide-react';
+import { useGamingCafe } from '@/context/GamingCafeContext';
+import type { Booking, BookingAddon, StationCategory } from '@/types';
+import type { AuthUser } from '@/components/ui/AuthGate';
+import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import { FormButton, FormFeedback, FormInput, formPanelClass } from '@/components/ui/FormControls';
+import { SlotPicker } from '@/components/ui/SlotPicker';
+import { calculateBookingAmounts, type PromoCode } from '@/lib/booking-pricing';
+import { formatRupees, formatShortDate } from '@/lib/format';
+import { formatDuration, formatTimeRange, getAvailableSlots, getCafeClock, parseTimeToMinutes, type BookedRange } from '@/lib/slots';
+import { BookingExtras } from './BookingExtras';
+
+const stationTypes: Record<StationCategory, string> = {
+  'god-pc': 'Gaming PC', 'pro-pc': 'Gaming PC', ps5: 'PS5 console', 'sim-racing': 'Racing simulator', vr: 'VR booth', 'vip-lounge': 'Private room',
+};
+const nameError = (value: string) => value.trim() ? null : 'Enter your name.';
+const phoneError = (value: string) => /^\d{10}$/.test(value) ? null : 'Enter a 10-digit mobile number.';
+const normalizePhone = (value: string) => value.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+
+type Availability = { key: string; slots: BookedRange[] | null };
+
+export function BookingForm({ user, onSaving, onBooked }: {
+  user: AuthUser;
+  onSaving?: (saving: boolean) => void;
+  onBooked: (booking: Booking) => void;
+}) {
+  const { stations, foodMenu, selectedStationForBooking, createBooking } = useGamingCafe();
+  const [stationId, setStationId] = useState('');
+  const [date, setDate] = useState(() => getCafeClock().date);
+  const [startTime, setStartTime] = useState('');
+  const [durationHours, setDurationHours] = useState(1);
+  const [name, setName] = useState(user.name);
+  const [phone, setPhone] = useState(() => normalizePhone(user.phone ?? ''));
+  const [notes, setNotes] = useState('');
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [promo, setPromo] = useState<PromoCode | null>(null);
+  const [availability, setAvailability] = useState<Availability | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [attempted, setAttempted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const bookable = stations.filter((station) => station.status !== 'maintenance');
+  const preferred = stationId || selectedStationForBooking?.id;
+  const station = bookable.find((item) => item.id === preferred) ?? (!preferred && bookable.length === 1 ? bookable[0] : undefined);
+  const selectedId = station?.id ?? '';
+  const key = `${selectedId}:${date}:${refresh}`;
+  const snapshot = availability?.key === key ? availability.slots : undefined;
+  const now = getCafeClock();
+  const availableSlots = snapshot && date >= now.date ? getAvailableSlots(snapshot, date === now.date ? now.minutes : undefined) : [];
+  const slot = availableSlots.find((item) => item.time === startTime);
+  const ready = Boolean(slot && durationHours <= slot.maxDurationHours);
+  const menu = foodMenu.filter((item) => !item.isSoldOut);
+  const items: BookingAddon[] = menu.filter((item) => quantities[item.id] > 0).map(({ id, name, price }) => ({ id, name, price, quantity: quantities[id] }));
+  const stationCost = ready && station ? station.hourlyRate * durationHours : 0;
+  const foodCost = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const { discount, totalAmount } = calculateBookingAmounts(stationCost, foodCost, ready ? promo : null);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ stationId: selectedId, date });
+    fetch(`/api/bookings?${query}`, { signal: controller.signal, cache: 'no-store' })
+      .then(async (response) => {
+        const data = response.ok ? await response.json() : null;
+        if (!controller.signal.aborted) setAvailability({ key, slots: Array.isArray(data?.slots) ? data.slots : null });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailability({ key, slots: null });
+      });
+    return () => controller.abort();
+  }, [date, key, selectedId]);
+
+  function changeQuantity(id: string, delta: number) {
+    setQuantities((previous) => {
+      const next = { ...previous };
+      const quantity = (previous[id] ?? 0) + delta;
+      if (quantity > 0) next[id] = quantity;
+      else delete next[id];
+      return next;
+    });
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAttempted(true);
+    setError('');
+    if (submitting || !station || !ready) return;
+    const currentClock = getCafeClock();
+    if (date < currentClock.date || (date === currentClock.date && (parseTimeToMinutes(startTime) ?? 0) < currentClock.minutes)) {
+      setStartTime('');
+      setError('That start time has passed. Choose another time.');
+      return;
+    }
+    if (nameError(name) || phoneError(phone)) {
+      const firstInvalid = event.currentTarget.elements.namedItem(nameError(name) ? 'gamerName' : 'phone');
+      if (firstInvalid instanceof HTMLInputElement) firstInvalid.focus();
+      return;
+    }
+
+    setSubmitting(true);
+    onSaving?.(true);
+    try {
+      const booking = await createBooking({ gamerName: name.trim(), phone, email: user.email, stationId: station.id, date, timeSlot: startTime, durationHours, foodItems: items, discountCode: promo ?? undefined, specialRequests: notes.trim() || undefined });
+      onBooked(booking);
+    } catch (requestError) {
+      setError(requestError instanceof Error && requestError.message !== 'Failed to fetch' ? requestError.message : 'Couldn’t confirm your booking. Check your connection and try again.');
+      setRefresh((value) => value + 1);
+    } finally {
+      onSaving?.(false);
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate aria-label="Book a gaming slot" aria-busy={submitting} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+      <div className="min-w-0 space-y-5">
+        <section className={`${formPanelClass} space-y-4 p-4 sm:p-5`} aria-labelledby="session-details">
+          <div>
+            <h2 id="session-details" className="text-xl font-bold tracking-tight">Session details</h2>
+            <p className="mt-0.5 text-sm text-(--ink-black)/75">Choose a station and see the times available for your date.</p>
+          </div>
+          <CustomSelect
+            label="Station"
+            value={selectedId}
+            onChange={(value) => { if (value !== selectedId) { setStationId(value); setStartTime(''); setError(''); } }}
+            searchable
+            searchPlaceholder="Search stations"
+            placeholder={bookable.length ? 'Choose a station' : 'No stations available'}
+            options={bookable.map((item) => ({
+              value: item.id,
+              label: `${item.name} · ${formatRupees(item.hourlyRate)}/hr`,
+              description: item.specs.gpu || stationTypes[item.category],
+              keywords: `${stationTypes[item.category]} ${item.specs.cpu} ${item.specs.display}`,
+            }))}
+            disabled={submitting || bookable.length === 0}
+          />
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <CustomDatePicker label="Date" value={date} onChange={(value) => { if (value !== date) { setDate(value); setStartTime(''); setError(''); } }} min={now.date} disabled={submitting} />
+            <SlotPicker slots={availableSlots} startTime={startTime} onStartTimeChange={(time) => { setStartTime(time); setError(''); }} durationHours={durationHours} onDurationChange={setDurationHours} disabled={submitting} startPlaceholder={!station ? 'Pick a station first' : snapshot === undefined ? 'Checking times…' : snapshot === null ? 'Times unavailable' : availableSlots.length ? 'Choose a time' : 'No times available'} />
+          </div>
+          {!bookable.length && <FormFeedback error>No stations are available for online booking right now.</FormFeedback>}
+          {station && snapshot === null && (
+            <div className="flex flex-wrap items-center gap-2">
+              <FormFeedback error>Couldn’t load available times.</FormFeedback>
+              <FormButton variant="secondary" size="sm" onClick={() => setRefresh((value) => value + 1)}>Retry availability</FormButton>
+            </div>
+          )}
+          {station && Array.isArray(snapshot) && availableSlots.length === 0 && <p role="status" className="text-sm font-semibold">No times are available for this date. Choose another date or station.</p>}
+          {startTime && Array.isArray(snapshot) && availableSlots.length > 0 && !ready && <p role="status" className="text-sm font-semibold">That time or duration is no longer available. Choose a different start time or duration.</p>}
+          <p className="text-xs text-(--ink-black)/75">Times are shown in India time (IST).</p>
+        </section>
+
+        <section className={`${formPanelClass} space-y-4 p-4 sm:p-5`} aria-labelledby="booking-contact">
+          <h2 id="booking-contact" className="text-xl font-bold tracking-tight">Your details</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormInput name="gamerName" label="Player name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required validate={nameError} error={attempted ? nameError(name) ?? undefined : undefined} disabled={submitting} />
+            <FormInput name="phone" label="Mobile number" type="tel" inputMode="numeric" autoComplete="tel-national" prefix="+91" value={phone} onChange={(event) => setPhone(normalizePhone(event.target.value))} required validate={(value) => phoneError(normalizePhone(value))} error={attempted ? phoneError(phone) ?? undefined : undefined} disabled={submitting} />
+          </div>
+          <FormInput label="Special request (optional)" value={notes} onChange={(event) => setNotes(event.target.value)} disabled={submitting} />
+        </section>
+
+        <BookingExtras menu={menu} items={items} onQuantityChange={changeQuantity} promo={promo} onPromoChange={setPromo} disabled={submitting} />
+      </div>
+
+      <aside aria-labelledby="booking-summary" className={`${formPanelClass} space-y-4 p-4 sm:p-5 lg:sticky lg:top-24`}>
+        <h2 id="booking-summary" className="text-xl font-bold tracking-tight">Booking summary</h2>
+        <dl className="space-y-2 text-sm">
+          <SummaryRow label="Station">{station?.name || 'Choose a station'}</SummaryRow>
+          <SummaryRow label="Date">{formatShortDate(date)}</SummaryRow>
+          <SummaryRow label="Time">{ready ? formatTimeRange(startTime, durationHours) : 'Choose a time'}</SummaryRow>
+        </dl>
+        <dl className="space-y-2 border-t border-(--ink-black)/15 pt-3 text-sm tabular-nums">
+          {ready && <SummaryRow label={`Station · ${formatDuration(durationHours)}`}>{formatRupees(stationCost)}</SummaryRow>}
+          {items.length > 0 && <SummaryRow label="Food and drinks">{formatRupees(foodCost)}</SummaryRow>}
+          {discount > 0 && <SummaryRow label="Promo discount">{`−${formatRupees(discount)}`}</SummaryRow>}
+          <div className="flex items-baseline justify-between gap-3 font-bold"><dt className="text-base">Total at the café</dt><dd className="text-xl">{ready ? formatRupees(totalAmount) : '–'}</dd></div>
+        </dl>
+        {error && <FormFeedback error>{error}</FormFeedback>}
+        {!ready && <p className="text-sm text-(--ink-black)/75">Choose a station, start time and duration to confirm.</p>}
+        <FormButton fullWidth type="submit" disabled={submitting || !ready}>
+          {submitting ? <><Loader2 size={17} aria-hidden="true" className="motion-safe:animate-spin" /> Confirming…</> : <>Confirm and get pass <ArrowRight size={17} aria-hidden="true" /></>}
+        </FormButton>
+      </aside>
+    </form>
+  );
+}
+
+function SummaryRow({ label, children }: { label: string; children: string }) {
+  return <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3"><dt className="text-(--ink-black)/75">{label}</dt><dd className="wrap-anywhere text-right font-semibold">{children}</dd></div>;
+}

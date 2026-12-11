@@ -1,11 +1,13 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
-import { ArrowLeft, Check, CircleAlert, Plus, Search } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ArrowLeft, Plus, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { FormButton as ActionButton, FormInput as AdminInput } from '@/components/ui/FormControls';
+
+export { ActionButton, AdminInput };
+export { FormFeedback as Feedback, formPanelClass as panelClass } from '@/components/ui/FormControls';
+export { formatRupees } from '@/lib/format';
 
 export const PAGE_SIZE = 12;
-export const panelClass = 'min-w-0 rounded-xl border border-(--ink-black)/20 bg-white';
 
 export type ConfirmAction = (confirmation: {
   title: string;
@@ -13,15 +15,6 @@ export type ConfirmAction = (confirmation: {
   label: string;
   run: () => void;
 }) => void;
-
-export function ActionButton({ className = '', ...props }: ComponentProps<typeof Button>) {
-  return (
-    <Button
-      className={`min-h-11! min-w-11 font-(family-name:--font-space)! font-bold normal-case! tracking-normal! motion-reduce:transition-none ${className}`}
-      {...props}
-    />
-  );
-}
 
 export function SectionHeader({
   title, description, action, actionId, onAction,
@@ -68,10 +61,6 @@ export function EditorHeader({ title, description, backLabel, onBack, busy }: {
       <SectionHeader title={title} description={description} />
     </div>
   );
-}
-
-export function AdminInput(props: ComponentProps<typeof Input>) {
-  return <Input {...props} labelClassName="block mb-1.5 text-sm font-semibold" className={`font-(family-name:--font-space)! text-base! font-medium! ${props.className ?? ''}`} />;
 }
 
 export function SearchField({ label, placeholder, value, onChange }: {
@@ -124,16 +113,6 @@ export function EmptyState({ title, children, action }: { title: string; childre
   );
 }
 
-export function Feedback({ error, children }: { error?: boolean; children: ReactNode }) {
-  const Icon = error ? CircleAlert : Check;
-  return (
-    <div role={error ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold ${error ? 'border-(--status-danger-border) bg-(--status-danger-bg) text-(--status-danger-ink)' : 'border-(--status-ready-border) bg-(--status-ready-bg) text-(--status-ready-ink)'}`}>
-      <Icon size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
-      <span>{children}</span>
-    </div>
-  );
-}
-
 export function ListFooter({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
   if (!total) return null;
   return (
@@ -151,6 +130,3 @@ export function validateRequired(label: string) {
 export function validatePrice(value: string) {
   return value.trim() && Number.isFinite(Number(value)) && Number(value) >= 0 ? null : 'Enter a price of ₹0 or more.';
 }
-
-const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
-export const formatRupees = (amount: number) => rupees.format(amount);

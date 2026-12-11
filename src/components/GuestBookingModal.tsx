@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X, ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
-import { SlotPicker, BookedRange } from '@/components/ui/SlotPicker';
+import { SlotPicker } from '@/components/ui/SlotPicker';
 import { AuthGate } from '@/components/ui/AuthGate';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { TIME_SLOTS } from '@/lib/slots';
+import { getAvailableSlots, getCafeClock, type BookedRange } from '@/lib/slots';
 
 type Props = {
   open: boolean;
@@ -29,53 +29,50 @@ type BookingResult = {
   passPin: string;
 } | null;
 
-export default function GuestBookingModal({ open, onClose, initialStation }: Props) {
+export default function GuestBookingModal({ open, ...props }: Props) {
+  return open ? <GuestBookingForm {...props} /> : null;
+}
+
+function GuestBookingForm({ onClose, initialStation }: Omit<Props, 'open'>) {
   const { stations } = useGamingCafe();
   const [phone, setPhone] = useState('');
-  const [stationId, setStationId] = useState('');
-  const [date, setDate] = useState('');
-  const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[1]);
+  const [stationId, setStationId] = useState(initialStation?.id ?? '');
+  const [date, setDate] = useState(() => getCafeClock().date);
+  const [timeSlot, setTimeSlot] = useState('');
   const [durationHours, setDurationHours] = useState(2);
   const [loading, setLoading] = useState(false);
-  const [bookedRanges, setBookedRanges] = useState<BookedRange[]>([]);
+  const [availability, setAvailability] = useState<{ key: string; slots: BookedRange[] | null } | null>(null);
   const [error, setError] = useState('');
   const [result, setResult] = useState<BookingResult>(null);
 
-  useEffect(() => {
-    if (open) {
-      const preset = initialStation?.id;
-      setStationId(preset || (stations.length > 0 ? stations[0].id : ''));
-      const today = new Date().toISOString().split('T')[0];
-      setDate(today);
-      setError('');
-      setResult(null);
-    }
-  }, [open, stations, initialStation]);
+  const bookable = stations.filter((station) => station.status !== 'maintenance');
+  const currentStation = bookable.find((station) => station.id === stationId) ?? bookable[0];
+  const selectedId = currentStation?.id;
+  const key = `${selectedId}:${date}`;
+  const snapshot = availability?.key === key ? availability.slots : undefined;
+  const now = getCafeClock();
+  const slots = snapshot ? getAvailableSlots(snapshot, date === now.date ? now.minutes : undefined) : [];
+  const selected = slots.find((slot) => slot.time === timeSlot);
+  const canBook = Boolean(selected && durationHours <= selected.maxDurationHours);
 
   useEffect(() => {
-    if (!open || !stationId || !date) return;
-    let cancelled = false;
-    fetch(`/api/bookings?stationId=${encodeURIComponent(stationId)}&date=${encodeURIComponent(date)}`)
-      .then((res) => (res.ok ? res.json() : { slots: [] }))
-      .then((data) => {
-        if (!cancelled && Array.isArray(data.slots)) {
-          setBookedRanges(data.slots);
-        }
+    if (!selectedId) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ stationId: selectedId, date });
+    fetch(`/api/bookings?${query}`, { signal: controller.signal, cache: 'no-store' })
+      .then(async (response) => {
+        const data = response.ok ? await response.json() : null;
+        if (!controller.signal.aborted) setAvailability({ key, slots: Array.isArray(data?.slots) ? data.slots : null });
       })
       .catch(() => {
-        if (!cancelled) setBookedRanges([]);
+        if (!controller.signal.aborted) setAvailability({ key, slots: null });
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, stationId, date]);
-
-  if (!open) return null;
-
-  const currentStation = stations.find((s) => s.id === stationId) || stations[0];
+    return () => controller.abort();
+  }, [selectedId, date, key]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || !currentStation || !canBook) return;
     setError('');
     setLoading(true);
     try {
@@ -84,8 +81,8 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           phone,
-          stationId,
-          stationName: currentStation?.name,
+          stationId: currentStation.id,
+          stationName: currentStation.name,
           date,
           timeSlot,
           durationHours,
@@ -97,7 +94,7 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
         return;
       }
       setResult(data.booking);
-    } catch (err) {
+    } catch {
       setError('Network error. Please try again.');
     } finally {
       setLoading(false);
@@ -120,7 +117,7 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
 
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         <AuthGate>
-          {(user) => (
+          {() => (
             <>
 
         {result ? (
@@ -152,7 +149,7 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
                 VERIFY YOUR PHONE
               </h2>
               <p className="font-space text-xs sm:text-sm text-[#09090B]/70 font-bold">
-                We use your mobile to hold the slot and stop double-booking. No account needed.
+                Choose a station and time, then enter your mobile number to hold the slot.
               </p>
             </div>
 
@@ -179,35 +176,21 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
                 }
               />
 
-              <div>
-                <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">
-                  Station
-                </label>
-                <CustomSelect
-                  value={stationId}
-                  onChange={setStationId}
-                  options={stations.map((st) => ({
-                    value: st.id,
-                    label: `${st.name} : ₹${st.hourlyRate}/hr`,
-                  }))}
-                  searchable
-                />
-              </div>
-
-              <div>
-                <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">Date</label>
-                <CustomDatePicker value={date} onChange={setDate} />
-              </div>
+              <CustomSelect label="Station" value={selectedId ?? ''} onChange={(value) => { setStationId(value); setTimeSlot(''); }} options={bookable.map((station) => ({ value: station.id, label: `${station.name} · ₹${station.hourlyRate}/hr` }))} searchable searchPlaceholder="Search stations" disabled={loading || !bookable.length} />
+              <CustomDatePicker label="Date" value={date} onChange={(value) => { setDate(value); setTimeSlot(''); }} min={now.date} disabled={loading} />
 
               <SlotPicker
+                slots={slots}
                 startTime={timeSlot}
                 onStartTimeChange={setTimeSlot}
                 durationHours={durationHours}
                 onDurationChange={setDurationHours}
-                bookedRanges={bookedRanges}
+                disabled={loading}
+                startPlaceholder={!currentStation ? 'No stations available' : snapshot === undefined ? 'Checking times…' : snapshot === null ? 'Times unavailable' : slots.length ? 'Choose a time' : 'No times available'}
               />
 
-              <Button type="submit" variant="acid" size="lg" fullWidth disabled={loading}>
+              {snapshot === null && <p role="alert" className="text-sm">Couldn’t load available times. Choose another date or station to try again.</p>}
+              <Button type="submit" variant="acid" size="lg" fullWidth disabled={loading || !canBook}>
                 {loading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /><span>Reserving...</span></>
                 ) : (

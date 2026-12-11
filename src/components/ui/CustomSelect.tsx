@@ -2,13 +2,16 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, Search } from 'lucide-react';
 import { Button } from './Button';
-import { Input } from './Input';
+import { FormButton, FormInput } from './FormControls';
+import { pickerPosition } from './picker-position';
 
 export interface SelectOption {
   value: string;
   label: string;
+  description?: string;
+  keywords?: string;
 }
 
 interface CustomSelectProps {
@@ -18,35 +21,23 @@ interface CustomSelectProps {
   placeholder?: string;
   className?: string;
   searchable?: boolean;
+  searchPlaceholder?: string;
   disabled?: boolean;
   label?: string;
   ariaLabel?: string;
   error?: string;
 }
 
-function positionMenu(trigger: HTMLButtonElement): CSSProperties {
-  const rect = trigger.getBoundingClientRect();
-  const above = rect.top - 12;
-  const below = window.innerHeight - rect.bottom - 12;
-  const opensUp = below < 240 && above > below;
-  const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 176));
-  return {
-    position: 'fixed',
-    ...(opensUp ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
-    left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
-    width,
-    maxHeight: Math.max(44, Math.min(264, opensUp ? above : below)),
-    zIndex: 9999,
-  };
-}
+const optionPageSize = 24;
 
 export function CustomSelect({
   value, onChange, options, placeholder = 'Select…', className = '', searchable = false, disabled = false,
-  label, ariaLabel, error,
+  searchPlaceholder = 'Search options', label, ariaLabel, error,
 }: CustomSelectProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(optionPageSize);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +48,7 @@ export function CustomSelect({
     if (!expanded) return;
 
     const updatePosition = () => {
-      if (buttonRef.current) setMenuStyle(positionMenu(buttonRef.current));
+      if (buttonRef.current) setMenuStyle(pickerPosition(buttonRef.current));
     };
     const closeOutside = (event: PointerEvent) => {
       const target = event.target as Node;
@@ -72,17 +63,23 @@ export function CustomSelect({
     document.addEventListener('pointerdown', closeOutside);
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', updatePosition);
+    viewport?.addEventListener('scroll', updatePosition);
     return () => {
       cancelAnimationFrame(focusFrame);
       document.removeEventListener('pointerdown', closeOutside);
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
+      viewport?.removeEventListener('resize', updatePosition);
+      viewport?.removeEventListener('scroll', updatePosition);
     };
   }, [expanded, searchable]);
 
   function openMenu() {
     setQuery('');
-    if (buttonRef.current) setMenuStyle(positionMenu(buttonRef.current));
+    setLimit(optionPageSize);
+    if (buttonRef.current) setMenuStyle(pickerPosition(buttonRef.current));
     setOpen(true);
   }
 
@@ -100,9 +97,16 @@ export function CustomSelect({
       closeMenu(true);
       return;
     }
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+      event.preventDefault();
+      const firstOption = menuRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
+      if (filtered.length === 1) firstOption?.click();
+      else firstOption?.focus();
+      return;
+    }
     const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
     if (!keys.includes(event.key) || ((event.key === 'Home' || event.key === 'End') && event.target instanceof HTMLInputElement)) return;
-    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="option"], [data-picker-more]') ?? []);
     if (!items.length) return;
     event.preventDefault();
     const index = items.indexOf(document.activeElement as HTMLElement);
@@ -112,12 +116,23 @@ export function CustomSelect({
   }
 
   const selected = options.find((option) => option.value === value);
-  const filtered = searchable && query.trim() ? options.filter((option) => option.label.toLowerCase().includes(query.trim().toLowerCase())) : options;
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = searchable && terms.length ? options.filter((option) => {
+    const text = `${option.label} ${option.description ?? ''} ${option.keywords ?? ''}`.toLowerCase();
+    return terms.every((term) => text.includes(term));
+  }) : options;
+  const displayed = searchable ? filtered.slice(0, limit) : filtered;
+
+  function showMore() {
+    setLimit((count) => count + optionPageSize);
+    requestAnimationFrame(() => menuRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[limit]?.focus());
+  }
 
   return (
     <div ref={containerRef} className={`min-w-0 ${className}`}>
       {label && <label id={`${id}-label`} htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label}</label>}
-      <button
+      <Button
+        variant="ghost"
         id={id}
         ref={buttonRef}
         type="button"
@@ -129,7 +144,7 @@ export function CustomSelect({
             openMenu();
           }
         }}
-        className={`flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border-2 bg-(--bg-paper) px-3 py-2 text-left text-sm font-semibold text-(--ink-black) shadow-brutal-xs transition-colors hover:bg-(--acid-lime)/20 disabled:cursor-not-allowed disabled:opacity-55 ${error ? 'border-(--status-danger-border)' : 'border-(--ink-black)'}`}
+        className={`min-h-11! w-full min-w-0 justify-between! rounded-lg! bg-(--bg-paper)! px-3! py-2! text-left font-(family-name:--font-space)! text-sm! font-semibold normal-case! tracking-normal! shadow-brutal-xs hover:bg-(--acid-lime)/20! disabled:opacity-55 ${error ? 'border-(--status-danger-border)!' : 'border-(--ink-black)!'}`}
         aria-haspopup="listbox"
         aria-expanded={expanded}
         aria-controls={expanded ? `${id}-options` : undefined}
@@ -139,16 +154,19 @@ export function CustomSelect({
         {ariaLabel && !label && <span id={`${id}-label`} className="sr-only">{ariaLabel}</span>}
         <span id={`${id}-value`} className="min-w-0 wrap-anywhere">{selected ? selected.label : placeholder}</span>
         <ChevronDown className={`size-4 shrink-0 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
-      </button>
+      </Button>
       {error && <p id={`${id}-error`} className="mt-1 text-xs font-bold text-(--status-danger-ink)">{error}</p>}
 
       {expanded && createPortal(
         <div ref={menuRef} tabIndex={-1} onKeyDown={handleMenuKeys} style={menuStyle} className="overflow-y-auto overscroll-contain rounded-lg border-2 border-(--ink-black) bg-white shadow-brutal">
           {searchable && <div className="sticky top-0 z-10 border-b border-(--ink-black)/20 bg-white p-2">
-            <Input type="search" aria-label="Search options" placeholder="Search options" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <div className="relative">
+              <FormInput type="search" aria-label={searchPlaceholder} placeholder={searchPlaceholder} value={query} onChange={(event) => { setQuery(event.target.value); setLimit(optionPageSize); }} className="pl-9! focus-visible:outline-2 focus-visible:outline-offset-1 [&::-webkit-search-cancel-button]:hidden" />
+              <Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-(--ink-black)/70" aria-hidden="true" />
+            </div>
           </div>}
           <div id={`${id}-options`} role="listbox" aria-label={label ?? ariaLabel ?? 'Options'}>
-            {filtered.map((option) => (
+            {displayed.map((option) => (
               <Button
                 key={option.value}
                 variant="ghost"
@@ -159,11 +177,15 @@ export function CustomSelect({
                 fullWidth
                 className={`min-h-11 justify-between! rounded-none! border-0! px-3! text-left font-(family-name:--font-space)! text-sm! font-semibold normal-case! tracking-normal! focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ink-black) ${option.value === value ? 'bg-(--acid-lime)!' : ''}`}
               >
-                <span className="min-w-0 wrap-anywhere">{option.label}</span>
+                <span className="min-w-0 wrap-anywhere">{option.label}{option.description && <span className="block text-xs font-medium text-(--ink-black)/75">{option.description}</span>}</span>
                 {option.value === value && <Check size={16} className="shrink-0" aria-hidden="true" />}
               </Button>
             ))}
           </div>
+          {displayed.length < filtered.length && <div className="flex items-center justify-between gap-2 border-t border-(--ink-black)/15 px-3 py-1.5">
+            <span role="status" className="text-xs text-(--ink-black)/75">{displayed.length} of {filtered.length} results</span>
+            <FormButton variant="ghost" size="sm" data-picker-more onClick={showMore} className="px-2!">Show more</FormButton>
+          </div>}
           {!filtered.length && <p role="status" className="px-3 py-3 text-sm text-(--ink-black)/75">No options found.</p>}
         </div>, document.body,
       )}
