@@ -88,6 +88,14 @@ async function ensureSchema(): Promise<Pool> {
         );
         ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT UNIQUE;
         ALTER TABLE users ALTER COLUMN phone DROP NOT NULL;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
+
+        CREATE TABLE IF NOT EXISTS password_resets (
+          user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          token_hash TEXT NOT NULL UNIQUE,
+          requested_at TIMESTAMPTZ NOT NULL,
+          expires_at TIMESTAMPTZ NOT NULL
+        );
       `)
       .then(() => undefined);
   }
@@ -461,8 +469,20 @@ export type UserRow = {
   name: string;
   password_hash: string;
   role: 'user' | 'admin';
+  session_version: number;
   created_at: string;
 };
+
+export type UserSessionRow = Pick<UserRow, 'id' | 'email' | 'phone' | 'name' | 'role' | 'session_version'>;
+
+export async function findUserSession(id: string): Promise<UserSessionRow | undefined> {
+  const pool = await ensureSchema();
+  const { rows } = await pool.query<UserSessionRow>(
+    'SELECT id, email, phone, name, role, session_version FROM users WHERE id = $1 AND email IS NOT NULL',
+    [id],
+  );
+  return rows[0];
+}
 
 export async function findUserByEmail(email: string): Promise<UserRow | undefined> {
   const pool = await ensureSchema();
@@ -487,4 +507,42 @@ export async function createUser(params: {
     [id, params.email.trim().toLowerCase(), params.phone || null, params.name, params.passwordHash, params.role || 'user', createdAt],
   );
   return rows[0];
+}
+
+export async function issuePasswordReset(email: string, tokenHash: string, minutes: number) {
+  const pool = await ensureSchema();
+  const { rows } = await pool.query<Pick<UserRow, 'email' | 'role'>>(
+    `WITH account AS (
+       SELECT id, email, role FROM users WHERE LOWER(email) = $1 ORDER BY id LIMIT 1
+     ), issued AS (
+       INSERT INTO password_resets (user_id, token_hash, requested_at, expires_at)
+       SELECT id, $2, NOW(), NOW() + make_interval(mins => $3::integer) FROM account
+       ON CONFLICT (user_id) DO UPDATE SET token_hash = EXCLUDED.token_hash,
+         requested_at = EXCLUDED.requested_at, expires_at = EXCLUDED.expires_at
+       WHERE password_resets.requested_at <= NOW() - INTERVAL '1 minute'
+       RETURNING user_id
+     )
+     SELECT email, role FROM account JOIN issued ON account.id = issued.user_id`,
+    [email, tokenHash, minutes],
+  );
+  return rows[0];
+}
+
+export async function hasValidPasswordReset(tokenHash: string) {
+  const pool = await ensureSchema();
+  const { rowCount } = await pool.query('SELECT 1 FROM password_resets WHERE token_hash = $1 AND expires_at > NOW()', [tokenHash]);
+  return rowCount === 1;
+}
+
+export async function consumePasswordReset(tokenHash: string, passwordHash: string) {
+  const pool = await ensureSchema();
+  const { rowCount } = await pool.query(
+    `WITH consumed AS (
+       DELETE FROM password_resets WHERE token_hash = $1 AND expires_at > NOW() RETURNING user_id
+     )
+     UPDATE users SET password_hash = $2, session_version = session_version + 1
+     FROM consumed WHERE users.id = consumed.user_id`,
+    [tokenHash, passwordHash],
+  );
+  return rowCount === 1;
 }

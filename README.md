@@ -127,3 +127,20 @@ Access the admin control center at [http://localhost:3000/admin](http://localhos
 npm run build
 npm run start
 ```
+
+## Email and password reset
+
+The app sends a welcome email after registration, a reset link when someone requests one, and an email for confirmed online bookings. Staff and customers can use **Forgot password?** from their sign-in screens.
+
+### Test with Mailpit
+
+1. Start the local SMTP inbox: `docker compose -f compose.mailpit.yaml up -d`.
+2. Copy the `APP_ORIGIN` and `SMTP_*` entries from [`.env.example`](.env.example) to `.env.development.local`. Keep your existing `DATABASE_URL`. Set `APP_ORIGIN` to the address of your running app.
+3. Run `npm run dev` and open the [Mailpit inbox](http://localhost:8025). Register a test account at `/book`, or request a reset for that account at `/forgot-password`. Mailpit catches these messages locally.
+4. Open the reset link from Mailpit and set a new password. Reset links expire after 30 minutes and can be used once. Request a new link if yours expires.
+
+Stop the inbox with `docker compose -f compose.mailpit.yaml down`.
+
+### Configure deployed email
+
+Set `APP_ORIGIN` to your public HTTPS origin and `AUTH_SECRET` to a strong private value. Set `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` to your SMTP provider’s values and supply `SMTP_USER` and `SMTP_PASSWORD` if it requires sign-in. Use `SMTP_SECURE=true` for TLS on port 465, or `SMTP_SECURE=false` and `SMTP_REQUIRE_TLS=true` for STARTTLS on port 587.

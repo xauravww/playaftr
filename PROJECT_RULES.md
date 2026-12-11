@@ -135,3 +135,11 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 - `/admin` opens on today's booking queue in the café's local time. Online reservations and walk-ins use the same booking API. Show loading, no results, and failed requests as distinct states.
 - Keep check-in and finish actions on each booking. On phones, use stacked booking rows with visible actions. Confirm cancellations and deletions by naming the affected booking or item.
 - Use the PlayAftr palette and display type on staff screens. Keep table text and form labels in the body font, and reserve lime for selected sections and key actions.
+
+---
+
+## Rule 16 : Account and Booking Email
+
+- Send email through the server-side SMTP transport. Use Mailpit for local tests. Build email links from the configured `APP_ORIGIN`.
+- Reset requests use the same confirmation for known and unknown addresses. Store only a hash of each reset token, expire it after 30 minutes, and sign out prior sessions when the password changes.
+- Welcome and confirmed online booking emails run after the main response. Send booking confirmations to the signed-in account’s email address.

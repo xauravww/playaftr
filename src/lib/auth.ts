@@ -1,5 +1,7 @@
 import crypto from 'crypto';
 import { cookies } from 'next/headers';
+import { NextResponse } from 'next/server';
+import { findUserSession, type UserSessionRow } from '@/lib/db';
 
 export const SESSION_COOKIE_NAME = 'playaftr_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -13,7 +15,14 @@ export type SessionUser = {
 };
 
 function getAuthSecret(): string {
-  return process.env.AUTH_SECRET || 'playaftr-dev-secret-change-in-production';
+  const secret = process.env.AUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') throw new Error('AUTH_SECRET is required in production.');
+  return 'playaftr-dev-secret-change-in-production';
+}
+
+export function assertSessionConfigured() {
+  getAuthSecret();
 }
 
 export function hashPassword(password: string): string {
@@ -31,9 +40,10 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, storedBuf);
 }
 
-export function signSessionToken(user: SessionUser): string {
+function signSessionToken(user: UserSessionRow): string {
   const payload = {
-    ...user,
+    id: user.id,
+    version: user.session_version,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -44,7 +54,7 @@ export function signSessionToken(user: SessionUser): string {
   return `${encoded}.${sig}`;
 }
 
-export function verifySessionToken(token: string): SessionUser | null {
+function verifySessionToken(token: string): { id: string; version: number } | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
@@ -61,22 +71,41 @@ export function verifySessionToken(token: string): SessionUser | null {
 
   try {
     const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
-    if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null;
-    return {
-      id: parsed.id,
-      email: parsed.email,
-      phone: parsed.phone || null,
-      name: parsed.name,
-      role: parsed.role === 'admin' ? 'admin' : 'user',
-    };
+    if (typeof parsed.id !== 'string' || !Number.isInteger(parsed.exp) || parsed.exp <= Math.floor(Date.now() / 1000)) return null;
+    // Cookies from before session versioning are version zero.
+    const version = parsed.version ?? 0;
+    return Number.isInteger(version) && version >= 0 ? { id: parsed.id, version } : null;
   } catch {
     return null;
   }
+}
+
+function toSessionUser({ id, email, phone, name, role }: UserSessionRow): SessionUser {
+  return { id, email, phone, name, role };
+}
+
+export function sessionCookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: process.env.APP_ORIGIN?.startsWith('https://') ?? false,
+    path: '/',
+    maxAge,
+  };
+}
+
+export function startSession(user: UserSessionRow, status = 200) {
+  const response = NextResponse.json({ user: toSessionUser(user) }, { status });
+  response.cookies.set(SESSION_COOKIE_NAME, signSessionToken(user), sessionCookieOptions(SESSION_TTL_SECONDS));
+  return response;
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+  const session = verifySessionToken(token);
+  if (!session) return null;
+  const user = await findUserSession(session.id);
+  return user && user.session_version === session.version ? toSessionUser(user) : null;
 }

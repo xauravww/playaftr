@@ -1,21 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createUser, findUserByEmail } from '@/lib/db';
-import { hashPassword, signSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { assertSessionConfigured, hashPassword, startSession } from '@/lib/auth';
+import { newPasswordError, normalizeEmail } from '@/lib/auth-validation';
+import { sendWelcomeEmail } from '@/lib/mail';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const name = String(body.name || '').trim();
-    const email = String(body.email || '').trim().toLowerCase();
-    const password = String(body.password || '');
+    const body = await req.json().catch(() => null);
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const email = normalizeEmail(body?.email);
+    const password = typeof body?.password === 'string' ? body.password : '';
 
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!name || !email) {
       return NextResponse.json({ error: 'Enter your name and a valid email address.' }, { status: 400 });
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters.' }, { status: 400 });
-    }
+    const validationError = newPasswordError(password);
+    if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
+    assertSessionConfigured();
     const existing = await findUserByEmail(email);
     if (existing) {
       return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
@@ -28,19 +30,14 @@ export async function POST(req: NextRequest) {
       role: 'user',
     });
 
-    const sessionUser = { id: user.id, email: user.email, phone: user.phone, name: user.name, role: user.role };
-    const token = signSessionToken(sessionUser);
-
-    const res = NextResponse.json({ user: sessionUser }, { status: 201 });
-    res.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
-    return res;
-  } catch (e) {
-    console.error('Register error:', e);
+    const response = startSession(user, 201);
+    sendWelcomeEmail(user.email);
+    return response;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
+      return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
+    }
+    console.error('PlayAftr registration failed.');
     return NextResponse.json({ error: 'Registration failed.' }, { status: 500 });
   }
 }

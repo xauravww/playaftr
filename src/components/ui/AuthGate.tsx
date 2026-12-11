@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2, Lock, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
+import { newPasswordError, normalizeEmail } from '@/lib/auth-validation';
 
 export type AuthUser = {
   id: string;
@@ -21,8 +22,10 @@ interface AuthGateProps {
   children: (user: AuthUser, logout: () => Promise<void>) => React.ReactNode;
 }
 
-const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? null : 'Enter your staff email address.';
+const validateEmail = (value: string) => normalizeEmail(value) ? null : 'Enter a valid email address.';
+const validateStaffEmail = (value: string) => normalizeEmail(value) ? null : 'Enter your staff email address.';
 const validatePassword = (value: string) => value ? null : 'Enter your password.';
+const recoveryLink = 'inline-flex min-h-11 items-center rounded-sm text-sm font-semibold underline decoration-(--ink-black)/35 underline-offset-4 hover:decoration-current';
 
 export function AuthGate({ requireAdmin = false, compact = false, children }: AuthGateProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -79,8 +82,8 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
     setError('');
     if (requireAdmin) {
       setAttempted(true);
-      if (validateEmail(email) || validatePassword(password)) {
-        document.getElementById(validateEmail(email) ? 'staff-email' : 'staff-password')?.focus();
+      if (validateStaffEmail(email) || validatePassword(password)) {
+        document.getElementById(validateStaffEmail(email) ? 'staff-email' : 'staff-password')?.focus();
         return;
       }
     }
@@ -133,8 +136,9 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
                 <p className="mt-2 text-sm text-(--ink-black)/75">Use your PlayAftr staff account to manage bookings and the café.</p>
                 <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-5 space-y-4">
                   {error && <p role="alert" className="rounded-lg border border-(--status-danger-border) bg-(--status-danger-bg) p-3 text-sm font-semibold text-(--status-danger-ink)">{error}</p>}
-                  <Input id="staff-email" label="Staff email" labelClassName={fieldLabel} className={fieldClass} type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted ? validateEmail(email) ?? undefined : undefined} disabled={submitting} />
+                  <Input id="staff-email" label="Staff email" labelClassName={fieldLabel} className={fieldClass} type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateStaffEmail} error={attempted ? validateStaffEmail(email) ?? undefined : undefined} disabled={submitting} />
                   <Input id="staff-password" label="Password" labelClassName={fieldLabel} className={fieldClass} type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} validate={validatePassword} error={attempted ? validatePassword(password) ?? undefined : undefined} disabled={submitting} />
+                  <Link href="/forgot-password?from=staff" className={recoveryLink}>Forgot password?</Link>
                   <Button type="submit" variant="acid" fullWidth disabled={submitting} className={signInButton}>{submitting ? 'Signing in…' : 'Sign in'}</Button>
                 </form>
               </>
@@ -192,9 +196,11 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
               label="Name"
               type="text"
               required
+              autoComplete="name"
               placeholder="Your full name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              validate={(value) => value.trim() ? null : 'Enter your name.'}
             />
           )}
 
@@ -202,19 +208,26 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
             label="Email"
             type="email"
             required
+            autoComplete="username"
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            validate={validateEmail}
           />
 
-          <Input
-            label="Password"
-            type="password"
-            required
-            placeholder="Minimum 6 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+            <Input
+              key={mode}
+              label="Password"
+              type="password"
+              required
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              placeholder={mode === 'register' ? 'At least 8 characters' : 'Your password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              validate={mode === 'register' ? newPasswordError : validatePassword}
+            />
+
+            {mode === 'login' && <Link href="/forgot-password" className={recoveryLink}>Forgot password?</Link>}
 
           <Button type="submit" variant="acid" size="lg" fullWidth disabled={submitting}>
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
@@ -227,6 +240,7 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
             variant="ghost"
             onClick={() => {
               setMode((m) => (m === 'login' ? 'register' : 'login'));
+              setPassword('');
               setError('');
             }}
             className="font-(family-name:--font-mono)! text-xs! font-bold normal-case! text-(--ink-black) underline"

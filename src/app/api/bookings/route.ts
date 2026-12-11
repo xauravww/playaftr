@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { tryCreateBooking, listBookings, expireStaleHolds, getBooking, getBookingById, updateBookingStatusById } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth';
 import { formatMinutesToTime, getCafeClock } from '@/lib/slots';
+import { sendBookingEmail } from '@/lib/mail';
 
 // POST /api/bookings — create a booking (requires logged-in user)
 export async function POST(req: NextRequest) {
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: result.error }, { status: 409 });
     }
 
+    if (!walkIn && result.booking.status === 'confirmed') sendBookingEmail(user.email, result.booking);
     return NextResponse.json({ booking: result.booking }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Something went wrong.' }, { status: 500 });
