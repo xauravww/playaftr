@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -49,20 +50,12 @@ export function ConfirmDialog({
         <p className="text-sm text-[#09090B]/80 mb-6">{message}</p>
 
         <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="min-h-[44px] px-4 py-2 border-2 border-[#09090B] bg-white text-sm font-bold text-[#09090B] hover:bg-[#09090B]/5 transition-colors"
-          >
+          <Button variant="secondary" onClick={onCancel}>
             {cancelLabel}
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="min-h-[44px] px-4 py-2 border-2 border-[#09090B] bg-[#D2E823] text-sm font-bold text-[#09090B] shadow-[2px_2px_0px_0px_#09090B] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
-          >
+          </Button>
+          <Button variant="acid" onClick={onConfirm}>
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

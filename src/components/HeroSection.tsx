@@ -4,6 +4,7 @@ import React from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 import { OPENING_HOURS } from '@/lib/place';
 import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 export default function HeroSection() {
   const { setIsBookingModalOpen, games } = useGamingCafe();
@@ -30,13 +31,14 @@ export default function HeroSection() {
 
           {/* Action buttons */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-            <button
+            <Button
+              variant="acid"
+              size="lg"
               onClick={() => setIsBookingModalOpen(true)}
-              className="btn-brutal-acid text-xs sm:text-sm px-6 py-3.5 rounded-[10px] shadow-brutal flex items-center justify-center gap-2 min-h-[44px]"
             >
               <span>Book a slot</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </Button>
 
             <a
               href="#games"

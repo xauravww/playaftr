@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, X, ArrowUpRight, MapPin, Clock, Gamepad2, Monitor, MessageCircle, AtSign } from 'lucide-react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 import { INSTAGRAM_URL, WHATSAPP_URL } from '@/lib/contact';
+import { Button } from '@/components/ui/Button';
 
 const menuLinks = [
   { href: '/', label: 'Home', index: '01' },
@@ -116,16 +117,18 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Menu Toggle */}
-        <button
+        <Button
           ref={triggerRef}
+          variant="secondary"
+          size="sm"
           onClick={() => setOpen(true)}
-          className="md:hidden p-2 rounded border-2 border-[#09090B] bg-[#F8F4E8] min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0"
+          className="md:hidden !p-2 min-w-[44px] shrink-0"
           aria-label="Open menu"
           aria-expanded={open}
           aria-controls="mobile-menu"
         >
           <Menu className="w-5 h-5" />
-        </button>
+        </Button>
       </nav>
 
       {/* Backdrop */}
@@ -158,14 +161,16 @@ export default function Navbar() {
             </span>
             <span className="font-dela text-lg tracking-tighter text-[#09090B]">PLAYAFTR</span>
           </div>
-          <button
+          <Button
             ref={closeRef}
+            variant="secondary"
+            size="sm"
             onClick={close}
-            className="p-2 rounded-[8px] border-2 border-[#09090B] bg-[#F8F4E8] shadow-brutal-xs min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="!p-2 min-w-[44px]"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
-          </button>
+          </Button>
         </div>
 
         {/* Drawer links */}

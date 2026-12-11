@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 import { X, Check, Copy, Printer, QrCode } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 export default function BookingTicketModal() {
   const { lastCreatedBooking, isTicketModalOpen, setIsTicketModalOpen } = useGamingCafe();
@@ -29,13 +30,15 @@ export default function BookingTicketModal() {
         style={{ boxShadow: '8px 8px 0px 0px #09090B' }}
       >
         {/* Close Button with min-h-[44px] */}
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => setIsTicketModalOpen(false)}
-          className="absolute top-4 right-4 p-2 rounded-lg border-2 border-[#09090B] bg-[#F8F4E8] shadow-brutal-xs hover:bg-[#D2E823] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+          className="absolute top-4 right-4 !p-2 min-w-[44px]"
           aria-label="Close"
         >
           <X className="w-5 h-5 text-[#09090B]" />
-        </button>
+        </Button>
 
         {/* Header Tag */}
         <div className="flex items-center gap-2 mb-3 pr-10">
@@ -140,10 +143,7 @@ export default function BookingTicketModal() {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-2.5">
-          <button
-            onClick={handleCopy}
-            className="flex-1 py-3 px-4 bg-[#F8F4E8] border-2 border-[#09090B] rounded-[10px] font-dela text-xs uppercase shadow-brutal-xs hover:bg-[#D2E823] transition-all flex items-center justify-center gap-1.5 min-h-[44px]"
-          >
+          <Button variant="secondary" onClick={handleCopy} className="flex-1">
             {copied ? (
               <>
                 <Check className="w-4 h-4 text-[#10B981]" />
@@ -155,15 +155,12 @@ export default function BookingTicketModal() {
                 <span>COPY DETAILS</span>
               </>
             )}
-          </button>
+          </Button>
 
-          <button
-            onClick={handlePrint}
-            className="flex-1 py-3 px-4 btn-brutal text-xs rounded-[10px] shadow-brutal-xs flex items-center justify-center gap-1.5 min-h-[44px]"
-          >
+          <Button variant="primary" onClick={handlePrint} className="flex-1">
             <Printer className="w-4 h-4" />
             <span>PRINT / SAVE PDF</span>
-          </button>
+          </Button>
         </div>
       </div>
     </div>

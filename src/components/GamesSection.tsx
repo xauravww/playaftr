@@ -5,6 +5,8 @@ import { useGamingCafe } from '@/context/GamingCafeContext';
 import { GameCategory, GamePlatform, GamingStation } from '@/types';
 import { Search, ArrowRight } from 'lucide-react';
 import GuestBookingModal from '@/components/GuestBookingModal';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import GameCoverArt from '@/components/GameCoverArt';
 
 const categoryFilters: { id: GameCategory | 'all'; label: string }[] = [
@@ -79,7 +81,7 @@ export default function GamesSection({ standalone = false }: { standalone?: bool
         {/* Search Input + Book a slot */}
         <div className="flex flex-col items-stretch gap-3 w-full md:w-72">
           <div className="relative">
-            <input
+            <Input
               type="text"
               placeholder={`Search ${games.length} games...`}
               value={searchQuery}
@@ -87,51 +89,44 @@ export default function GamesSection({ standalone = false }: { standalone?: bool
                 setSearchQuery(e.target.value);
                 setVisibleCount(PAGE_SIZE);
               }}
-              className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] px-3.5 py-2 pl-9 font-mono-code text-xs font-bold text-[#09090B] placeholder-[#09090B]/50 shadow-brutal-xs focus:outline-none min-h-[44px]"
+              className="pl-9"
             />
             <Search className="w-4 h-4 text-[#09090B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
-          <button
-            onClick={() => openBooking(null)}
-            className="btn-brutal-acid text-xs py-2.5 rounded-[8px] shadow-brutal flex items-center justify-center gap-1.5 min-h-[44px]"
-          >
+          <Button variant="acid" size="sm" onClick={() => openBooking(null)}>
             <span>Book a slot</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Category Tabs */}
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
         {categoryFilters.map((cat) => (
-          <button
+          <Button
             key={cat.id}
+            variant={selectedCategory === cat.id ? 'primary' : 'secondary'}
+            size="sm"
             onClick={() => chooseCategory(cat.id)}
-            className={`px-3 py-1.5 rounded-[6px] border-2 border-[#09090B] font-mono-code text-xs font-bold whitespace-nowrap transition-colors min-h-[38px] flex items-center ${
-              selectedCategory === cat.id
-                ? 'bg-[#09090B] text-[#D2E823]'
-                : 'bg-[#F8F4E8] text-[#09090B] hover:bg-[#D2E823]'
-            }`}
+            className="whitespace-nowrap"
           >
             {cat.label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {/* Platform Tabs */}
       <div className="flex flex-wrap items-center gap-2 mb-5">
         {platformFilters.map((platform) => (
-          <button
+          <Button
             key={platform.id}
+            variant={selectedPlatform === platform.id ? 'acid' : 'secondary'}
+            size="sm"
             onClick={() => choosePlatform(platform.id)}
-            className={`px-2.5 py-1 rounded-[6px] border-2 border-[#09090B] font-mono-code text-[11px] font-bold whitespace-nowrap transition-colors min-h-[36px] flex items-center ${
-              selectedPlatform === platform.id
-                ? 'bg-[#D2E823] text-[#09090B]'
-                : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#D2E823]'
-            }`}
+            className="whitespace-nowrap"
           >
             {platform.label}
-          </button>
+          </Button>
         ))}
         <span className="font-mono-code text-[11px] font-bold text-[#09090B]/60 ml-1">
           {filteredGames.length} {filteredGames.length === 1 ? 'game' : 'games'} found
@@ -167,12 +162,14 @@ export default function GamesSection({ standalone = false }: { standalone?: bool
                   </h3>
                 </div>
 
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
                   onClick={() => openBooking(null)}
-                  className="w-full btn-brutal-outline text-[11px] py-1.5 px-2 rounded-[6px] min-h-[36px]"
                 >
                   Book slot
-                </button>
+                </Button>
               </div>
             </div>
           ))}
@@ -187,12 +184,12 @@ export default function GamesSection({ standalone = false }: { standalone?: bool
       {/* Show more */}
       {filteredGames.length > visibleGames.length && (
         <div className="flex justify-center mt-6">
-          <button
+          <Button
+            variant="secondary"
             onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-            className="btn-brutal-outline text-xs py-2.5 px-5 rounded-[8px] shadow-brutal-xs min-h-[44px]"
           >
             Show more games ({filteredGames.length - visibleGames.length} left)
-          </button>
+          </Button>
         </div>
       )}
 

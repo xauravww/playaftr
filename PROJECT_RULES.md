@@ -23,7 +23,7 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 
 ## Rule 2 — Components & centralized theme (never hardcode)
 
-- **Always use a component, even for small elements.** Render buttons, links-that-look-like-buttons, badges, and containers through shared primitives.
+- **Always use a component, even for small elements.** Every UI primitive, including buttons (`Button`), text inputs (`Input`), badges (`Badge`), selects (`CustomSelect`), date pickers (`CustomDatePicker`), slot pickers (`SlotPicker`), and confirmation dialogs (`ConfirmDialog`), must live in `src/components/ui/` and be reused everywhere. Never duplicate raw styled `<button>`, `<input>`, or badge markup across pages or sections.
 - **Centralized palette & styling tokens:** Read theme colors from `src/app/globals.css` (`--bg-paper: #F8F4E8`, `--ink-black: #09090B`, `--acid-lime: #D2E823`).
 - **Tactile Neo-Brutalist elements:** 2px solid `#09090B` borders, flat solid shadows (no blur), and physical button press feedback.
 
@@ -105,3 +105,11 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 - **Never use browser-native UI elements.** Always build and use custom components styled to match the Neo-Brutalist design system.
 - **No native `alert()`, `confirm()`, or `prompt()`.** Use custom modal/dialog or toast components instead.
 - **No native `<select>`, date/time pickers, or unstyled search inputs.** Use custom dropdown, searchable select, and picker components.
+
+---
+
+## Rule 12 : Frontend Scaling for Dynamic Data
+
+- **Never render unbounded dynamic lists.** Every dynamic collection (stations, games, food items, bookings, tournaments) must be paginated, windowed, or capped with a "Show more" control (`PAGE_SIZE`).
+- **Search and filter:** Provide search or category filtering on any list that can grow beyond a handful of items.
+- **Empty states and overflow:** Every dynamic list must render a clean empty state when `0` items match, and use `min-w-0`, `truncate`, or `line-clamp` so long titles or descriptions never break layouts.

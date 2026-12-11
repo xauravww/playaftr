@@ -7,6 +7,8 @@ import { CustomSelect } from '@/components/ui/CustomSelect';
 import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
 import { SlotPicker, BookedRange } from '@/components/ui/SlotPicker';
 import { AuthGate } from '@/components/ui/AuthGate';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { TIME_SLOTS } from '@/lib/slots';
 
 type Props = {
@@ -106,14 +108,10 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
     <div className="fixed inset-0 z-50 bg-[#F8F4E8] overflow-y-auto">
       <div className="sticky top-0 z-10 bg-[#F8F4E8] border-b-2 border-[#09090B]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] border-2 border-[#09090B] bg-white font-dela text-xs uppercase text-[#09090B] shadow-brutal-xs hover:bg-[#D2E823] transition-colors min-h-[44px]"
-          >
+          <Button variant="secondary" size="sm" onClick={onClose}>
             <ArrowLeft className="w-4 h-4" />
             <span>BACK</span>
-          </button>
+          </Button>
           <span className="font-mono-code text-xs font-bold uppercase text-[#09090B]/70">
             QUICK BOOKING
           </span>
@@ -140,9 +138,9 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
               <div className="flex justify-between"><span className="text-[#09090B]/60">Slot</span><span className="font-bold">{result.timeSlot}</span></div>
               <div className="flex justify-between"><span className="text-[#09090B]/60">Pass PIN</span><span className="font-bold text-[#D2E823] bg-[#09090B] px-2 py-0.5 rounded">{result.passPin}</span></div>
             </div>
-            <button onClick={onClose} className="mt-5 w-full btn-brutal-acid py-3 text-sm rounded-[10px] shadow-brutal min-h-[48px]">
+            <Button variant="acid" size="lg" fullWidth onClick={onClose} className="mt-5">
               Done
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -166,20 +164,15 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">
-                  Mobile number
-                </label>
-                <input
-                  type="tel"
-                  required
-                  inputMode="numeric"
-                  placeholder="9876 543210"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
-                />
-              </div>
+              <Input
+                label="Mobile number"
+                type="tel"
+                required
+                inputMode="numeric"
+                placeholder="9876 543210"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
 
               <div>
                 <label className="font-dela text-xs uppercase text-[#09090B] block mb-1.5">
@@ -209,17 +202,13 @@ export default function GuestBookingModal({ open, onClose, initialStation }: Pro
                 bookedRanges={bookedRanges}
               />
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full btn-brutal-acid py-3.5 text-sm rounded-[10px] shadow-brutal flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60"
-              >
+              <Button type="submit" variant="acid" size="lg" fullWidth disabled={loading}>
                 {loading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /><span>Reserving...</span></>
                 ) : (
                   <><span>Confirm reservation</span><ArrowRight className="w-4 h-4" /></>
                 )}
-              </button>
+              </Button>
             </form>
           </>
         )}

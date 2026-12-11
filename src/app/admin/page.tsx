@@ -8,6 +8,8 @@ import { GamingStation, GameCategory, GamePlatform, StationCategory } from '@/ty
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AuthGate } from '@/components/ui/AuthGate';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import {
   ArrowLeft,
   Plus,
@@ -230,7 +232,7 @@ function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-2.5 self-end sm:self-auto">
-            <button
+            <Button
               onClick={() => {
                 openConfirm(
                   'Reset Data',
@@ -243,7 +245,7 @@ function AdminDashboard() {
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>RESET DATA</span>
-            </button>
+            </Button>
             <span className="bg-[#D2E823] text-[#09090B] px-2.5 py-1 rounded-[6px] font-mono-code text-xs font-bold">
               STAFF MODE
             </span>
@@ -324,7 +326,7 @@ function AdminDashboard() {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
-              <button
+              <Button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
                 className={`px-3.5 py-2.5 rounded-[8px] border-2 border-[#09090B] font-dela text-xs uppercase tracking-tight flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer min-h-[44px] ${
@@ -344,7 +346,7 @@ function AdminDashboard() {
                     {tab.count}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -356,7 +358,7 @@ function AdminDashboard() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="relative">
-                  <input
+                  <Input
                     type="text"
                     placeholder="SEARCH GAMER TAG, ID..."
                     value={bookingSearch}
@@ -380,13 +382,13 @@ function AdminDashboard() {
                 />
               </div>
 
-              <button
+              <Button
                 onClick={() => setIsAddingBooking(true)}
                 className="btn-brutal text-xs py-2 px-3.5 rounded-[8px] shadow-brutal-xs flex items-center justify-center gap-1.5 min-h-[44px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>+ WALK-IN BOOKING</span>
-              </button>
+              </Button>
             </div>
 
             {/* Walk-in Booking Form */}
@@ -396,16 +398,16 @@ function AdminDashboard() {
                   <h3 className="font-dela text-sm sm:text-base uppercase text-[#09090B]">
                     DESK CHECK-IN / WALK-IN BOOKING
                   </h3>
-                  <button onClick={() => setIsAddingBooking(false)} className="p-1 min-h-[44px] min-w-[44px] flex items-center justify-center">
+                  <Button onClick={() => setIsAddingBooking(false)} className="p-1 min-h-[44px] min-w-[44px] flex items-center justify-center">
                     <X className="w-5 h-5 text-[#09090B]" />
-                  </button>
+                  </Button>
                 </div>
                 <form onSubmit={handleCreateQuickBooking} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       GAMER TAG
                     </label>
-                    <input
+                    <Input
                       type="text"
                       required
                       placeholder="e.g. FLASH_99"
@@ -418,7 +420,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       FULL NAME
                     </label>
-                    <input
+                    <Input
                       type="text"
                       required
                       placeholder="e.g. Aarav Sharma"
@@ -431,7 +433,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       PHONE NUMBER
                     </label>
-                    <input
+                    <Input
                       type="tel"
                       placeholder="e.g. +91 98765 00000"
                       value={quickPhone}
@@ -457,7 +459,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       HOURS
                     </label>
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={12}
@@ -467,12 +469,12 @@ function AdminDashboard() {
                     />
                   </div>
                   <div className="flex items-end">
-                    <button
+                    <Button
                       type="submit"
                       className="w-full btn-brutal-acid text-xs py-2 rounded-[8px] shadow-brutal-xs min-h-[44px]"
                     >
                       ASSIGN SEAT NOW
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </div>
@@ -539,28 +541,28 @@ function AdminDashboard() {
                           <td className="p-3 text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               {b.status === 'confirmed' && (
-                                <button
+                                <Button
                                   onClick={() => updateBookingStatus(b.id, 'active')}
                                   className="px-2.5 py-1.5 bg-[#10B981] text-[#09090B] border border-[#09090B] rounded font-mono-code text-[10px] font-bold hover:bg-[#D2E823] transition-colors min-h-[36px]"
                                 >
                                   CHECK IN
-                                </button>
+                                </Button>
                               )}
                               {b.status === 'active' && (
-                                <button
+                                <Button
                                   onClick={() => updateBookingStatus(b.id, 'completed')}
                                   className="px-2.5 py-1.5 bg-[#09090B] text-[#D2E823] border border-[#09090B] rounded font-mono-code text-[10px] font-bold hover:bg-[#D2E823] hover:text-[#09090B] transition-colors min-h-[36px]"
                                 >
                                   FINISH
-                                </button>
+                                </Button>
                               )}
                               {b.status !== 'cancelled' && b.status !== 'completed' && (
-                                <button
+                                <Button
                                   onClick={() => cancelBooking(b.id)}
                                   className="px-2 py-1.5 bg-[#EF4444] text-[#FFFFFF] border border-[#09090B] rounded font-mono-code text-[10px] font-bold min-h-[36px]"
                                 >
                                   CANCEL
-                                </button>
+                                </Button>
                               )}
                             </div>
                           </td>
@@ -586,13 +588,13 @@ function AdminDashboard() {
                   Toggle seat availability, update prices, or add new gaming PCs.
                 </p>
               </div>
-              <button
+              <Button
                 onClick={() => setIsAddingStation(!isAddingStation)}
                 className="btn-brutal text-xs py-2 px-3.5 rounded-[8px] shadow-brutal-xs flex items-center justify-center gap-1.5 min-h-[44px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>+ ADD NEW STATION</span>
-              </button>
+              </Button>
             </div>
 
             {/* Add Station Form */}
@@ -606,7 +608,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       STATION NAME
                     </label>
-                    <input
+                    <Input
                       type="text"
                       required
                       placeholder="e.g. PC 08: RTX 4080"
@@ -636,7 +638,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       PRICE PER HOUR (₹)
                     </label>
-                    <input
+                    <Input
                       type="number"
                       required
                       value={newStationRate}
@@ -648,7 +650,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       GRAPHICS CARD
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={newStationGpu}
                       onChange={(e) => setNewStationGpu(e.target.value)}
@@ -659,7 +661,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       MONITOR
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={newStationDisplay}
                       onChange={(e) => setNewStationDisplay(e.target.value)}
@@ -670,7 +672,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       IMAGE LINK
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={newStationImage}
                       onChange={(e) => setNewStationImage(e.target.value)}
@@ -678,19 +680,19 @@ function AdminDashboard() {
                     />
                   </div>
                   <div className="sm:col-span-3 flex justify-end gap-2.5 pt-1">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setIsAddingStation(false)}
                       className="px-3.5 py-2 border-2 border-[#09090B] rounded-[8px] font-dela text-xs uppercase min-h-[44px]"
                     >
                       CANCEL
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="submit"
                       className="btn-brutal-acid text-xs py-2 px-5 rounded-[8px] min-h-[44px]"
                     >
                       SAVE STATION
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </div>
@@ -745,7 +747,7 @@ function AdminDashboard() {
 
                   <div className="flex items-center justify-between pt-2.5 border-t-2 border-[#09090B]/10">
                     <span className="font-mono-code text-[11px] text-[#09090B]/60">ID: {s.id}</span>
-                    <button
+                    <Button
                       onClick={() => {
                         openConfirm(
                           'Delete Station',
@@ -757,7 +759,7 @@ function AdminDashboard() {
                       title="Delete Station"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -777,13 +779,13 @@ function AdminDashboard() {
                   Add new games or mark games as popular on the website.
                 </p>
               </div>
-              <button
+              <Button
                 onClick={() => setIsAddingGame(!isAddingGame)}
                 className="btn-brutal text-xs py-2 px-3.5 rounded-[8px] shadow-brutal-xs flex items-center justify-center gap-1.5 min-h-[44px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>+ ADD NEW GAME</span>
-              </button>
+              </Button>
             </div>
 
             {/* Add Game Form */}
@@ -797,7 +799,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       GAME TITLE
                     </label>
-                    <input
+                    <Input
                       type="text"
                       required
                       placeholder="e.g. DOOM: THE DARK AGES"
@@ -832,7 +834,7 @@ function AdminDashboard() {
                       {(['PS4', 'PS5'] as GamePlatform[]).map((platform) => {
                         const checked = newGamePlatforms.includes(platform);
                         return (
-                          <button
+                          <Button
                             key={platform}
                             type="button"
                             aria-pressed={checked}
@@ -846,7 +848,7 @@ function AdminDashboard() {
                             }`}
                           >
                             {platform}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
@@ -855,7 +857,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       COVER ART URL (OPTIONAL)
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={newGameCover}
                       onChange={(e) => setNewGameCover(e.target.value)}
@@ -864,7 +866,7 @@ function AdminDashboard() {
                   </div>
                   <div className="flex items-center gap-2 pt-4">
                     <label className="flex items-center gap-2 cursor-pointer font-mono-code text-xs font-bold min-h-[44px]">
-                      <input
+                      <Input
                         type="checkbox"
                         checked={newGameTrending}
                         onChange={(e) => setNewGameTrending(e.target.checked)}
@@ -877,7 +879,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       DESCRIPTION
                     </label>
-                    <input
+                    <Input
                       type="text"
                       placeholder="Short description of the game"
                       value={newGameDesc}
@@ -886,19 +888,19 @@ function AdminDashboard() {
                     />
                   </div>
                   <div className="sm:col-span-3 flex justify-end gap-2.5 pt-1">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setIsAddingGame(false)}
                       className="px-3.5 py-2 border-2 border-[#09090B] rounded-[8px] font-dela text-xs uppercase min-h-[44px]"
                     >
                       CANCEL
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="submit"
                       className="btn-brutal-acid text-xs py-2 px-5 rounded-[8px] min-h-[44px]"
                     >
                       SAVE GAME
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </div>
@@ -931,15 +933,15 @@ function AdminDashboard() {
                     </div>
 
                     <div className="pt-2.5 border-t-2 border-[#09090B]/10 flex items-center justify-between">
-                      <button
+                      <Button
                         onClick={() => updateGame(game.id, { isTrending: !game.isTrending })}
                         className={`px-2 py-1 rounded border border-[#09090B] font-mono-code text-[10px] font-bold min-h-[36px] ${
                           game.isTrending ? 'bg-[#FF3366] text-[#FFFFFF]' : 'bg-[#F8F4E8] text-[#09090B]'
                         }`}
                       >
                         {game.isTrending ? '★ POPULAR' : '+ MARK POPULAR'}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         onClick={() => {
                           openConfirm(
                             'Delete Game',
@@ -951,7 +953,7 @@ function AdminDashboard() {
                         title="Delete Game"
                       >
                         <Trash2 className="w-4 h-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -972,13 +974,13 @@ function AdminDashboard() {
                   Manage food and drinks served in the cafe.
                 </p>
               </div>
-              <button
+              <Button
                 onClick={() => setIsAddingFood(!isAddingFood)}
                 className="btn-brutal text-xs py-2 px-3.5 rounded-[8px] shadow-brutal-xs flex items-center justify-center gap-1.5 min-h-[44px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>+ ADD ITEM</span>
-              </button>
+              </Button>
             </div>
 
             {/* Add Food Form */}
@@ -992,7 +994,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       ITEM NAME
                     </label>
-                    <input
+                    <Input
                       type="text"
                       required
                       placeholder="e.g. Cold Coffee"
@@ -1020,7 +1022,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       PRICE (₹)
                     </label>
-                    <input
+                    <Input
                       type="number"
                       required
                       value={newFoodPrice}
@@ -1032,7 +1034,7 @@ function AdminDashboard() {
                     <label className="font-mono-code text-[11px] font-bold text-[#09090B] block mb-1">
                       TAG
                     </label>
-                    <input
+                    <Input
                       type="text"
                       placeholder="e.g. COLD DRINK"
                       value={newFoodTag}
@@ -1041,19 +1043,19 @@ function AdminDashboard() {
                     />
                   </div>
                   <div className="sm:col-span-4 flex justify-end gap-2.5 pt-1">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setIsAddingFood(false)}
                       className="px-3.5 py-2 border-2 border-[#09090B] rounded-[8px] font-dela text-xs uppercase min-h-[44px]"
                     >
                       CANCEL
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="submit"
                       className="btn-brutal-acid text-xs py-2 px-5 rounded-[8px] min-h-[44px]"
                     >
                       SAVE ITEM
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </div>
@@ -1084,15 +1086,15 @@ function AdminDashboard() {
                   </div>
 
                   <div className="pt-2.5 border-t-2 border-[#09090B]/10 flex items-center justify-between">
-                    <button
+                    <Button
                       onClick={() => updateFoodItem(item.id, { isSoldOut: !item.isSoldOut })}
                       className={`px-2 py-1 rounded border border-[#09090B] font-mono-code text-[10px] font-bold min-h-[36px] ${
                         item.isSoldOut ? 'bg-[#EF4444] text-[#FFFFFF]' : 'bg-[#10B981] text-[#09090B]'
                       }`}
                     >
                       {item.isSoldOut ? 'SOLD OUT' : 'IN STOCK'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       onClick={() => {
                         openConfirm(
                           'Delete Menu Item',
@@ -1104,7 +1106,7 @@ function AdminDashboard() {
                       title="Delete Item"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -1148,13 +1150,13 @@ function AdminDashboard() {
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
                 className="btn-brutal-acid text-xs py-3 px-5 rounded-[8px] shadow-brutal flex items-center justify-center gap-2 min-h-[44px]"
               >
                 <Megaphone className="w-4 h-4" />
                 <span>SAVE &amp; UPDATE WEBSITE</span>
-              </button>
+              </Button>
             </form>
           </div>
         )}

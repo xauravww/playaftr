@@ -6,6 +6,9 @@ import { BookingAddon } from '@/types';
 import { X, Plus, Minus, ArrowRight, ArrowLeft } from 'lucide-react';
 import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
 import { SlotPicker } from '@/components/ui/SlotPicker';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { AuthGate } from '@/components/ui/AuthGate';
 import { TIME_SLOTS } from '@/lib/slots';
 
 export default function BookingModal() {
@@ -116,14 +119,10 @@ export default function BookingModal() {
     <div className="fixed inset-0 z-50 bg-[#F8F4E8] overflow-y-auto">
       <div className="sticky top-0 z-10 bg-[#F8F4E8] border-b-2 border-[#09090B]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setIsBookingModalOpen(false)}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] border-2 border-[#09090B] bg-white font-dela text-xs uppercase text-[#09090B] shadow-brutal-xs hover:bg-[#D2E823] transition-colors min-h-[44px]"
-          >
+          <Button variant="secondary" size="sm" onClick={() => setIsBookingModalOpen(false)}>
             <ArrowLeft className="w-4 h-4" />
             <span>BACK</span>
-          </button>
+          </Button>
           <span className="font-mono-code text-xs font-bold uppercase text-[#09090B]/70">
             ONLINE RESERVATION
           </span>
@@ -131,6 +130,9 @@ export default function BookingModal() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+        <AuthGate>
+          {() => (
+            <>
         {/* Header */}
         <div className="mb-6">
           <div className="inline-block px-3 py-1 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-full text-xs font-dela uppercase shadow-brutal-xs mb-2">
@@ -201,18 +203,15 @@ export default function BookingModal() {
             </label>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 5, 8].map((h) => (
-                <button
-                  type="button"
+                <Button
                   key={h}
+                  variant={durationHours === h ? 'primary' : 'secondary'}
+                  size="sm"
                   onClick={() => setDurationHours(h)}
-                  className={`flex-1 min-w-[55px] py-2 rounded-[8px] border-2 border-[#09090B] font-dela text-xs uppercase shadow-brutal-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center ${
-                    durationHours === h
-                      ? 'bg-[#09090B] text-[#D2E823]'
-                      : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#D2E823]'
-                  }`}
+                  className="flex-1 min-w-[55px]"
                 >
                   {h === 8 ? '8H (NIGHT)' : `${h}H`}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -237,23 +236,25 @@ export default function BookingModal() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => handleFoodQty(item.id, -1)}
-                      className="w-7 h-7 rounded bg-[#F8F4E8] border border-[#09090B] flex items-center justify-center font-bold text-xs hover:bg-[#D2E823]"
+                      className="!p-0 !w-7 !h-7 !min-h-0"
                     >
                       <Minus className="w-3 h-3" />
-                    </button>
+                    </Button>
                     <span className="font-mono-code text-xs font-bold w-4 text-center">
                       {foodQuantities[item.id] || 0}
                     </span>
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => handleFoodQty(item.id, 1)}
-                      className="w-7 h-7 rounded bg-[#F8F4E8] border border-[#09090B] flex items-center justify-center font-bold text-xs hover:bg-[#D2E823]"
+                      className="!p-0 !w-7 !h-7 !min-h-0"
                     >
                       <Plus className="w-3 h-3" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -266,50 +267,43 @@ export default function BookingModal() {
               6. YOUR DETAILS
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input
+              <Input
                 type="text"
                 required
                 placeholder="YOUR NAME"
                 value={gamerName}
                 onChange={(e) => setGamerName(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
               />
-              <input
+              <Input
                 type="tel"
                 required
                 placeholder="PHONE / WHATSAPP"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
               />
             </div>
             <div className="mt-2">
-              <input
+              <Input
                 type="text"
                 placeholder="SPECIAL REQUEST (OPTIONAL)"
                 value={specialRequests}
                 onChange={(e) => setSpecialRequests(e.target.value)}
-                className="w-full bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
               />
             </div>
           </div>
 
           {/* Promo Code Box */}
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               placeholder="PROMO CODE (TRY FIRSTBLOOD)"
               value={discountCode}
               onChange={(e) => setDiscountCode(e.target.value)}
-              className="flex-1 bg-[#FFFFFF] border-2 border-[#09090B] rounded-[8px] px-3 py-2 font-mono-code text-xs uppercase font-bold text-[#09090B] shadow-brutal-xs focus:outline-none min-h-[44px]"
+              className="uppercase"
             />
-            <button
-              type="button"
-              onClick={handleApplyPromo}
-              className="px-4 py-2 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-[8px] font-dela text-xs uppercase shadow-brutal-xs hover:bg-[#09090B] hover:text-[#D2E823] transition-colors min-h-[44px]"
-            >
+            <Button variant="acid" onClick={handleApplyPromo}>
               APPLY
-            </button>
+            </Button>
           </div>
 
           {/* Price Summary Breakdown */}
@@ -343,14 +337,14 @@ export default function BookingModal() {
           )}
 
           {/* Submit Action */}
-          <button
-            type="submit"
-            className="w-full btn-brutal-acid py-3.5 text-sm rounded-[10px] shadow-brutal flex items-center justify-center gap-2 min-h-[48px]"
-          >
+          <Button type="submit" variant="acid" size="lg" fullWidth>
             <span>CONFIRM AND GET PASS</span>
             <ArrowRight className="w-4 h-4" />
-          </button>
+          </Button>
         </form>
+            </>
+          )}
+        </AuthGate>
       </div>
     </div>
   );

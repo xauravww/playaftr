@@ -3,6 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Lock, LogOut } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Badge } from '@/components/ui/Badge';
 
 export type AuthUser = {
   id: string;
@@ -88,10 +91,10 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
       <div className="min-h-[70vh] flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border-2 border-[#09090B] rounded-[16px] p-5 sm:p-7 shadow-[6px_6px_0px_0px_#09090B]">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#D2E823] border-2 border-[#09090B] rounded-full text-xs font-dela uppercase">
+          <Badge variant="acid">
             <Lock className="w-3.5 h-3.5" />
             <span>{mode === 'login' ? 'LOGIN REQUIRED' : 'CREATE ACCOUNT'}</span>
-          </div>
+          </Badge>
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border-2 border-[#09090B] bg-[#F8F4E8] font-dela text-[11px] uppercase text-[#09090B] hover:bg-[#D2E823] transition-colors min-h-[36px]"
@@ -117,51 +120,38 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === 'register' && (
-            <div>
-              <label className="font-dela text-xs uppercase text-[#09090B] block mb-1">Name</label>
-              <input
-                type="text"
-                required
-                placeholder="Your full name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] min-h-[44px]"
-              />
-            </div>
+            <Input
+              label="Name"
+              type="text"
+              required
+              placeholder="Your full name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           )}
 
-          <div>
-            <label className="font-dela text-xs uppercase text-[#09090B] block mb-1">Email</label>
-            <input
-              type="email"
-              required
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] min-h-[44px]"
-            />
-          </div>
+          <Input
+            label="Email"
+            type="email"
+            required
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
 
-          <div>
-            <label className="font-dela text-xs uppercase text-[#09090B] block mb-1">Password</label>
-            <input
-              type="password"
-              required
-              placeholder="Minimum 6 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[#F8F4E8] border-2 border-[#09090B] rounded-[8px] p-2.5 font-mono-code text-xs font-bold text-[#09090B] min-h-[44px]"
-            />
-          </div>
+          <Input
+            label="Password"
+            type="password"
+            required
+            placeholder="Minimum 6 characters"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full btn-brutal-acid py-3 text-sm rounded-[10px] shadow-brutal min-h-[48px] flex items-center justify-center gap-2 disabled:opacity-60"
-          >
+          <Button type="submit" variant="acid" size="lg" fullWidth disabled={submitting}>
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             <span>{mode === 'login' ? 'LOGIN' : 'CREATE ACCOUNT'}</span>
-          </button>
+          </Button>
         </form>
 
         {!requireAdmin && (
