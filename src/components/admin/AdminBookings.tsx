@@ -189,10 +189,10 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
         </dl>
       </section>
 
-      <section className={`${panelClass} scroll-mt-20`} aria-labelledby="booking-queue-heading" aria-busy={loading}>
+      <section className={`${panelClass} scroll-mt-40 lg:scroll-mt-20`} aria-labelledby="booking-queue-heading" aria-busy={loading}>
         <div className="space-y-3 px-4 pt-3 pb-4 sm:px-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="booking-queue-heading" tabIndex={-1} className="scroll-mt-20 text-xl font-bold tracking-tight">Booking queue</h2>
+            <h2 id="booking-queue-heading" tabIndex={-1} className="scroll-mt-40 text-xl font-bold tracking-tight lg:scroll-mt-20">Booking queue</h2>
             <ActionButton variant="ghost" size="sm" onClick={refresh} disabled={busy} className="px-2!">
               <RefreshCw size={15} className={loading ? 'motion-safe:animate-spin' : undefined} aria-hidden="true" />
               {loading ? 'Refreshing…' : 'Refresh'}

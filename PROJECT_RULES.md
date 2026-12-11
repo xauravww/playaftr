@@ -84,9 +84,9 @@ When writing copy (UI, headings, marketing, docs, code comments that a user read
 ## Rule 9 — Navigation
 
 - Mobile navigation is a right-side slide-in drawer, not a dropdown under the header.
-- Menu links point to real pages (`/games`, `/about`, `/contact`, `/book`), not homepage section anchors.
-- The drawer closes on link click, backdrop click, and Escape, locks body scroll while open, and traps focus inside the panel.
-- Desktop navigation mirrors the same page links plus Admin and the booking CTA.
+- The public header keeps a visible booking action at every width. The header and drawer link to Home, Games, About, Contact, `/book`, and the Staff console at `/admin`.
+- The drawer closes on navigation, backdrop click, Escape, and resizing to desktop. It locks body scroll and keeps keyboard focus inside while open.
+- Mobile staff section tabs stay under the top bar while scrolling. The top bar labels the public-site and sign-out actions.
 
 ---
 

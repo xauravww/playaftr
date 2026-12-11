@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
-import { BookingAddon } from '@/types';
+import type { Booking, BookingAddon } from '@/types';
 import { Plus, Minus, ArrowRight, ArrowLeft } from 'lucide-react';
 import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
 import { SlotPicker, type BookedRange } from '@/components/ui/SlotPicker';
@@ -12,15 +12,61 @@ import { AuthGate } from '@/components/ui/AuthGate';
 import { TIME_SLOTS, getCafeClock } from '@/lib/slots';
 
 export default function BookingModal() {
-  const { isBookingModalOpen } = useGamingCafe();
-  return isBookingModalOpen ? <BookingForm /> : null;
+  const { isBookingModalOpen, setIsBookingModalOpen } = useGamingCafe();
+  const [submitting, setSubmitting] = useState(false);
+  if (!isBookingModalOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-(--bg-paper)">
+      <div className="sticky top-0 z-10 border-b-2 border-(--ink-black) bg-(--bg-paper)">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
+          <Button variant="secondary" size="sm" onClick={() => setIsBookingModalOpen(false)} disabled={submitting}>
+            <ArrowLeft size={16} aria-hidden="true" /> Back
+          </Button>
+          <span className="font-mono-code text-xs font-bold uppercase text-(--ink-black)/70">Online reservation</span>
+        </div>
+      </div>
+      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
+        <BookingGate showHeading onSaving={setSubmitting} onBooked={() => setIsBookingModalOpen(false)} />
+      </div>
+    </div>
+  );
 }
 
-function BookingForm() {
+export function BookingPanel() {
+  const { setIsTicketModalOpen } = useGamingCafe();
+  const [booked, setBooked] = useState<Booking | null>(null);
+
+  if (booked) {
+    return (
+      <section aria-labelledby="reservation-complete" className="space-y-3 rounded-xl border-2 border-(--ink-black) bg-white p-5 shadow-brutal sm:p-6">
+        <h2 id="reservation-complete" className="font-dela text-xl">Booking confirmed</h2>
+        <p className="text-sm">Your reservation for {booked.stationName} is saved. Show your gaming pass when you arrive.</p>
+        <div className="flex flex-wrap gap-3 pt-1">
+          <Button onClick={() => setIsTicketModalOpen(true)}>View gaming pass</Button>
+          <Button variant="secondary" onClick={() => setBooked(null)}>Book another slot</Button>
+        </div>
+      </section>
+    );
+  }
+
+  return <BookingGate onBooked={setBooked} />;
+}
+
+type BookingGateProps = {
+  showHeading?: boolean;
+  onSaving?: (saving: boolean) => void;
+  onBooked: (booking: Booking) => void;
+};
+
+function BookingGate(props: BookingGateProps) {
+  return <AuthGate compact={!props.showHeading}>{(user) => <BookingForm email={user.email} {...props} />}</AuthGate>;
+}
+
+function BookingForm({ email, showHeading, onSaving, onBooked }: BookingGateProps & { email: string }) {
   const {
     stations,
     foodMenu,
-    setIsBookingModalOpen,
     selectedStationForBooking,
     createBooking,
   } = useGamingCafe();
@@ -89,7 +135,7 @@ function BookingForm() {
   }
   const totalAmount = Math.max(0, subtotal - discount);
 
-  const handleSubmit = async (e: React.FormEvent, email: string) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting || !currentStation) return;
     if (!gamerName.trim() || !/^\d{10}$/.test(phone)) {
@@ -108,38 +154,24 @@ function BookingForm() {
       }));
 
     setSubmitting(true);
+    onSaving?.(true);
     try {
-      await createBooking({
+      const booking = await createBooking({
         gamerName: gamerName.trim(), phone, email, stationId: currentStation.id, date, timeSlot, durationHours,
         foodItems: selectedAddons, discountCode: appliedPromo || undefined, specialRequests: specialRequests || undefined,
       });
-      setIsBookingModalOpen(false);
+      onBooked(booking);
     } catch (error) {
       setFormError(error instanceof Error && error.message !== 'Failed to fetch' ? error.message : 'Couldn’t confirm your booking. Check your connection and try again.');
     } finally {
       setSubmitting(false);
+      onSaving?.(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F8F4E8] overflow-y-auto">
-      <div className="sticky top-0 z-10 bg-[#F8F4E8] border-b-2 border-[#09090B]">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Button variant="secondary" size="sm" onClick={() => setIsBookingModalOpen(false)} disabled={submitting}>
-            <ArrowLeft className="w-4 h-4" />
-            <span>BACK</span>
-          </Button>
-          <span className="font-mono-code text-xs font-bold uppercase text-[#09090B]/70">
-            ONLINE RESERVATION
-          </span>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-        <AuthGate>
-          {(user) => (
-            <>
-        {/* Header */}
+    <>
+      {showHeading && (
         <div className="mb-6">
           <div className="inline-block px-3 py-1 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-full text-xs font-dela uppercase shadow-brutal-xs mb-2">
             ONLINE RESERVATION
@@ -151,8 +183,9 @@ function BookingForm() {
             Pick your station, date, and timing. Pay at the cafe counter when you arrive.
           </p>
         </div>
+      )}
 
-        <form onSubmit={(event) => void handleSubmit(event, user.email)} className="space-y-5" aria-busy={submitting}>
+        <form onSubmit={handleSubmit} className="space-y-5" aria-busy={submitting}>
           {/* 1. Station Select */}
           <div>
             <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-2">
@@ -160,27 +193,19 @@ function BookingForm() {
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {bookableStations.map((st) => (
-                <div
+                <Button
                   key={st.id}
                   onClick={() => setStationId(st.id)}
-                  className={`border-2 border-[#09090B] rounded-[10px] p-2.5 cursor-pointer transition-all min-h-[44px] ${
-                    selectedId === st.id
-                      ? 'bg-[#09090B] text-[#D2E823] shadow-brutal-xs'
-                      : 'bg-[#FFFFFF] text-[#09090B] hover:bg-[#D2E823]/20'
-                  }`}
+                  variant={selectedId === st.id ? 'primary' : 'secondary'}
+                  aria-pressed={selectedId === st.id}
+                  className="min-h-16! min-w-0 flex-col items-stretch! gap-1! px-3! py-2! text-left font-(family-name:--font-space)! normal-case! tracking-normal!"
                 >
-                  <div className="flex items-center justify-between mb-0.5">
-                    <span className="font-dela text-xs uppercase truncate max-w-[170px]">
-                      {st.name}
-                    </span>
-                    <span className="font-mono-code text-xs font-bold">
-                      ₹{st.hourlyRate}/hr
-                    </span>
-                  </div>
-                  <div className="font-mono-code text-[11px] opacity-80 truncate">
-                    {st.specs.gpu}
-                  </div>
-                </div>
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 wrap-anywhere font-bold">{st.name}</span>
+                    <span className="shrink-0 text-xs font-semibold">₹{st.hourlyRate}/hr</span>
+                  </span>
+                  {st.specs.gpu && <span className="truncate text-xs opacity-80">{st.specs.gpu}</span>}
+                </Button>
               ))}
             </div>
           </div>
@@ -203,30 +228,10 @@ function BookingForm() {
             />
           </div>
 
-          {/* 3. Duration */}
+          {/* 3. Food Add-ons */}
           <div>
             <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
-              4. HOW MANY HOURS?
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {[1, 2, 3, 5, 8].map((h) => (
-                <Button
-                  key={h}
-                  variant={durationHours === h ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={() => setDurationHours(h)}
-                  className="flex-1 min-w-[55px]"
-                >
-                  {h === 8 ? '8H (NIGHT)' : `${h}H`}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* 4. Food Add-ons */}
-          <div>
-            <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
-              5. PRE-ORDER FOOD OR DRINKS (OPTIONAL)
+              3. PRE-ORDER FOOD OR DRINKS (OPTIONAL)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
               {foodMenu.map((item) => (
@@ -268,10 +273,10 @@ function BookingForm() {
             </div>
           </div>
 
-          {/* 5. Gamer Info */}
+          {/* 4. Gamer Info */}
           <div>
             <label className="font-dela text-xs sm:text-sm uppercase text-[#09090B] block mb-1.5">
-              6. YOUR DETAILS
+              4. YOUR DETAILS
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <Input
@@ -356,10 +361,6 @@ function BookingForm() {
             <ArrowRight className="w-4 h-4" />
           </Button>
         </form>
-            </>
-          )}
-        </AuthGate>
-      </div>
-    </div>
+    </>
   );
 }

@@ -184,7 +184,7 @@ export default function AboutPage() {
                 energy drinks. Add food to your booking and it comes to your station.
               </p>
               <Link
-                href="/#stations"
+                href="/book"
                 className="btn-brutal-outline text-xs py-2.5 px-4 rounded-[8px] min-h-[44px]"
               >
                 Book a slot

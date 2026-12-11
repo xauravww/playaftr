@@ -17,13 +17,14 @@ export type AuthUser = {
 
 interface AuthGateProps {
   requireAdmin?: boolean;
+  compact?: boolean;
   children: (user: AuthUser, logout: () => Promise<void>) => React.ReactNode;
 }
 
 const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? null : 'Enter your staff email address.';
 const validatePassword = (value: string) => value ? null : 'Enter your password.';
 
-export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
+export function AuthGate({ requireAdmin = false, compact = false, children }: AuthGateProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -157,7 +158,7 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
 
   if (!user) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center p-4">
+      <div className={`flex items-center justify-center ${compact ? 'py-4' : 'min-h-[70vh] p-4'}`}>
         <div className="w-full max-w-md bg-white border-2 border-[#09090B] rounded-[16px] p-5 sm:p-7 shadow-[6px_6px_0px_0px_#09090B]">
         <div className="flex items-center justify-between gap-2 mb-3">
           <Badge variant="acid">
@@ -166,7 +167,7 @@ export function AuthGate({ requireAdmin = false, children }: AuthGateProps) {
           </Badge>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border-2 border-[#09090B] bg-[#F8F4E8] font-dela text-[11px] uppercase text-[#09090B] hover:bg-[#D2E823] transition-colors min-h-[36px]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border-2 border-[#09090B] bg-[#F8F4E8] font-dela text-[11px] uppercase text-[#09090B] hover:bg-[#D2E823] transition-colors min-h-11"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>BACK</span>

@@ -35,7 +35,7 @@ export function SectionHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 tabIndex={-1} className="scroll-mt-20 font-dela text-3xl leading-tight sm:text-4xl">{title}</h1>
+        <h1 tabIndex={-1} className="scroll-mt-40 font-dela text-3xl leading-tight sm:text-4xl lg:scroll-mt-20">{title}</h1>
         {description && <p className="mt-1.5 text-sm text-(--ink-black)/75 sm:text-base">{description}</p>}
       </div>
       {action && (
@@ -55,11 +55,14 @@ export function EditorHeader({ title, description, backLabel, onBack, busy }: {
   busy?: boolean;
 }) {
   const backRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { backRef.current?.focus(); }, []);
+  useEffect(() => {
+    backRef.current?.focus({ preventScroll: true });
+    backRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }, []);
 
   return (
     <div className="space-y-3">
-      <ActionButton ref={backRef} variant="ghost" size="sm" onClick={onBack} disabled={busy} className="-ml-2 scroll-mt-20 px-2!">
+      <ActionButton ref={backRef} variant="ghost" size="sm" onClick={onBack} disabled={busy} className="-ml-2 scroll-mt-40 px-2! lg:scroll-mt-20">
         <ArrowLeft size={17} aria-hidden="true" /> {backLabel}
       </ActionButton>
       <SectionHeader title={title} description={description} />

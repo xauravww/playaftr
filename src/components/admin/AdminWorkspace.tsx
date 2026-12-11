@@ -39,7 +39,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   function openSection(section: Section) {
     if (section === activeSection) return;
     setActiveSection(section);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('#admin-content > :not([hidden]) h1')?.focus());
+    requestAnimationFrame(() => {
+      const heading = document.querySelector<HTMLElement>('#admin-content > :not([hidden]) h1');
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    });
   }
 
   async function signOut() {
@@ -77,23 +81,23 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
       <header className="sticky top-0 z-30 border-b-2 border-(--ink-black) bg-(--ink-black) text-(--bg-paper) [--admin-focus:var(--acid-lime)]">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 px-4 md:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-(--acid-lime) font-dela text-base text-(--ink-black)">P</span>
+            <span aria-hidden="true" className="hidden size-8 shrink-0 place-items-center rounded-md bg-(--acid-lime) font-dela text-base text-(--ink-black) min-[360px]:grid">P</span>
             <span className="font-dela text-sm tracking-tight sm:text-base">PLAYAFTR</span>
             <span className="hidden border-l border-(--bg-paper)/35 pl-3 text-sm font-semibold text-(--bg-paper)/75 sm:inline">Staff console</span>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <Link href="/" target="_blank" rel="noopener" aria-label="View public site (opens in a new tab)" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-semibold hover:bg-white/10 sm:px-3">
-              <span className="max-sm:sr-only">View site</span><ArrowUpRight size={17} aria-hidden="true" />
+            <Link href="/" target="_blank" rel="noopener" aria-label="View site (opens in a new tab)" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold hover:bg-white/10 sm:gap-2 sm:px-3 sm:text-sm">
+              <span>View site</span><ArrowUpRight size={16} aria-hidden="true" className="hidden min-[360px]:block" />
             </Link>
             <ActionButton variant="ghost" size="sm" onClick={signOut} disabled={signingOut} aria-label="Sign out" className="border-(--bg-paper)/35! px-2.5! text-(--bg-paper)! hover:bg-white/10! sm:px-3!">
-              <LogOut size={16} aria-hidden="true" /><span className="max-sm:sr-only">{signingOut ? 'Signing out…' : 'Sign out'}</span>
+              <LogOut size={16} aria-hidden="true" className="hidden min-[360px]:block" /><span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
             </ActionButton>
           </div>
         </div>
       </header>
 
       <div className="mx-auto grid max-w-7xl gap-6 px-4 pt-4 pb-12 md:px-8 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8 lg:pt-8">
-        <nav aria-label="Staff sections" className="grid min-w-0 grid-cols-5 gap-0.5 rounded-xl border border-(--ink-black)/20 bg-white p-1 sm:gap-1 lg:hidden">
+        <nav aria-label="Staff sections" className="sticky top-[calc(4rem_+_2px)] z-20 grid min-w-0 grid-cols-5 gap-0.5 self-start rounded-xl border border-(--ink-black)/20 bg-white p-1 sm:gap-1 lg:hidden">
           {sections.map((section) => renderSectionLink(section, true))}
         </nav>
 
@@ -110,7 +114,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
           </nav>
         </aside>
 
-        <main id="admin-content" tabIndex={-1} className="min-w-0 scroll-mt-20 space-y-4">
+        <main id="admin-content" tabIndex={-1} className="min-w-0 scroll-mt-40 space-y-4 lg:scroll-mt-20">
           {logoutError && <Feedback error>Couldn’t sign out. Try again.</Feedback>}
           <div hidden={activeSection !== 'bookings'}>
             <AdminBookings stations={cafe.data?.stations ?? []} cafeLoading={cafe.loading} cafeError={cafe.error} retryCafe={cafe.reload} confirm={setConfirmation} />
