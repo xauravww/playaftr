@@ -106,6 +106,8 @@ export async function ensureSchema(): Promise<Pool> {
         ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by TEXT;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT false;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_balance INTEGER DEFAULT 0;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_users_gamer_tag ON users (gamer_tag) WHERE gamer_tag IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code) WHERE referral_code IS NOT NULL;
 
         CREATE TABLE IF NOT EXISTS wallet_transactions (
           id TEXT PRIMARY KEY,
@@ -127,7 +129,13 @@ export async function ensureSchema(): Promise<Pool> {
           expires_at TIMESTAMPTZ NOT NULL
         );
       `)
-      .then(() => undefined);
+      .then(() => undefined)
+      .catch((error) => {
+        // Retry the migration on the next request instead of caching a failure
+        // for the life of the process.
+        globalForPg.pgSchemaReady = undefined;
+        throw error;
+      });
   }
   await globalForPg.pgSchemaReady;
   return pool;
