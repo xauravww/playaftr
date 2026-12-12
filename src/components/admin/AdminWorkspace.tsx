@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, CalendarDays, Gamepad2, LogOut, Megaphone, Monitor, Utensils } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ClipboardList, Gamepad2, LogOut, Megaphone, Monitor, Utensils } from 'lucide-react';
 import { AuthGate } from '@/components/ui/AuthGate';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AdminBookings } from './AdminBookings';
 import { AdminBanner } from './AdminBanner';
 import { AdminGames, AdminMenu, AdminStations } from './AdminInventory';
+import { AdminOperations } from './AdminOperations';
 import { useAdminCafe } from './useAdminCafe';
 import { ActionButton, Feedback, type ConfirmAction } from './admin-ui';
 
@@ -16,6 +17,7 @@ const sections = [
   { id: 'stations', label: 'Stations', icon: Monitor },
   { id: 'games', label: 'Games', icon: Gamepad2 },
   { id: 'menu', label: 'Café menu', icon: Utensils },
+  { id: 'operations', label: 'Operations', icon: ClipboardList },
   { id: 'banner', label: 'Website banner', shortLabel: 'Banner', icon: Megaphone },
 ] as const;
 
@@ -122,6 +124,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
           {activeSection === 'stations' && <AdminStations cafe={cafe} confirm={setConfirmation} />}
           {activeSection === 'games' && <AdminGames cafe={cafe} confirm={setConfirmation} />}
           {activeSection === 'menu' && <AdminMenu cafe={cafe} confirm={setConfirmation} />}
+          {activeSection === 'operations' && <AdminOperations />}
           {activeSection === 'banner' && <AdminBanner cafe={cafe} />}
         </main>
       </div>

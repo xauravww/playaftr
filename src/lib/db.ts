@@ -22,7 +22,7 @@ function getPool(): Pool {
   return globalForPg.pgPool;
 }
 
-async function ensureSchema(): Promise<Pool> {
+export async function ensureSchema(): Promise<Pool> {
   const pool = getPool();
   if (!globalForPg.pgSchemaReady) {
     globalForPg.pgSchemaReady = pool
@@ -47,6 +47,13 @@ async function ensureSchema(): Promise<Pool> {
         CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings (phone, created_at);
 
         ALTER TABLE bookings ALTER COLUMN duration_hours TYPE DOUBLE PRECISION;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS player_count INTEGER DEFAULT 1;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS booking_fee INTEGER DEFAULT 49;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS session_started_at TEXT;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS session_paused_at TEXT;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS session_ended_at TEXT;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_method TEXT;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS receipt_id TEXT;
 
         CREATE TABLE IF NOT EXISTS stations (
           id TEXT PRIMARY KEY,
@@ -88,6 +95,29 @@ async function ensureSchema(): Promise<Pool> {
         );
         ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT UNIQUE;
         ALTER TABLE users ALTER COLUMN phone DROP NOT NULL;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions JSONB DEFAULT '[]';
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS gamer_tag TEXT UNIQUE;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS gender TEXT;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS dob TEXT;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS loyalty_points INTEGER DEFAULT 0;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS tier TEXT DEFAULT 'silver';
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT UNIQUE;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by TEXT;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT false;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_balance INTEGER DEFAULT 0;
+
+        CREATE TABLE IF NOT EXISTS wallet_transactions (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          amount INTEGER NOT NULL,
+          type TEXT NOT NULL,
+          reason TEXT,
+          staff_id TEXT,
+          staff_name TEXT,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_wallet_tx_user ON wallet_transactions (user_id, created_at DESC);
         ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
 
         CREATE TABLE IF NOT EXISTS password_resets (
