@@ -18,6 +18,7 @@ export async function ensurePlatformSchema() {
           payment_method TEXT DEFAULT 'cash',
           created_at TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS idx_kitchen_orders_created ON kitchen_orders (created_at DESC);
 
         CREATE TABLE IF NOT EXISTS coupons (
           code TEXT PRIMARY KEY,
@@ -79,6 +80,7 @@ export async function ensurePlatformSchema() {
           is_hidden BOOLEAN DEFAULT false,
           created_at TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS idx_reviews_visible ON reviews (is_hidden, created_at DESC);
 
         CREATE TABLE IF NOT EXISTS staff_logs (
           id TEXT PRIMARY KEY,
@@ -86,8 +88,12 @@ export async function ensurePlatformSchema() {
           staff_name TEXT,
           action TEXT NOT NULL,
           details TEXT,
+          ip_address TEXT,
+          user_agent TEXT,
           created_at TEXT NOT NULL
         );
+        ALTER TABLE staff_logs ADD COLUMN IF NOT EXISTS ip_address TEXT;
+        ALTER TABLE staff_logs ADD COLUMN IF NOT EXISTS user_agent TEXT;
 
         CREATE TABLE IF NOT EXISTS expenses (
           id TEXT PRIMARY KEY,
@@ -99,6 +105,7 @@ export async function ensurePlatformSchema() {
           created_by TEXT,
           created_at TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS idx_expenses_created ON expenses (created_at DESC);
 
         CREATE TABLE IF NOT EXISTS equipment (
           id TEXT PRIMARY KEY,
@@ -120,6 +127,7 @@ export async function ensurePlatformSchema() {
           status TEXT DEFAULT 'waiting',
           created_at TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS idx_waiting_queue_created ON waiting_queue (created_at DESC);
 
         CREATE TABLE IF NOT EXISTS lost_and_found (
           id TEXT PRIMARY KEY,
@@ -129,8 +137,15 @@ export async function ensurePlatformSchema() {
           status TEXT DEFAULT 'unclaimed',
           claimed_by TEXT
         );
+        CREATE INDEX IF NOT EXISTS idx_lost_found_at ON lost_and_found (found_at DESC);
       `)
-      .then(() => undefined);
+      .then(() => undefined)
+      .catch((error) => {
+        // Do not cache a failed migration: retry on the next request instead of
+        // failing every platform request for the life of the process.
+        platformSchemaReady = null;
+        throw error;
+      });
   }
   await platformSchemaReady;
   return pool;
@@ -138,61 +153,175 @@ export async function ensurePlatformSchema() {
 
 // --- Phase 1: Profiles, GamerTags, Wallet & RBAC ---
 
-export async function getUserProfile(userId: string) {
-  const pool = await ensurePlatformSchema();
-  const { rows } = await pool.query(
-    `SELECT id, email, phone, name, role, permissions, gamer_tag, gender, avatar_url, dob, loyalty_points, tier, referral_code, wallet_balance, is_banned, created_at
-     FROM users WHERE id = $1`,
-    [userId],
-  );
-  return rows[0] || null;
+export type UserProfile = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  name: string;
+  role: 'user' | 'admin';
+  permissions: unknown;
+  gamer_tag: string | null;
+  gender: string | null;
+  avatar_url: string | null;
+  dob: string | null;
+  loyalty_points: number;
+  tier: string;
+  referral_code: string | null;
+  wallet_balance: number;
+  is_banned: boolean;
+  created_at: string;
+};
+
+export type WalletTransaction = {
+  id: string;
+  user_id: string;
+  amount: number;
+  type: string;
+  reason: string | null;
+  staff_id: string | null;
+  staff_name: string | null;
+  created_at: string;
+};
+
+const PROFILE_COLUMNS = `id, email, phone, name, role, permissions, gamer_tag, gender, avatar_url, dob,
+  loyalty_points, tier, referral_code, wallet_balance, is_banned, created_at`;
+
+const GAMER_TAG_PATTERN = /^[A-Z0-9_]{3,16}$/;
+const GENDERS = ['male', 'female', 'other'] as const;
+const MAX_AVATAR_URL_LENGTH = 500;
+
+export function gamerTagError(value: string): string | null {
+  const tag = value.trim().toUpperCase();
+  if (!tag) return 'Enter a gamer tag.';
+  if (!GAMER_TAG_PATTERN.test(tag)) {
+    return 'Use 3 to 16 letters, numbers, or underscores.';
+  }
+  return null;
 }
 
-export async function updateUserProfile(
-  userId: string,
-  updates: {
-    name?: string;
-    phone?: string;
-    gamerTag?: string;
-    gender?: string;
-    avatarUrl?: string;
-    dob?: string;
-  },
-): Promise<{ ok: true; user: any } | { ok: false; error: string }> {
+export function phoneError(value: string): string | null {
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return null;
+  if (!/^\d{10}$/.test(digits)) return 'Enter a 10-digit mobile number.';
+  return null;
+}
+
+export function dobError(value: string): string | null {
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Enter the date as YYYY-MM-DD.';
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    return 'Enter a real calendar date.';
+  }
+  if (parsed.getTime() > Date.now()) return 'Date of birth cannot be in the future.';
+  return null;
+}
+
+function avatarUrlError(value: string): string | null {
+  if (!value) return null;
+  if (value.length > MAX_AVATAR_URL_LENGTH) return 'Avatar URL is too long.';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? null : 'Enter an http or https image URL.';
+  } catch {
+    return 'Enter a valid image URL.';
+  }
+}
+
+export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   const pool = await ensurePlatformSchema();
-  if (updates.gamerTag) {
-    const tag = updates.gamerTag.trim().toUpperCase();
-    const { rows: dup } = await pool.query(
-      'SELECT id FROM users WHERE UPPER(gamer_tag) = $1 AND id != $2',
-      [tag, userId],
-    );
-    if (dup.length > 0) {
-      return { ok: false, error: 'Gamer Tag is already taken. Choose another.' };
-    }
-    updates.gamerTag = tag;
+  const { rows } = await pool.query<UserProfile>(
+    `SELECT ${PROFILE_COLUMNS} FROM users WHERE id = $1`,
+    [userId],
+  );
+  return rows[0] ?? null;
+}
+
+export async function findUserIdByEmail(email: string): Promise<string | null> {
+  const pool = await ensurePlatformSchema();
+  const { rows } = await pool.query<{ id: string }>(
+    'SELECT id FROM users WHERE LOWER(email) = LOWER($1) ORDER BY created_at LIMIT 1',
+    [email.trim()],
+  );
+  return rows[0]?.id ?? null;
+}
+
+type ProfileUpdate = {
+  name?: string;
+  phone?: string;
+  gamerTag?: string;
+  gender?: string;
+  avatarUrl?: string;
+  dob?: string;
+};
+
+type ProfileResult =
+  | { ok: true; user: UserProfile }
+  | { ok: false; status: 400 | 409; error: string };
+
+export async function updateUserProfile(userId: string, updates: ProfileUpdate): Promise<ProfileResult> {
+  const pool = await ensurePlatformSchema();
+
+  const name = updates.name?.trim();
+  if (name !== undefined && (!name || name.length > 80)) {
+    return { ok: false, status: 400, error: 'Enter a name of 80 characters or fewer.' };
   }
 
-  const { rows } = await pool.query(
-    `UPDATE users SET
-      name = COALESCE($1, name),
-      phone = COALESCE($2, phone),
-      gamer_tag = COALESCE($3, gamer_tag),
-      gender = COALESCE($4, gender),
-      avatar_url = COALESCE($5, avatar_url),
-      dob = COALESCE($6, dob)
-     WHERE id = $7
-     RETURNING id, email, phone, name, role, permissions, gamer_tag, gender, avatar_url, dob, loyalty_points, tier, referral_code, wallet_balance`,
-    [
-      updates.name ?? null,
-      updates.phone ?? null,
-      updates.gamerTag ?? null,
-      updates.gender ?? null,
-      updates.avatarUrl ?? null,
-      updates.dob ?? null,
-      userId,
-    ],
-  );
-  return { ok: true, user: rows[0] };
+  const phone = updates.phone?.replace(/\D/g, '');
+  const phoneProblem = phone ? phoneError(phone) : null;
+  if (phoneProblem) return { ok: false, status: 400, error: phoneProblem };
+
+  const gender = updates.gender?.trim().toLowerCase();
+  if (gender !== undefined && gender && !GENDERS.includes(gender as (typeof GENDERS)[number])) {
+    return { ok: false, status: 400, error: 'Choose male, female, or other.' };
+  }
+
+  const dob = updates.dob?.trim();
+  const dobProblem = dob ? dobError(dob) : null;
+  if (dobProblem) return { ok: false, status: 400, error: dobProblem };
+
+  const avatarUrl = updates.avatarUrl?.trim();
+  const avatarProblem = avatarUrl ? avatarUrlError(avatarUrl) : null;
+  if (avatarProblem) return { ok: false, status: 400, error: avatarProblem };
+
+  let gamerTag: string | undefined;
+  if (updates.gamerTag !== undefined) {
+    const tagProblem = gamerTagError(updates.gamerTag);
+    if (tagProblem) return { ok: false, status: 400, error: tagProblem };
+    gamerTag = updates.gamerTag.trim().toUpperCase();
+  }
+
+  try {
+    const { rows } = await pool.query<UserProfile>(
+      `UPDATE users SET
+        name = COALESCE($1, name),
+        phone = COALESCE($2, phone),
+        gamer_tag = COALESCE($3, gamer_tag),
+        gender = COALESCE($4, gender),
+        avatar_url = COALESCE($5, avatar_url),
+        dob = COALESCE($6, dob)
+       WHERE id = $7
+       RETURNING ${PROFILE_COLUMNS}`,
+      [
+        name || null,
+        phone || null,
+        gamerTag ?? null,
+        gender || null,
+        avatarUrl || null,
+        dob || null,
+        userId,
+      ],
+    );
+    if (!rows[0]) return { ok: false, status: 400, error: 'Account not found.' };
+    return { ok: true, user: rows[0] };
+  } catch (error) {
+    // Unique violation on gamer_tag, including a concurrent claim between the
+    // duplicate check and this update.
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
+      return { ok: false, status: 409, error: 'Gamer Tag is already taken. Choose another.' };
+    }
+    throw error;
+  }
 }
 
 export async function adjustWallet(params: {
@@ -202,7 +331,11 @@ export async function adjustWallet(params: {
   reason: string;
   staffId?: string;
   staffName?: string;
-}): Promise<{ ok: true; balance: number; transaction: any } | { ok: false; error: string }> {
+}): Promise<{ ok: true; balance: number; transaction: WalletTransaction } | { ok: false; error: string }> {
+  if (!Number.isInteger(params.amount) || params.amount === 0) {
+    return { ok: false, error: 'Enter a whole, non-zero amount.' };
+  }
+
   const pool = await ensurePlatformSchema();
   const client = await pool.connect();
   try {
@@ -225,26 +358,26 @@ export async function adjustWallet(params: {
     await client.query('UPDATE users SET wallet_balance = $1 WHERE id = $2', [nextBalance, params.userId]);
     const txId = `wtx_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const createdAt = new Date().toISOString();
-    const { rows: txRows } = await client.query(
+    const { rows: txRows } = await client.query<WalletTransaction>(
       `INSERT INTO wallet_transactions (id, user_id, amount, type, reason, staff_id, staff_name, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
       [txId, params.userId, params.amount, params.type, params.reason, params.staffId || null, params.staffName || null, createdAt],
     );
     await client.query('COMMIT');
     return { ok: true, balance: nextBalance, transaction: txRows[0] };
-  } catch (err) {
+  } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
-    throw err;
+    throw error;
   } finally {
     client.release();
   }
 }
 
-export async function listWalletTransactions(userId: string) {
+export async function listWalletTransactions(userId: string, limit = 50): Promise<WalletTransaction[]> {
   const pool = await ensurePlatformSchema();
-  const { rows } = await pool.query(
-    'SELECT * FROM wallet_transactions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50',
-    [userId],
+  const { rows } = await pool.query<WalletTransaction>(
+    'SELECT * FROM wallet_transactions WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2',
+    [userId, limit],
   );
   return rows;
 }
