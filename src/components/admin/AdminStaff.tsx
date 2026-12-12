@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, type FormEvent } from 'react';
-import { Download, Eye, Pencil } from 'lucide-react';
+import { Download, Eye, Pencil, UserCheck } from 'lucide-react';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import {
   ActionButton,
@@ -87,6 +87,14 @@ type StaffMember = {
   permissions?: string[];
 };
 
+type DirectoryUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  created_at: string;
+};
+
 type StaffLog = {
   id: string;
   staff_id: string;
@@ -101,12 +109,17 @@ type StaffLog = {
 
 export function AdminStaff() {
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [users, setUsers] = useState<DirectoryUser[]>([]);
+  const [canImpersonate, setCanImpersonate] = useState(false);
   const [logs, setLogs] = useState<StaffLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'staff' | 'activity'>('staff');
+  const [activeTab, setActiveTab] = useState<'staff' | 'users' | 'activity'>('staff');
   const [search, setSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
+  const [userLimit, setUserLimit] = useState(PAGE_SIZE);
+  const [impersonatingId, setImpersonatingId] = useState('');
   const [permFilter, setPermFilter] = useState('all');
   const [limit, setLimit] = useState(PAGE_SIZE);
 
@@ -133,6 +146,15 @@ export function AdminStaff() {
       const data = await res.json();
       setStaff(data.staff || []);
       setLogs(data.logs || []);
+
+      const usersRes = await fetch('/api/admin/impersonate');
+      if (usersRes.ok) {
+        const usersData = await usersRes.json();
+        setUsers(usersData.users || []);
+        setCanImpersonate(true);
+      } else {
+        setCanImpersonate(false);
+      }
     } catch (err) {
       setLoadError(errorMessage(err, 'Could not load staff & RBAC.'));
     } finally {
@@ -163,6 +185,30 @@ export function AdminStaff() {
     const matchesFilter = permFilter === 'all' || perms.includes(permFilter);
     return matchesSearch && matchesFilter;
   });
+
+  const userTerm = userSearch.trim().toLowerCase();
+  const filteredUsers = users.filter((u) => `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(userTerm));
+
+  async function startImpersonation(target: DirectoryUser) {
+    if (impersonatingId) return;
+    setImpersonatingId(target.id);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/admin/impersonate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUserId: target.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not start impersonation.');
+      }
+      window.location.href = '/account';
+    } catch (err) {
+      setNotice({ text: errorMessage(err, 'Could not start impersonation.'), error: true });
+      setImpersonatingId('');
+    }
+  }
 
   const logActions = Array.from(new Set(logs.map((l) => l.action))).sort();
   const logTerm = logSearch.trim().toLowerCase();
@@ -297,6 +343,17 @@ export function AdminStaff() {
         >
           Staff &amp; permissions ({staff.length})
         </ActionButton>
+        {canImpersonate && (
+          <ActionButton
+            role="tab"
+            aria-selected={activeTab === 'users'}
+            size="sm"
+            variant={activeTab === 'users' ? 'primary' : 'secondary'}
+            onClick={() => setActiveTab('users')}
+          >
+            Users ({users.length})
+          </ActionButton>
+        )}
         <ActionButton
           role="tab"
           aria-selected={activeTab === 'activity'}
@@ -417,6 +474,67 @@ export function AdminStaff() {
             <ListFooter shown={limit} total={filteredStaff.length} onMore={() => setLimit((n) => n + PAGE_SIZE)} />
           </>
         )}
+      </section>
+      ) : activeTab === 'users' ? (
+      <section className={panelClass} aria-label="Users directory">
+        <div className="px-4 py-4 sm:px-5">
+          <SearchField
+            label="Search users"
+            placeholder="Search users by name, email, or role"
+            value={userSearch}
+            onChange={(value) => { setUserSearch(value); setUserLimit(PAGE_SIZE); }}
+          />
+          {notice && (
+            <div className="mt-3">
+              <Feedback error={notice.error}>{notice.text}</Feedback>
+            </div>
+          )}
+        </div>
+        {filteredUsers.length ? (
+          <ul className="divide-y divide-(--ink-black)/15 border-t border-(--ink-black)/15">
+            {filteredUsers.slice(0, userLimit).map((u) => (
+              <li
+                key={u.id}
+                className="grid min-w-0 gap-2.5 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-4 sm:px-5"
+              >
+                <div className="min-w-0">
+                  <h2 className="wrap-anywhere leading-tight font-bold">{u.name}</h2>
+                  <p className="mt-0.5 wrap-anywhere text-sm text-(--ink-black)/75">
+                    {u.email} · {u.role}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                  <StatusBadge tone={u.role === 'admin' ? 'live' : 'neutral'}>{u.role}</StatusBadge>
+                  <ActionButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={Boolean(impersonatingId)}
+                    className="gap-1.5!"
+                    onClick={() => void startImpersonation(u)}
+                  >
+                    <UserCheck size={14} aria-hidden="true" />
+                    {impersonatingId === u.id ? 'Starting…' : 'Impersonate'}
+                  </ActionButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="border-t border-(--ink-black)/15">
+            <EmptyState
+              title="No matching users"
+              action={
+                <ActionButton variant="secondary" size="sm" onClick={() => setUserSearch('')}>
+                  Clear search
+                </ActionButton>
+              }
+            >
+              Try another name, email, or role.
+            </EmptyState>
+          </div>
+        )}
+        <ListFooter shown={userLimit} total={filteredUsers.length} onMore={() => setUserLimit((n) => n + PAGE_SIZE)} />
       </section>
       ) : (
       <section className={panelClass} aria-label="Recent staff activity">

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { AuthGate } from '@/components/ui/AuthGate';
 import { Button } from '@/components/ui/Button';
@@ -14,7 +13,6 @@ import { Wallet, User, Bell, LogOut, Check } from 'lucide-react';
 export default function AccountPage() {
   return (
     <main className="flex min-h-dvh flex-col bg-(--bg-paper) text-(--ink-black)">
-      <Navbar />
       <section className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-8">
         <AuthGate>
           {(user, logout) => <AccountDashboard user={user} onLogout={logout} />}

@@ -40,7 +40,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, storedBuf);
 }
 
-function signSessionToken(user: UserSessionRow): string {
+export function signSessionToken(user: UserSessionRow): string {
   const payload = {
     id: user.id,
     version: user.session_version,
@@ -54,7 +54,7 @@ function signSessionToken(user: UserSessionRow): string {
   return `${encoded}.${sig}`;
 }
 
-function verifySessionToken(token: string): { id: string; version: number } | null {
+export function verifySessionToken(token: string): { id: string; version: number } | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
