@@ -14,6 +14,15 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await findUserByEmail(email);
+    if (user && (!user.password_hash || user.password_hash === 'GOOGLE_OAUTH_ONLY')) {
+      return NextResponse.json(
+        {
+          error: 'This account uses Google Sign-In. Sign in with Google, or use Forgot password to set a password for email login.',
+          code: 'GOOGLE_ACCOUNT_NO_PASSWORD',
+        },
+        { status: 401 },
+      );
+    }
     if (!user || !verifyPassword(password, user.password_hash)) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }

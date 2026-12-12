@@ -40,6 +40,17 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
   const [attempted, setAttempted] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const authError = params.get('authError');
+    if (authError) {
+      setError(authError);
+      params.delete('authError');
+      const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     fetch('/api/auth/me')
       .then((res) => (res.ok ? res.json() : { user: null }))
@@ -181,7 +192,26 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
           <div className="p-5 sm:p-7">
           <h2 id={headingId} className="font-dela text-2xl leading-tight sm:text-3xl">{mode === 'login' ? 'Sign in to book' : 'Create an account'}</h2>
           <p className="mt-2 text-sm text-(--ink-black)/75">{mode === 'login' ? 'Use your PlayAftr account to reserve a slot.' : 'Enter your details to continue to the booking form.'}</p>
-          <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-4 space-y-4">
+          <div className="mt-4">
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth
+              disabled={submitting}
+              onClick={() => {
+                const next = encodeURIComponent(window.location.pathname + window.location.search);
+                window.location.href = `/api/auth/google?next=${next}`;
+              }}
+            >
+              Continue with Google
+            </Button>
+          </div>
+          <div className="my-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-(--ink-black)/50">
+            <span className="h-px flex-1 bg-(--ink-black)/15" />
+            <span>or</span>
+            <span className="h-px flex-1 bg-(--ink-black)/15" />
+          </div>
+          <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="space-y-4">
             {error && <FormFeedback error>{error}</FormFeedback>}
             {mode === 'register' && <Input id="user-name" label="Name" name="displayName" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} validate={(value) => value.trim() ? null : 'Enter your name.'} error={attempted && !name.trim() ? 'Enter your name.' : undefined} disabled={submitting} />}
             <Input id="user-email" label="Email" name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted ? validateEmail(email) ?? undefined : undefined} disabled={submitting} />

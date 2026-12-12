@@ -100,6 +100,7 @@ export async function ensureSchema(): Promise<Pool> {
         ALTER TABLE users ADD COLUMN IF NOT EXISTS gender TEXT;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS dob TEXT;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id TEXT UNIQUE;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS loyalty_points INTEGER DEFAULT 0;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS tier TEXT DEFAULT 'silver';
         ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code TEXT UNIQUE;
@@ -520,6 +521,46 @@ export async function findUserSession(id: string): Promise<UserSessionRow | unde
     [id],
   );
   return rows[0];
+}
+
+export async function findOrLinkGoogleUser(params: {
+  googleId: string;
+  email: string;
+  name: string;
+  avatarUrl?: string;
+}): Promise<UserRow> {
+  const pool = await ensureSchema();
+  const byGoogle = await pool.query<UserRow>('SELECT * FROM users WHERE google_id = $1 LIMIT 1', [params.googleId]);
+  if (byGoogle.rows[0]) {
+    return byGoogle.rows[0];
+  }
+
+  const byEmail = await findUserByEmail(params.email);
+  if (byEmail) {
+    await pool.query(
+      'UPDATE users SET google_id = $1, avatar_url = COALESCE(avatar_url, $2) WHERE id = $3',
+      [params.googleId, params.avatarUrl || null, byEmail.id],
+    );
+    return byEmail;
+  }
+
+  const id = `usr_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 6)}`;
+  const createdAt = new Date().toISOString();
+  await pool.query(
+    `INSERT INTO users (id, email, name, password_hash, role, google_id, avatar_url, created_at)
+     VALUES ($1, $2, $3, $4, 'user', $5, $6, $7)`,
+    [id, params.email, params.name, 'GOOGLE_OAUTH_ONLY', params.googleId, params.avatarUrl || null, createdAt],
+  );
+  return {
+    id,
+    email: params.email,
+    name: params.name,
+    password_hash: 'GOOGLE_OAUTH_ONLY',
+    role: 'user',
+    phone: null,
+    session_version: 1,
+    created_at: createdAt,
+  };
 }
 
 export async function findUserByEmail(email: string): Promise<UserRow | undefined> {
