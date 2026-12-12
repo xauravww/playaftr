@@ -27,6 +27,7 @@ export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError
   const [tag, setTag] = useState('');
   const [stationId, setStationId] = useState('');
   const [hours, setHours] = useState('1');
+  const [players, setPlayers] = useState('1');
   const [now, setNow] = useState(getCafeClock);
   const [saving, setSaving] = useState(false);
   const [attempted, setAttempted] = useState(false);
@@ -53,7 +54,7 @@ export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError
     onSaving(true);
     try {
       const { booking } = await requestJson<{ booking: Reservation }>('/api/bookings', 'Couldn’t start the walk-in. Try again.', jsonRequest('POST', {
-        walkIn: true, gamerName: name.trim(), phone, gamerTag: tag.trim(), stationId: station.id, durationHours: duration,
+        walkIn: true, gamerName: name.trim(), phone, gamerTag: tag.trim(), stationId: station.id, durationHours: duration, playerCount: Number(players) || 1,
       }));
       onCreated(booking);
     } catch (requestError) {
@@ -79,6 +80,7 @@ export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError
         <CustomSelect label="Station" value={station?.id ?? ''} onChange={setStationId} placeholder={cafeLoading ? 'Loading stations…' : 'Choose a station'} options={options.map((item) => ({ value: item.id, label: `${item.name} · ${formatRupees(item.hourlyRate)}/hr` }))} disabled={saving || options.length === 0} error={stationError ? 'Choose a station.' : undefined} />
         <CustomSelect label="Duration" value={duration?.toString() ?? ''} onChange={setHours} placeholder="No times available" options={timeOptions.map((value) => ({ value: value.toString(), label: value === 0.5 ? '30 minutes' : `${value} ${value === 1 ? 'hour' : 'hours'}` }))} disabled={saving || !duration} />
         <AdminInput label="Gamer tag (optional)" value={tag} onChange={(event) => setTag(event.target.value)} disabled={saving} />
+        <CustomSelect label="Players" value={players} onChange={setPlayers} options={[1, 2, 3, 4, 5, 6].map((count) => ({ value: String(count), label: count === 1 ? '1 player' : `${count} players` }))} disabled={saving} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--ink-black)/15 pt-3">
         <p className="text-sm text-(--ink-black)/75">

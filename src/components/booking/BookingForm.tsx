@@ -33,6 +33,7 @@ export function BookingForm({ user, onSaving, onBooked }: {
   const [date, setDate] = useState(() => getCafeClock().date);
   const [startTime, setStartTime] = useState('');
   const [durationHours, setDurationHours] = useState(1);
+  const [playerCount, setPlayerCount] = useState(1);
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(() => normalizePhone(user.phone ?? ''));
   const [notes, setNotes] = useState('');
@@ -105,7 +106,7 @@ export function BookingForm({ user, onSaving, onBooked }: {
     setSubmitting(true);
     onSaving?.(true);
     try {
-      const booking = await createBooking({ gamerName: name.trim(), phone, email: user.email, stationId: station.id, date, timeSlot: startTime, durationHours, foodItems: items, discountCode: promo ?? undefined, specialRequests: notes.trim() || undefined });
+      const booking = await createBooking({ gamerName: name.trim(), phone, email: user.email, stationId: station.id, date, timeSlot: startTime, durationHours, playerCount, foodItems: items, discountCode: promo ?? undefined, specialRequests: notes.trim() || undefined });
       onBooked(booking);
     } catch (requestError) {
       setError(requestError instanceof Error && requestError.message !== 'Failed to fetch' ? requestError.message : 'Couldn’t confirm your booking. Check your connection and try again.');
@@ -181,7 +182,15 @@ export function BookingForm({ user, onSaving, onBooked }: {
           <div className="flex items-baseline justify-between gap-3 font-bold"><dt className="text-base">Total at the café</dt><dd className="text-xl">{ready ? formatRupees(totalAmount) : '–'}</dd></div>
         </dl>
         {error && <FormFeedback error>{error}</FormFeedback>}
-        {!ready && <p className="text-sm text-(--ink-black)/75">Choose a station, start time and duration to confirm.</p>}
+          <CustomSelect
+            label="Players"
+            value={String(playerCount)}
+            onChange={(value) => setPlayerCount(Number(value))}
+            options={[1, 2, 3, 4, 5, 6].map((count) => ({ value: String(count), label: count === 1 ? '1 player' : `${count} players` }))}
+            disabled={submitting}
+          />
+          <p className="text-xs text-(--ink-black)/75">Booking fee ₹49 per player ({formatRupees(49 * playerCount)} for {playerCount}) is credited to your final bill at the café.</p>
+          {!ready && <p className="text-sm text-(--ink-black)/75">Choose a station, start time and duration to confirm.</p>}
         <FormButton fullWidth type="submit" disabled={submitting || !ready}>
           {submitting ? <><Loader2 size={17} aria-hidden="true" className="motion-safe:animate-spin" /> Confirming…</> : <>Confirm and get pass <ArrowRight size={17} aria-hidden="true" /></>}
         </FormButton>

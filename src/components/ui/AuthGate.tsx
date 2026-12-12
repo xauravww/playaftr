@@ -13,7 +13,9 @@ export type AuthUser = {
   email: string;
   phone?: string | null;
   name: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'owner';
+  permissions?: string[];
+  isOwner?: boolean;
 };
 
 interface AuthGateProps {
@@ -32,6 +34,12 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [authMethod, setAuthMethod] = useState<'email' | 'mobile'>('email');
+  const [mobileName, setMobileName] = useState('');
+  const [mobilePhone, setMobilePhone] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [mobileBusy, setMobileBusy] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -129,7 +137,34 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
     }
   };
 
-  if (requireAdmin && (checking || user?.role !== 'admin')) {
+  async function mobileRequest(action: string) {
+    setError('');
+    setMobileBusy(true);
+    try {
+      const res = await fetch('/api/auth/mobile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, phone: mobilePhone, code: otpCode, name: mobileName }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Mobile sign-in failed.');
+        return;
+      }
+      if (action === 'request') {
+        setOtpSent(true);
+        setError(data.devCode ? `Dev code: ${data.devCode}` : 'Code sent. Enter the 6-digit code below.');
+      } else {
+        setUser(data.user);
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setMobileBusy(false);
+    }
+  }
+
+  if (requireAdmin && (checking || (user?.role !== 'admin' && user?.role !== 'owner'))) {
     const signInButton = 'font-(family-name:--font-space)! font-bold normal-case! tracking-normal!';
     const fieldLabel = 'mb-1.5 block text-sm font-semibold';
     const fieldClass = 'font-(family-name:--font-space)! text-base! font-medium!';
@@ -211,7 +246,36 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
             <span>or</span>
             <span className="h-px flex-1 bg-(--ink-black)/15" />
           </div>
-          <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="space-y-4">
+          <div className="flex gap-2" role="tablist" aria-label="Sign-in method">
+            <Button type="button" role="tab" aria-selected={authMethod === 'email'} variant={authMethod === 'email' ? 'primary' : 'secondary'} className="flex-1" onClick={() => { setAuthMethod('email'); setError(''); }}>Email</Button>
+            <Button type="button" role="tab" aria-selected={authMethod === 'mobile'} variant={authMethod === 'mobile' ? 'primary' : 'secondary'} className="flex-1" onClick={() => { setAuthMethod('mobile'); setError(''); }}>Mobile</Button>
+          </div>
+          {authMethod === 'mobile' && (
+            <div className="mt-4 space-y-4">
+              {error && <FormFeedback error>{error}</FormFeedback>}
+              <Input label="Name (new accounts)" autoComplete="name" value={mobileName} onChange={(e) => setMobileName(e.target.value)} disabled={mobileBusy} />
+              <Input label="Mobile number" type="tel" inputMode="numeric" autoComplete="tel-national" prefix="+91" value={mobilePhone.replace(/\D/g, '')} onChange={(e) => setMobilePhone(e.target.value.replace(/\D/g, '').slice(0, 10))} validate={(v) => /^\d{10}$/.test(v.replace(/\D/g, '')) ? null : 'Enter a 10-digit mobile number.'} disabled={mobileBusy} />
+              {otpSent && (
+                <Input label="6-digit code" inputMode="numeric" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} validate={(v) => /^\d{6}$/.test(v) ? null : 'Enter the 6-digit code.'} disabled={mobileBusy} />
+              )}
+              <div className="flex flex-wrap gap-2">
+                {!otpSent ? (
+                  <Button type="button" variant="primary" className="flex-1" disabled={mobileBusy || !/^\d{10}$/.test(mobilePhone)} onClick={() => void mobileRequest('request')}>
+                    {mobileBusy ? 'Sending…' : 'Send OTP'}
+                  </Button>
+                ) : (
+                  <Button type="button" variant="primary" className="flex-1" disabled={mobileBusy || !/^\d{6}$/.test(otpCode)} onClick={() => void mobileRequest('verify')}>
+                    {mobileBusy ? 'Verifying…' : 'Verify and sign in'}
+                  </Button>
+                )}
+              </div>
+              <p className="text-sm text-(--ink-black)/75">New number? Register with name and mobile number without an OTP:</p>
+              <Button type="button" variant="secondary" fullWidth disabled={mobileBusy || !mobileName.trim() || !/^\d{10}$/.test(mobilePhone)} onClick={() => void mobileRequest('quick')}>
+                {mobileBusy ? 'Creating…' : 'Quick register with mobile'}
+              </Button>
+            </div>
+          )}
+          {authMethod === 'email' && (<form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="space-y-4">
             {error && <FormFeedback error>{error}</FormFeedback>}
             {mode === 'register' && <Input id="user-name" label="Name" name="displayName" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} validate={(value) => value.trim() ? null : 'Enter your name.'} error={attempted && !name.trim() ? 'Enter your name.' : undefined} disabled={submitting} />}
             <Input id="user-email" label="Email" name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted ? validateEmail(email) ?? undefined : undefined} disabled={submitting} />
@@ -227,7 +291,7 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
                 <Link href="/privacy" className={recoveryLink}>Privacy policy</Link>
               </nav>
             )}
-          </form>
+          </form>)}
           <div className="mt-4 border-t border-(--ink-black)/15 pt-2">
             <FormButton variant="ghost" onClick={() => { setMode((current) => current === 'login' ? 'register' : 'login'); setPassword(''); setAttempted(false); setError(''); }} className="px-1! underline decoration-(--ink-black)/35 underline-offset-4">
               {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Sign in'}

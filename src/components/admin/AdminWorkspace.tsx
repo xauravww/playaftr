@@ -2,39 +2,52 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, CalendarDays, ClipboardList, Gamepad2, LogOut, Megaphone, Monitor, ShieldCheck, Utensils } from 'lucide-react';
-import { AuthGate } from '@/components/ui/AuthGate';
+import { ArrowUpRight, BarChart3, CalendarDays, ClipboardList, Gamepad2, LogOut, Megaphone, Monitor, ShieldCheck, Tag, Utensils } from 'lucide-react';
+import { AuthGate, type AuthUser } from '@/components/ui/AuthGate';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AdminBookings } from './AdminBookings';
 import { AdminBanner } from './AdminBanner';
 import { AdminGames, AdminMenu, AdminStations } from './AdminInventory';
 import { AdminOperations } from './AdminOperations';
+import { AdminOverview } from './AdminOverview';
+import { AdminPricing } from './AdminPricing';
 import { AdminStaff } from './AdminStaff';
 import { useAdminCafe } from './useAdminCafe';
 import { ActionButton, Feedback, type ConfirmAction } from './admin-ui';
 
 const sections = [
-  { id: 'bookings', label: 'Bookings', icon: CalendarDays },
-  { id: 'stations', label: 'Stations', icon: Monitor },
-  { id: 'games', label: 'Games', icon: Gamepad2 },
-  { id: 'menu', label: 'Café menu', icon: Utensils },
-  { id: 'operations', label: 'Operations', icon: ClipboardList },
-  { id: 'staff', label: 'Staff & RBAC', shortLabel: 'Staff', icon: ShieldCheck },
-  { id: 'banner', label: 'Website banner', shortLabel: 'Banner', icon: Megaphone },
+  { id: 'overview', label: 'Overview', icon: BarChart3, permission: 'operations:view' },
+  { id: 'bookings', label: 'Bookings', icon: CalendarDays, permission: 'bookings:view' },
+  { id: 'stations', label: 'Stations', icon: Monitor, permission: 'stations:view' },
+  { id: 'games', label: 'Games', icon: Gamepad2, permission: 'games:view' },
+  { id: 'menu', label: 'Café menu', icon: Utensils, permission: 'menu:view' },
+  { id: 'pricing', label: 'Pricing & Offers', shortLabel: 'Pricing', icon: Tag, permission: 'pricing:view' },
+  { id: 'operations', label: 'Operations', icon: ClipboardList, permission: 'operations:view' },
+  { id: 'staff', label: 'Staff & RBAC', shortLabel: 'Staff', icon: ShieldCheck, permission: 'staff:view' },
+  { id: 'banner', label: 'Website banner', shortLabel: 'Banner', icon: Megaphone, permission: 'banner:view' },
 ] as const;
 
 type Section = typeof sections[number]['id'];
 
+function canSee(user: AuthUser, permission: string): boolean {
+  if (user.isOwner || user.role === 'owner') return true;
+  const granted = user.permissions ?? [];
+  return granted.includes(permission) || granted.includes(permission.split(':')[0]);
+}
+
 export function AdminWorkspace() {
   return (
     <div data-admin-workspace className="min-h-dvh bg-(--bg-paper) text-(--ink-black)">
-      <AuthGate requireAdmin>{(_user, logout) => <AdminDashboard onLogout={logout} />}</AuthGate>
+      <AuthGate requireAdmin>{(user, logout) => <AdminDashboard user={user} onLogout={logout} />}</AuthGate>
     </div>
   );
 }
 
-function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
-  const [activeSection, setActiveSection] = useState<Section>('bookings');
+function AdminDashboard({ user, onLogout }: { user: AuthUser; onLogout: () => Promise<void> }) {
+  const visibleSections = sections.filter((section) => canSee(user, section.permission));
+  const [activeSection, setActiveSection] = useState<Section>(() =>
+    visibleSections.some((section) => section.id === 'bookings') ? 'bookings' : (visibleSections[0]?.id ?? 'overview'),
+  );
   const [confirmation, setConfirmation] = useState<Parameters<ConfirmAction>[0] | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
@@ -88,6 +101,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
             <span aria-hidden="true" className="hidden size-8 shrink-0 place-items-center rounded-md bg-(--acid-lime) font-dela text-base text-(--ink-black) min-[360px]:grid">P</span>
             <span className="font-dela text-sm tracking-tight sm:text-base">PLAYAFTR</span>
             <span className="hidden border-l border-(--bg-paper)/35 pl-3 text-sm font-semibold text-(--bg-paper)/75 sm:inline">Staff console</span>
+            {(user.isOwner || user.role === 'owner') && <span className="rounded-md bg-(--acid-lime) px-2 py-0.5 text-xs font-bold text-(--ink-black)">OWNER</span>}
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <Link href="/" target="_blank" rel="noopener" aria-label="View site (opens in a new tab)" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold hover:bg-white/10 sm:gap-2 sm:px-3 sm:text-sm">
@@ -102,18 +116,18 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
 
       <div className="mx-auto grid max-w-7xl gap-6 px-4 pt-4 pb-12 md:px-8 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8 lg:pt-8">
         <nav aria-label="Staff sections" className="sticky top-[calc(4rem_+_2px)] z-20 grid min-w-0 grid-cols-5 gap-0.5 self-start rounded-xl border border-(--ink-black)/20 bg-white p-1 sm:gap-1 lg:hidden">
-          {sections.map((section) => renderSectionLink(section, true))}
+          {visibleSections.map((section) => renderSectionLink(section, true))}
         </nav>
 
         <aside className="hidden self-start lg:sticky lg:top-24 lg:block">
           <nav aria-label="Staff sections" className="space-y-6 rounded-xl border border-(--ink-black)/20 bg-white p-3">
             <div className="space-y-1">
               <p className="px-3 pt-1 pb-1.5 text-xs font-bold text-(--ink-black)/65">Front desk</p>
-              {sections.slice(0, 2).map((section) => renderSectionLink(section))}
+              {visibleSections.slice(0, 3).map((section) => renderSectionLink(section))}
             </div>
             <div className="space-y-1 border-t border-(--ink-black)/15 pt-4">
               <p className="px-3 pb-1.5 text-xs font-bold text-(--ink-black)/65">Public website</p>
-              {sections.slice(2).map((section) => renderSectionLink(section))}
+              {visibleSections.slice(3).map((section) => renderSectionLink(section))}
             </div>
           </nav>
         </aside>
@@ -123,11 +137,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
           <div hidden={activeSection !== 'bookings'}>
             <AdminBookings stations={cafe.data?.stations ?? []} cafeLoading={cafe.loading} cafeError={cafe.error} retryCafe={cafe.reload} confirm={setConfirmation} />
           </div>
+          {activeSection === 'overview' && <AdminOverview />}
           {activeSection === 'stations' && <AdminStations cafe={cafe} confirm={setConfirmation} />}
           {activeSection === 'games' && <AdminGames cafe={cafe} confirm={setConfirmation} />}
           {activeSection === 'menu' && <AdminMenu cafe={cafe} confirm={setConfirmation} />}
+          {activeSection === 'pricing' && <AdminPricing />}
           {activeSection === 'operations' && <AdminOperations />}
-          {activeSection === 'staff' && <AdminStaff />}
+          {activeSection === 'staff' && <AdminStaff canManage={Boolean(user.isOwner || user.role === 'owner')} confirm={setConfirmation} />}
           {activeSection === 'banner' && <AdminBanner cafe={cafe} />}
         </main>
       </div>

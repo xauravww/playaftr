@@ -26,6 +26,9 @@ export async function POST(req: NextRequest) {
     if (!user || !verifyPassword(password, user.password_hash)) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }
+    if ((user as { is_banned?: boolean }).is_banned) {
+      return NextResponse.json({ error: 'This account is suspended. Contact the cafe for help.' }, { status: 403 });
+    }
 
     return startSession(user);
   } catch {

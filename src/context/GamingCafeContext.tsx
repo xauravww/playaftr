@@ -31,6 +31,7 @@ interface GamingContextType {
     date: string;
     timeSlot: string;
     durationHours: number;
+    playerCount?: number;
     foodItems: BookingAddon[];
     discountCode?: string;
     specialRequests?: string;
@@ -619,6 +620,7 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
         date: bookingData.date,
         timeSlot: bookingData.timeSlot,
         durationHours: bookingData.durationHours,
+        playerCount: bookingData.playerCount ?? 1,
       }),
     });
     const data = await response.json() as { booking?: Reservation; error?: string };

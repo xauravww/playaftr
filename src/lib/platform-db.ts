@@ -21,13 +21,18 @@ export async function ensurePlatformSchema() {
         CREATE INDEX IF NOT EXISTS idx_kitchen_orders_created ON kitchen_orders (created_at DESC);
 
         CREATE TABLE IF NOT EXISTS coupons (
-          code TEXT PRIMARY KEY,
-          discount_type TEXT NOT NULL,
-          discount_value INTEGER NOT NULL,
+          id TEXT PRIMARY KEY,
+          code TEXT UNIQUE NOT NULL,
+          discount_percent INTEGER NOT NULL,
           min_spend INTEGER DEFAULT 0,
-          active BOOLEAN DEFAULT true,
+          is_active BOOLEAN DEFAULT TRUE,
           created_at TEXT NOT NULL
         );
+        ALTER TABLE coupons ADD COLUMN IF NOT EXISTS id TEXT;
+        ALTER TABLE coupons ADD COLUMN IF NOT EXISTS discount_percent INTEGER DEFAULT 0;
+        ALTER TABLE coupons ADD COLUMN IF NOT EXISTS min_spend INTEGER DEFAULT 0;
+        ALTER TABLE coupons ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
+        UPDATE coupons SET id = code WHERE id IS NULL;
 
         CREATE TABLE IF NOT EXISTS receipts (
           id TEXT PRIMARY KEY,
@@ -138,6 +143,25 @@ export async function ensurePlatformSchema() {
           claimed_by TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_lost_found_at ON lost_and_found (found_at DESC);
+
+        CREATE TABLE IF NOT EXISTS pricing_rules (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          rule_type TEXT NOT NULL,
+          multiplier DOUBLE PRECISION DEFAULT 1,
+          flat_price INTEGER,
+          created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS staff_shifts (
+          id TEXT PRIMARY KEY,
+          staff_id TEXT NOT NULL,
+          staff_name TEXT,
+          date TEXT NOT NULL,
+          clock_in TEXT NOT NULL,
+          clock_out TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_staff_shifts ON staff_shifts (staff_id, date DESC);
       `)
       .then(() => undefined)
       .catch((error) => {
@@ -371,6 +395,67 @@ export async function adjustWallet(params: {
   } finally {
     client.release();
   }
+}
+
+export function tierForPoints(points: number): string {
+  if (points >= 1500) return 'platinum';
+  if (points >= 500) return 'gold';
+  return 'silver';
+}
+
+export async function createNotification(userId: string, title: string, message: string): Promise<void> {
+  if (!userId) return;
+  const pool = await ensurePlatformSchema();
+  const id = `ntf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  await pool.query(
+    'INSERT INTO notifications (id, user_id, title, message, channel, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
+    [id, userId, title.slice(0, 120), message.slice(0, 500), 'in_app', new Date().toISOString()],
+  );
+}
+
+export async function awardLoyaltyPoints(userId: string, points: number, reason: string): Promise<number> {
+  const pool = await ensurePlatformSchema();
+  const { rows } = await pool.query<{ loyalty_points: number }>(
+    'UPDATE users SET loyalty_points = loyalty_points + $2 WHERE id = $1 RETURNING loyalty_points',
+    [userId, points],
+  );
+  const total = Number(rows[0]?.loyalty_points ?? 0);
+  if (rows[0]) {
+    await pool.query('UPDATE users SET tier = $2 WHERE id = $1', [userId, tierForPoints(total)]);
+    await createNotification(userId, 'Loyalty points added', `${reason}: +${points} points. Balance: ${total} points.`);
+  }
+  return total;
+}
+
+export async function redeemLoyaltyPoints(userId: string, points: number): Promise<{ ok: true; balance: number; remainingPoints: number } | { ok: false; error: string }> {
+  if (!Number.isInteger(points) || points <= 0 || points % 100 !== 0) {
+    return { ok: false, error: 'Redeem in steps of 100 points (100 points = ₹10 wallet credit).' };
+  }
+  const pool = await ensurePlatformSchema();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query<{ loyalty_points: number }>('SELECT loyalty_points FROM users WHERE id = $1 FOR UPDATE', [userId]);
+    if (!rows[0]) {
+      await client.query('ROLLBACK');
+      return { ok: false, error: 'Account not found.' };
+    }
+    const current = Number(rows[0].loyalty_points || 0);
+    if (current < points) {
+      await client.query('ROLLBACK');
+      return { ok: false, error: 'Not enough loyalty points.' };
+    }
+    const remaining = current - points;
+    await client.query('UPDATE users SET loyalty_points = $2, tier = $3 WHERE id = $1', [userId, remaining, tierForPoints(remaining)]);
+    await client.query('COMMIT');
+  } finally {
+    client.release();
+  }
+  const credit = await adjustWallet({ userId, amount: points / 10, type: 'loyalty_redemption', reason: `Loyalty redemption (${points} points)` });
+  if (!credit.ok) return { ok: false, error: credit.error };
+  await createNotification(userId, 'Points redeemed', `${points} points converted to ₹${points / 10} wallet credit.`);
+  const { rows: after } = await pool.query<{ loyalty_points: number }>('SELECT loyalty_points FROM users WHERE id = $1', [userId]);
+  return { ok: true, balance: credit.balance, remainingPoints: Number(after[0]?.loyalty_points ?? 0) };
 }
 
 export async function listWalletTransactions(userId: string, limit = 50): Promise<WalletTransaction[]> {

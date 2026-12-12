@@ -16,6 +16,7 @@ import {
   StatusBadge,
   panelClass,
   validateRequired,
+  type ConfirmAction,
 } from './admin-ui';
 import { errorMessage } from './admin-request';
 
@@ -71,6 +72,30 @@ const ALL_PERMISSIONS = [
     ],
   },
   {
+    value: 'pricing',
+    label: 'Pricing & offers',
+    subPermissions: [
+      { value: 'pricing:view', label: 'View' },
+      { value: 'pricing:edit', label: 'Edit rules & coupons' },
+    ],
+  },
+  {
+    value: 'wallet',
+    label: 'Customer wallet',
+    subPermissions: [
+      { value: 'wallet:view', label: 'View balance' },
+      { value: 'wallet:edit', label: 'Add / deduct money' },
+    ],
+  },
+  {
+    value: 'staff',
+    label: 'Staff & activity',
+    subPermissions: [
+      { value: 'staff:view', label: 'View staff & logs' },
+      { value: 'staff:edit', label: 'Manage staff (owner)' },
+    ],
+  },
+  {
     value: 'banner',
     label: 'Banner',
     subPermissions: [
@@ -84,6 +109,8 @@ type StaffMember = {
   id: string;
   name: string;
   email: string;
+  role?: string;
+  is_banned?: boolean;
   permissions?: string[];
 };
 
@@ -107,7 +134,7 @@ type StaffLog = {
   created_at: string;
 };
 
-export function AdminStaff() {
+export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean; confirm?: ConfirmAction }) {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [canImpersonate, setCanImpersonate] = useState(false);
@@ -129,6 +156,8 @@ export function AdminStaff() {
   const [logLimit, setLogLimit] = useState(PAGE_SIZE);
   const [selectedLog, setSelectedLog] = useState<StaffLog | null>(null);
 
+  const [shifts, setShifts] = useState<{ id: string; staff_name?: string; date: string; clock_in: string; clock_out?: string | null }[]>([]);
+  const [shiftBusy, setShiftBusy] = useState(false);
   const [editor, setEditor] = useState<StaffMember | 'new' | null>(null);
   const [saving, setSaving] = useState(false);
   const [editorError, setEditorError] = useState('');
@@ -146,6 +175,12 @@ export function AdminStaff() {
       const data = await res.json();
       setStaff(data.staff || []);
       setLogs(data.logs || []);
+
+      const shiftsRes = await fetch('/api/platform?resource=shifts');
+      if (shiftsRes.ok) {
+        const shiftsData = await shiftsRes.json();
+        setShifts(shiftsData.shifts || []);
+      }
 
       const usersRes = await fetch('/api/admin/impersonate');
       if (usersRes.ok) {
@@ -165,6 +200,43 @@ export function AdminStaff() {
   useEffect(() => {
     void load();
   }, []);
+
+  async function clock(action: 'clockIn' | 'clockOut') {
+    setShiftBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/platform', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, payload: {} }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not record attendance.');
+      await load();
+      setNotice({ text: action === 'clockIn' ? 'Clocked in.' : 'Clocked out.' });
+    } catch (err) {
+      setNotice({ text: errorMessage(err, 'Could not record attendance.'), error: true });
+    } finally {
+      setShiftBusy(false);
+    }
+  }
+
+  async function patchAccount(id: string, patch: Record<string, unknown>, message: string) {
+    setNotice(null);
+    try {
+      const res = await fetch('/api/staff', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, ...patch }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not update the account.');
+      await load();
+      setNotice({ text: message });
+    } catch (err) {
+      setNotice({ text: errorMessage(err, 'Could not update the account.'), error: true });
+    }
+  }
 
   function openEditor(target: StaffMember | 'new') {
     setEditor(target);
@@ -328,10 +400,33 @@ export function AdminStaff() {
       <SectionHeader
         title="Staff & RBAC"
         description="Manage staff accounts, role permissions, and recent activity."
-        action={!loading && !loadError ? 'Add staff member' : undefined}
+        action={!loading && !loadError && canManage ? 'Add staff member' : undefined}
         actionId="add-staff-member"
         onAction={() => openEditor('new')}
       />
+
+      <section className={`${panelClass} space-y-3 p-4 sm:p-5`} aria-label="Staff attendance">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold">Attendance</h2>
+            <p className="text-sm text-(--ink-black)/75">Clock in and out for today’s shift. Latest shifts are listed below.</p>
+          </div>
+          <div className="flex gap-2">
+            <ActionButton size="sm" disabled={shiftBusy} onClick={() => void clock('clockIn')}>Clock in</ActionButton>
+            <ActionButton size="sm" variant="secondary" disabled={shiftBusy} onClick={() => void clock('clockOut')}>Clock out</ActionButton>
+          </div>
+        </div>
+        {shifts.length ? (
+          <ul className="divide-y divide-(--ink-black)/10">
+            {shifts.slice(0, 8).map((shift) => (
+              <li key={shift.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span className="font-semibold">{shift.staff_name || 'Staff'} · {shift.date}</span>
+                <span className="tabular-nums text-(--ink-black)/75">{new Date(shift.clock_in).toLocaleTimeString()} to {shift.clock_out ? new Date(shift.clock_out).toLocaleTimeString() : 'still in'}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-(--ink-black)/75">No shifts recorded yet.</p>}
+      </section>
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Staff & RBAC views">
         <ActionButton
@@ -439,16 +534,33 @@ export function AdminStaff() {
                       </div>
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:justify-end">
                         <StatusBadge tone={tone}>{badgeText}</StatusBadge>
-                        <ActionButton
-                          id={`edit-staff-${member.id}`}
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Edit permissions for ${member.name}`}
-                          className="gap-1.5! px-2!"
-                          onClick={() => openEditor(member)}
-                        >
-                          <Pencil size={14} aria-hidden="true" /> Edit
-                        </ActionButton>
+                        {canManage && (
+                          <ActionButton
+                            id={`edit-staff-${member.id}`}
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Edit permissions for ${member.name}`}
+                            className="gap-1.5! px-2!"
+                            onClick={() => openEditor(member)}
+                          >
+                            <Pencil size={14} aria-hidden="true" /> Edit
+                          </ActionButton>
+                        )}
+                        {canManage && member.role !== 'owner' && (
+                          <ActionButton
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Remove staff access for ${member.name}`}
+                            className="px-2! text-(--status-danger-ink)!"
+                            onClick={() => {
+                              const run = () => void patchAccount(member.id, { removeStaff: true }, `${member.name} no longer has staff access.`);
+                              if (confirm) confirm({ title: 'Remove staff access?', message: `${member.name} will be turned back into a regular customer account and signed out of the staff console.`, label: 'Remove staff access', run });
+                              else run();
+                            }}
+                          >
+                            Remove
+                          </ActionButton>
+                        )}
                       </div>
                     </li>
                   );
@@ -505,6 +617,23 @@ export function AdminStaff() {
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
                   <StatusBadge tone={u.role === 'admin' ? 'live' : 'neutral'}>{u.role}</StatusBadge>
+                  {canManage && (
+                    <ActionButton
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`${(u as { is_banned?: boolean }).is_banned ? 'Unban' : 'Ban'} ${u.name}`}
+                      className="px-2!"
+                      onClick={() => {
+                        const banned = !(u as { is_banned?: boolean }).is_banned;
+                        const run = () => void patchAccount(u.id, { isBanned: banned }, banned ? `${u.name} banned.` : `${u.name} unbanned.`);
+                        if (confirm) confirm({ title: banned ? 'Ban this account?' : 'Unban this account?', message: banned ? `${u.name} will be signed out and cannot sign in or book.` : `${u.name} will be able to sign in again.`, label: banned ? 'Ban account' : 'Unban account', run });
+                        else run();
+                      }}
+                    >
+                      {(u as { is_banned?: boolean }).is_banned ? 'Unban' : 'Ban'}
+                    </ActionButton>
+                  )}
                   <ActionButton
                     type="button"
                     variant="secondary"

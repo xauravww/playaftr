@@ -192,7 +192,7 @@ export function AdminMenu({ cafe, confirm }: PanelProps) {
     cafe={cafe} confirm={confirm} items={cafe.data?.foodMenu ?? []}
     title="Café menu" description="Edit food and drink prices and keep stock status up to date." singular="menu item"
     name={(item) => item.name} detail={(item) => `${optionLabel(foodCategories, item.category)} · ${formatRupees(item.price)}`}
-    status={(item) => <StatusBadge tone={item.isSoldOut ? 'warning' : 'ready'}>{item.isSoldOut ? 'Sold out' : 'In stock'}</StatusBadge>}
+    status={(item) => <StatusBadge tone={item.isSoldOut || item.stockQty === 0 ? 'warning' : typeof item.stockQty === 'number' && item.stockQty <= 5 ? 'warning' : 'ready'}>{item.isSoldOut || item.stockQty === 0 ? 'Sold out' : typeof item.stockQty === 'number' && item.stockQty <= 5 ? `Low stock (${item.stockQty})` : 'In stock'}</StatusBadge>}
     save={(item) => cafe.saveItem('foodMenu', item)} remove={(id) => cafe.deleteItem('foodMenu', id)}
     edit={(props) => <FoodEditor key={props.item?.id ?? 'new'} {...props} />}
     quickAction={(item) => ({ label: item.isSoldOut ? 'Restock' : 'Mark sold out', next: { ...item, isSoldOut: !item.isSoldOut } })}

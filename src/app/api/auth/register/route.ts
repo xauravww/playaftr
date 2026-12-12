@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createUser, findUserByEmail } from '@/lib/db';
+import { createUser, findUserByEmail, findUserIdByReferralCode } from '@/lib/db';
 import { assertSessionConfigured, hashPassword, startSession } from '@/lib/auth';
 import { newPasswordError, normalizeEmail } from '@/lib/auth-validation';
 import { sendWelcomeEmail } from '@/lib/mail';
+import { awardLoyaltyPoints } from '@/lib/platform-db';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,12 +24,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
     }
 
+    const referralCode = typeof body?.referralCode === 'string' ? body.referralCode.trim() : '';
+    const referredBy = referralCode ? await findUserIdByReferralCode(referralCode).catch(() => null) : null;
+
     const user = await createUser({
       email,
       name,
       passwordHash: hashPassword(password),
       role: 'user',
+      referredBy,
     });
+    if (referredBy && referredBy !== user.id) {
+      await awardLoyaltyPoints(referredBy, 100, 'Referral bonus').catch(() => {});
+    }
 
     const response = startSession(user, 201);
     sendWelcomeEmail(user.email);

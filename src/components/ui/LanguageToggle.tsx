@@ -1,30 +1,23 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/Button';
+import { loadLang, saveLang, type Lang } from '@/lib/i18n';
 
-export function LanguageToggle() {
-  const [lang, setLang] = useState<'en' | 'hi'>('en');
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('playaftr_lang');
-      if (saved === 'hi' || saved === 'en') setLang(saved);
-    } catch {}
-  }, []);
+export function LanguageToggle({ lang, onChange }: { lang?: Lang; onChange?: (lang: Lang) => void }) {
+  const [internal, setInternal] = React.useState<Lang>(() => (typeof window === 'undefined' ? 'en' : loadLang()));
+  const current = lang ?? internal;
 
   const toggle = () => {
-    const next = lang === 'en' ? 'hi' : 'en';
-    setLang(next);
-    try {
-      localStorage.setItem('playaftr_lang', next);
-      document.documentElement.lang = next;
-    } catch {}
+    const next: Lang = current === 'en' ? 'hi' : 'en';
+    if (!lang) setInternal(next);
+    saveLang(next);
+    onChange?.(next);
   };
 
   return (
-    <Button variant="secondary" size="sm" onClick={toggle} aria-label="Toggle language">
-      {lang === 'en' ? 'EN / हिं' : 'हिं / EN'}
+    <Button variant="secondary" size="sm" onClick={toggle} aria-label="Switch language between English and Hindi">
+      {current === 'en' ? 'EN / हिंदी' : 'हिंदी / EN'}
     </Button>
   );
 }

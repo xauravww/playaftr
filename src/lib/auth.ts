@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { findUserSession, type UserSessionRow } from '@/lib/db';
+import { effectiveRole, parsePermissions, type StaffRole } from '@/lib/rbac';
 
 export const SESSION_COOKIE_NAME = 'playaftr_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -11,7 +12,9 @@ export type SessionUser = {
   email: string;
   phone?: string | null;
   name: string;
-  role: 'user' | 'admin';
+  role: StaffRole;
+  permissions: string[];
+  isOwner: boolean;
 };
 
 function getAuthSecret(): string {
@@ -80,8 +83,18 @@ export function verifySessionToken(token: string): { id: string; version: number
   }
 }
 
-function toSessionUser({ id, email, phone, name, role }: UserSessionRow): SessionUser {
-  return { id, email, phone, name, role };
+function toSessionUser(row: UserSessionRow): SessionUser {
+  const permissions = parsePermissions(row.permissions);
+  const role = effectiveRole({ email: row.email, role: row.role as StaffRole, permissions });
+  return {
+    id: row.id,
+    email: row.email,
+    phone: row.phone,
+    name: row.name,
+    role,
+    permissions,
+    isOwner: role === 'owner',
+  };
 }
 
 export function sessionCookieOptions(maxAge: number) {
@@ -107,5 +120,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const session = verifySessionToken(token);
   if (!session) return null;
   const user = await findUserSession(session.id);
-  return user && user.session_version === session.version ? toSessionUser(user) : null;
+  if (!user || user.session_version !== session.version || user.is_banned) return null;
+  return toSessionUser(user);
 }

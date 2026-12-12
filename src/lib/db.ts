@@ -54,6 +54,8 @@ export async function ensureSchema(): Promise<Pool> {
         ALTER TABLE bookings ADD COLUMN IF NOT EXISTS session_ended_at TEXT;
         ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_method TEXT;
         ALTER TABLE bookings ADD COLUMN IF NOT EXISTS receipt_id TEXT;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS user_id TEXT;
+        CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id, created_at DESC);
 
         CREATE TABLE IF NOT EXISTS stations (
           id TEXT PRIMARY KEY,
@@ -123,6 +125,14 @@ export async function ensureSchema(): Promise<Pool> {
         CREATE INDEX IF NOT EXISTS idx_wallet_tx_user ON wallet_transactions (user_id, created_at DESC);
         ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
 
+        CREATE TABLE IF NOT EXISTS mobile_otps (
+          phone TEXT PRIMARY KEY,
+          code_hash TEXT NOT NULL,
+          expires_at TIMESTAMPTZ NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
         CREATE TABLE IF NOT EXISTS password_resets (
           user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
           token_hash TEXT NOT NULL UNIQUE,
@@ -157,6 +167,14 @@ export type BookingRow = {
   pass_pin: string | null;
   created_at: string;
   confirm_token: string | null;
+  player_count?: number | null;
+  booking_fee?: number | null;
+  session_started_at?: string | null;
+  session_paused_at?: string | null;
+  session_ended_at?: string | null;
+  payment_method?: string | null;
+  receipt_id?: string | null;
+  user_id?: string | null;
 };
 
 const HOLD_MINUTES = 30;
@@ -214,6 +232,101 @@ export async function updateBookingStatusById(id: string, status: string): Promi
   await pool.query('UPDATE bookings SET status = $1 WHERE id = $2', [status, id]);
 }
 
+export type SessionAction = 'start' | 'pause' | 'resume' | 'extend' | 'end';
+
+export async function applySessionAction(
+  id: string,
+  action: SessionAction,
+  extendHours?: number,
+): Promise<{ ok: true; booking: BookingRow } | { ok: false; error: string }> {
+  const pool = await ensureSchema();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`session:${id}`]);
+    const { rows } = await client.query<BookingRow>('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [id]);
+    const booking = rows[0];
+    if (!booking) {
+      await client.query('ROLLBACK');
+      return { ok: false, error: 'Booking not found.' };
+    }
+    const now = new Date().toISOString();
+
+    if (action === 'start') {
+      if (booking.status !== 'held' && booking.status !== 'confirmed') {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'Only a waiting booking can be started.' };
+      }
+      await client.query(
+        "UPDATE bookings SET status = 'active', session_started_at = $2, session_paused_at = NULL WHERE id = $1",
+        [id, now],
+      );
+    } else if (action === 'pause') {
+      if (booking.status !== 'active' || booking.session_paused_at) {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'Session is not running.' };
+      }
+      await client.query('UPDATE bookings SET session_paused_at = $2 WHERE id = $1', [id, now]);
+    } else if (action === 'resume') {
+      if (booking.status !== 'active' || !booking.session_paused_at) {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'Session is not paused.' };
+      }
+      const pausedMinutes = Math.max(0, Math.round((Date.parse(now) - Date.parse(booking.session_paused_at)) / 60000));
+      const extraHours = Math.round((pausedMinutes / 60) * 100) / 100;
+      await client.query(
+        'UPDATE bookings SET session_paused_at = NULL, duration_hours = duration_hours + $2 WHERE id = $1',
+        [id, extraHours],
+      );
+    } else if (action === 'extend') {
+      const add = extendHours ?? 0;
+      if (!Number.isFinite(add) || add < 0.5 || Math.round(add * 2) !== add * 2 || add > 8) {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'Extension must be 0.5 to 8 hours in 30-minute steps.' };
+      }
+      if (booking.status !== 'active' && booking.status !== 'confirmed' && booking.status !== 'held') {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'This booking cannot be extended.' };
+      }
+      const newDuration = (booking.duration_hours || 2) + add;
+      const range = getBookingRange(booking.time_slot, newDuration);
+      if (!range || range.end > CLOSE_MINUTES) {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'Extension must end by closing time (11:30 PM).' };
+      }
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`${booking.station_id}:${booking.date}`]);
+      const { rows: existing } = await client.query<BookingRow>(
+        "SELECT * FROM bookings WHERE station_id = $1 AND date = $2 AND status != 'cancelled' AND id != $3",
+        [booking.station_id, booking.date, id],
+      );
+      const conflict = existing.some((other) => isConflicting(other.time_slot, other.duration_hours || 2, booking.time_slot, newDuration));
+      if (conflict) {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'That extension clashes with another booking on this station.' };
+      }
+      await client.query('UPDATE bookings SET duration_hours = $2 WHERE id = $1', [id, newDuration]);
+    } else if (action === 'end') {
+      if (booking.status === 'completed' || booking.status === 'cancelled') {
+        await client.query('ROLLBACK');
+        return { ok: false, error: 'This session has already ended.' };
+      }
+      await client.query(
+        "UPDATE bookings SET status = 'completed', session_paused_at = NULL, session_ended_at = $2 WHERE id = $1",
+        [id, now],
+      );
+    }
+
+    const { rows: updated } = await client.query<BookingRow>('SELECT * FROM bookings WHERE id = $1', [id]);
+    await client.query('COMMIT');
+    return { ok: true, booking: updated[0] };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export function getBooking(row: BookingRow, stationName?: string): Reservation {
   return {
     id: row.id,
@@ -228,7 +341,64 @@ export function getBooking(row: BookingRow, stationName?: string): Reservation {
     status: row.status,
     passPin: row.pass_pin,
     createdAt: row.created_at,
+    playerCount: row.player_count ?? 1,
+    bookingFee: row.booking_fee ?? 49 * (row.player_count ?? 1),
+    sessionStartedAt: row.session_started_at ?? null,
+    sessionPausedAt: row.session_paused_at ?? null,
+    sessionEndedAt: row.session_ended_at ?? null,
+    paymentMethod: row.payment_method ?? null,
+    receiptId: row.receipt_id ?? null,
+    userId: row.user_id ?? null,
   };
+}
+
+export const BOOKING_FEE_PER_PLAYER = 49;
+
+export type BusinessSettings = {
+  bookingsDisabled?: boolean;
+  holidays?: string[];
+  days?: Record<string, { open?: string; close?: string; closed?: boolean }>;
+};
+
+export async function getBusinessSettings(): Promise<BusinessSettings> {
+  const pool = await ensureSchema();
+  const { rows } = await pool.query<{ value: unknown }>(
+    "SELECT value FROM site_settings WHERE key = 'businessSettings'",
+  );
+  const value = rows[0]?.value;
+  return value && typeof value === 'object' ? (value as BusinessSettings) : {};
+}
+
+function minutesFromHHMM(value: string | undefined): number | null {
+  if (!value) return null;
+  const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+// Returns an error string when the cafe settings block this date/time, else null.
+export async function businessSettingsBlock(date: string, startMinutes: number, endMinutes: number): Promise<string | null> {
+  let settings: BusinessSettings;
+  try {
+    settings = await getBusinessSettings();
+  } catch {
+    return null;
+  }
+  if (settings.bookingsDisabled) return 'Bookings are temporarily disabled. Please call the cafe to check.';
+  if ((settings.holidays ?? []).includes(date)) return 'The cafe is closed on this date (holiday).';
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (!Number.isNaN(parsed.getTime())) {
+    const weekdayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const day = settings.days?.[weekdayKeys[parsed.getUTCDay()]];
+    if (day?.closed) return 'The cafe is closed on this day of the week.';
+    const open = minutesFromHHMM(day?.open) ?? OPEN_MINUTES;
+    const close = minutesFromHHMM(day?.close) ?? CLOSE_MINUTES;
+    if (startMinutes < open || endMinutes > close) return 'Bookings must fit within opening hours for this day.';
+  }
+  return null;
 }
 
 export async function tryCreateBooking(params: {
@@ -241,6 +411,8 @@ export async function tryCreateBooking(params: {
   gamerName?: string;
   gamerTag?: string;
   email?: string;
+  userId?: string;
+  playerCount?: number;
   walkIn?: boolean;
   reserve?: boolean;
 }): Promise<{ ok: true; booking: ReturnType<typeof getBooking> } | { ok: false; error: string }> {
@@ -269,6 +441,16 @@ export async function tryCreateBooking(params: {
     requestedRange.end > CLOSE_MINUTES
   ) {
     return { ok: false, error: 'Choose a valid time window within 10:30 AM to 11:30 PM.' };
+  }
+
+  const playerCount = Number.isInteger(params.playerCount) && (params.playerCount as number) >= 1 && (params.playerCount as number) <= 10
+    ? (params.playerCount as number)
+    : 1;
+  const bookingFee = BOOKING_FEE_PER_PLAYER * playerCount;
+
+  if (!params.walkIn) {
+    const block = await businessSettingsBlock(date, requestedRange.start, requestedRange.end);
+    if (block) return { ok: false, error: block };
   }
 
   const id = `AFTR-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
@@ -319,8 +501,8 @@ export async function tryCreateBooking(params: {
     }
 
     const { rows } = await client.query<BookingRow>(
-      `INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, station_id, station_name, date, time_slot, duration_hours, status, pass_pin, created_at, confirm_token)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+      `INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, user_id, station_id, station_name, date, time_slot, duration_hours, player_count, booking_fee, status, pass_pin, created_at, confirm_token, session_started_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
        RETURNING *`,
       [
         id,
@@ -328,15 +510,19 @@ export async function tryCreateBooking(params: {
         params.gamerName || null,
         params.gamerTag || null,
         params.email || null,
+        params.userId || null,
         stationId,
         stationName || null,
         date,
         slot,
         durationHours,
+        playerCount,
+        bookingFee,
         params.walkIn ? 'active' : params.reserve ? 'confirmed' : 'held',
         passPin,
         createdAt,
         confirmToken,
+        params.walkIn ? createdAt : null,
       ],
     );
 
@@ -507,18 +693,59 @@ export type UserRow = {
   phone: string | null;
   name: string;
   password_hash: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'owner';
   session_version: number;
   created_at: string;
 };
 
-export type UserSessionRow = Pick<UserRow, 'id' | 'email' | 'phone' | 'name' | 'role' | 'session_version'>;
+export type UserSessionRow = Pick<UserRow, 'id' | 'email' | 'phone' | 'name' | 'role' | 'session_version'> & {
+  permissions?: unknown;
+  is_banned?: boolean;
+};
 
 export async function findUserSession(id: string): Promise<UserSessionRow | undefined> {
   const pool = await ensureSchema();
   const { rows } = await pool.query<UserSessionRow>(
-    'SELECT id, email, phone, name, role, session_version FROM users WHERE id = $1 AND email IS NOT NULL',
+    'SELECT id, email, phone, name, role, session_version, permissions, is_banned FROM users WHERE id = $1 AND email IS NOT NULL',
     [id],
+  );
+  return rows[0];
+}
+
+export function makeReferralCode(): string {
+  return `AFTR${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+}
+
+export async function findUserByPhone(phone: string): Promise<UserRow | undefined> {
+  const pool = await ensureSchema();
+  const digits = phone.replace(/\D/g, '');
+  const { rows } = await pool.query<UserRow>('SELECT * FROM users WHERE phone = $1 ORDER BY created_at LIMIT 1', [digits]);
+  return rows[0];
+}
+
+export async function findUserIdByReferralCode(code: string): Promise<string | null> {
+  const pool = await ensureSchema();
+  const { rows } = await pool.query<{ id: string }>(
+    'SELECT id FROM users WHERE UPPER(referral_code) = UPPER($1) LIMIT 1',
+    [code.trim()],
+  );
+  return rows[0]?.id ?? null;
+}
+
+export async function createMobileUser(params: {
+  phone: string;
+  name: string;
+  referredBy?: string | null;
+}): Promise<UserRow> {
+  const pool = await ensureSchema();
+  const digits = params.phone.replace(/\D/g, '');
+  const id = `usr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const createdAt = new Date().toISOString();
+  const { rows } = await pool.query<UserRow>(
+    `INSERT INTO users (id, email, phone, name, password_hash, role, referral_code, referred_by, created_at)
+     VALUES ($1, $2, $3, $4, 'MOBILE_OTP_ONLY', 'user', $5, $6, $7)
+     RETURNING *`,
+    [id, `${digits}@mobile.playaftr.local`, digits, params.name, makeReferralCode(), params.referredBy ?? null, createdAt],
   );
   return rows[0];
 }
@@ -547,9 +774,9 @@ export async function findOrLinkGoogleUser(params: {
   const id = `usr_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 6)}`;
   const createdAt = new Date().toISOString();
   await pool.query(
-    `INSERT INTO users (id, email, name, password_hash, role, google_id, avatar_url, created_at)
-     VALUES ($1, $2, $3, $4, 'user', $5, $6, $7)`,
-    [id, params.email, params.name, 'GOOGLE_OAUTH_ONLY', params.googleId, params.avatarUrl || null, createdAt],
+    `INSERT INTO users (id, email, name, password_hash, role, google_id, avatar_url, referral_code, created_at)
+     VALUES ($1, $2, $3, $4, 'user', $5, $6, $7, $8)`,
+    [id, params.email, params.name, 'GOOGLE_OAUTH_ONLY', params.googleId, params.avatarUrl || null, makeReferralCode(), createdAt],
   );
   return {
     id,
@@ -574,16 +801,17 @@ export async function createUser(params: {
   phone?: string;
   name: string;
   passwordHash: string;
-  role?: 'user' | 'admin';
+  role?: 'user' | 'admin' | 'owner';
+  referredBy?: string | null;
 }): Promise<UserRow> {
   const pool = await ensureSchema();
   const id = `usr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   const createdAt = new Date().toISOString();
   const { rows } = await pool.query<UserRow>(
-    `INSERT INTO users (id, email, phone, name, password_hash, role, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO users (id, email, phone, name, password_hash, role, referral_code, referred_by, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING *`,
-    [id, params.email.trim().toLowerCase(), params.phone || null, params.name, params.passwordHash, params.role || 'user', createdAt],
+    [id, params.email.trim().toLowerCase(), params.phone || null, params.name, params.passwordHash, params.role || 'user', makeReferralCode(), params.referredBy ?? null, createdAt],
   );
   return rows[0];
 }

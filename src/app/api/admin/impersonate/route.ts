@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser, signSessionToken, verifySessionToken } from '@/lib/auth';
+import { isOwner } from '@/lib/rbac';
 import { findUserSession } from '@/lib/db';
 import { ensurePlatformSchema } from '@/lib/platform-db';
 
@@ -13,27 +14,25 @@ function getRequestMeta(req: NextRequest) {
   return { ip, userAgent };
 }
 
-function isOwner(user: { role: string; email: string } | null): boolean {
-  if (!user || user.role !== 'admin') return false;
-  const ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase();
-  return !ownerEmail || user.email.toLowerCase() === ownerEmail;
+function isImpersonationOwner(user: Parameters<typeof isOwner>[0]): boolean {
+  return isOwner(user);
 }
 
 export async function GET() {
   const actor = await getSessionUser();
-  if (!isOwner(actor)) {
+  if (!isImpersonationOwner(actor)) {
     return NextResponse.json({ error: 'Owner access required.' }, { status: 403 });
   }
   const pool = await ensurePlatformSchema();
   const res = await pool.query(
-    `SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC LIMIT 100`,
+    `SELECT id, name, email, role, is_banned, created_at FROM users ORDER BY created_at DESC LIMIT 100`,
   );
   return NextResponse.json({ users: res.rows });
 }
 
 export async function POST(req: NextRequest) {
   const actor = await getSessionUser();
-  if (!isOwner(actor) || !actor) {
+  if (!isImpersonationOwner(actor) || !actor) {
     return NextResponse.json({ error: 'Owner access required.' }, { status: 403 });
   }
 

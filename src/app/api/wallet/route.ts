@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
+import { hasPermission } from '@/lib/rbac';
 import { normalizeEmail } from '@/lib/auth-validation';
 import {
   adjustWallet,
+  createNotification,
   findUserIdByEmail,
   getUserProfile,
   listWalletTransactions,
@@ -19,8 +21,8 @@ export async function GET(req: NextRequest) {
 
     const requestedEmail = new URL(req.url).searchParams.get('email');
     if (requestedEmail) {
-      if (user.role !== 'admin') {
-        return NextResponse.json({ error: 'Admin access required.' }, { status: 403 });
+      if (!hasPermission(user, 'wallet:view')) {
+        return NextResponse.json({ error: 'Wallet access required.' }, { status: 403 });
       }
       const email = normalizeEmail(requestedEmail);
       if (!email) return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 });
@@ -46,20 +48,24 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/wallet — staff credit or debit. Customers cannot add money
-// themselves; top-ups happen at the front desk.
+// POST /api/wallet — staff credit/debit with a reason (recorded with staff
+// identity). Customers add money at the front desk; no payment gateway is
+// connected yet, so the site never credits a wallet on request alone.
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'admin') {
+
+    const body = await req.json().catch(() => null);
+    const amount = Number(body?.amount);
+
+    if (!hasPermission(user, 'wallet:edit')) {
       return NextResponse.json(
-        { error: 'Wallet top-ups are handled at the front desk.' },
+        { error: 'Wallet top-ups and adjustments are handled at the front desk. Your balance updates when staff record your payment.' },
         { status: 403 },
       );
     }
 
-    const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: 'Enter the wallet change.' }, { status: 400 });
     }
@@ -67,7 +73,6 @@ export async function POST(req: NextRequest) {
     const email = normalizeEmail((body as { email?: unknown }).email);
     if (!email) return NextResponse.json({ error: 'Enter a valid customer email.' }, { status: 400 });
 
-    const amount = Number((body as { amount?: unknown }).amount);
     if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > MAX_WALLET_AMOUNT) {
       return NextResponse.json(
         { error: `Enter a whole amount between ₹1 and ₹${MAX_WALLET_AMOUNT}.` },
@@ -96,6 +101,11 @@ export async function POST(req: NextRequest) {
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
+    await createNotification(
+      userId,
+      amount > 0 ? 'Wallet credited' : 'Wallet debited',
+      `₹${Math.abs(amount)} ${amount > 0 ? 'added to' : 'removed from'} your wallet. Balance: ₹${result.balance}.`,
+    ).catch(() => {});
     return NextResponse.json(result);
   } catch (error) {
     console.error('POST /api/wallet failed.', error);

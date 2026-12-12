@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
+import { hasPermission } from '@/lib/rbac';
 import {
   getCafeData,
   seedCafeDataIfEmpty,
@@ -33,8 +34,20 @@ export async function POST(req: NextRequest) {
 
     if (action !== 'seed') {
       const user = await getSessionUser();
-      if (!user || user.role !== 'admin') {
-        return NextResponse.json({ error: 'Admin access required.' }, { status: 403 });
+      const permissionByAction: Record<string, string> = {
+        upsertStation: 'stations:edit',
+        deleteStation: 'stations:delete',
+        upsertGame: 'games:edit',
+        deleteGame: 'games:delete',
+        upsertFoodItem: 'menu:edit',
+        deleteFoodItem: 'menu:delete',
+        upsertTournament: 'operations:edit',
+        deleteTournament: 'operations:delete',
+        setSetting: payload?.key === 'announcementText' ? 'banner:edit' : 'operations:edit',
+      };
+      const needed = permissionByAction[action];
+      if (!needed || !hasPermission(user, needed)) {
+        return NextResponse.json({ error: 'Admin access required for this change.' }, { status: 403 });
       }
     }
 

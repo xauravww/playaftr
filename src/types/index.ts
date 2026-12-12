@@ -13,7 +13,7 @@ export interface GamingStation {
     peripherals: string;
     seat: string;
   };
-  status: 'available' | 'occupied' | 'maintenance';
+  status: 'available' | 'occupied' | 'reserved' | 'maintenance';
   currentGamer?: string;
   activeUntil?: string;
   image: string;
@@ -52,6 +52,7 @@ export interface FoodItem {
   isSoldOut: boolean;
   description: string;
   tag: string;
+  stockQty?: number;
 }
 
 export interface BookingAddon {
@@ -95,7 +96,16 @@ export interface Reservation {
   durationHours: number;
   status: Booking['status'] | 'held';
   passPin: string | null;
+  created_at?: string;
   createdAt: string;
+  playerCount?: number;
+  bookingFee?: number;
+  sessionStartedAt?: string | null;
+  sessionPausedAt?: string | null;
+  sessionEndedAt?: string | null;
+  paymentMethod?: string | null;
+  receiptId?: string | null;
+  userId?: string | null;
 }
 
 export interface Tournament {

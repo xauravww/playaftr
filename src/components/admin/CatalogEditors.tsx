@@ -8,7 +8,7 @@ import { ActionButton, AdminInput, Feedback, panelClass, validatePrice, validate
 
 const options = (entries: Record<string, string>) => Object.entries(entries).map(([value, label]) => ({ value, label }));
 export const stationCategories = options({ 'god-pc': 'RTX 4090 PC', 'pro-pc': 'RTX 4070 PC', ps5: 'PS5 pod', 'sim-racing': 'Racing simulator', vr: 'VR booth', 'vip-lounge': 'Squad room' });
-export const stationStatuses = options({ available: 'Available', occupied: 'Occupied', maintenance: 'Maintenance' });
+export const stationStatuses = options({ available: 'Available', occupied: 'Occupied', reserved: 'Reserved', maintenance: 'Maintenance' });
 export const gameCategories = options({ fps: 'Shooter', racing: 'Racing', fighting: 'Fighting', 'battle-royale': 'Battle royale', 'rpg-aaa': 'Story & action', sports: 'Sports', party: 'Party' });
 export const foodCategories = options({ drinks: 'Drinks & coffee', bites: 'Sides', burgers: 'Burgers', combos: 'Combos' });
 
@@ -112,14 +112,20 @@ export function FoodEditor({ item, ...editor }: EditorProps<FoodItem>) {
   const [price, setPrice] = useState(item ? String(item.price) : '');
   const [tag, setTag] = useState(item?.tag ?? '');
   const [description, setDescription] = useState(item?.description ?? '');
+  const [stockQty, setStockQty] = useState(item?.stockQty !== undefined ? String(item.stockQty) : '');
   const [attempted, setAttempted] = useState(false);
   const nameError = validateRequired('an item name');
+  const stockError = (value: string): string | null => {
+    if (!value.trim()) return null;
+    return /^\d+$/.test(value.trim()) ? null : 'Enter a whole number, or leave blank for untracked stock.';
+  };
 
   function submit(event: FormEvent) {
     event.preventDefault();
     setAttempted(true);
-    if (editor.saving || nameError(name) || validatePrice(price)) return;
-    editor.save({ ...item, id: item?.id ?? newItemId('food'), name: name.trim(), category, price: Number(price), tag: tag.trim(), description: description.trim(), isPopular: item?.isPopular ?? false, isSoldOut: item?.isSoldOut ?? false });
+    if (editor.saving || nameError(name) || validatePrice(price) || stockError(stockQty)) return;
+    const qty = stockQty.trim() ? Number(stockQty) : undefined;
+    editor.save({ ...item, id: item?.id ?? newItemId('food'), name: name.trim(), category, price: Number(price), tag: tag.trim(), description: description.trim(), isPopular: item?.isPopular ?? false, isSoldOut: qty === 0 ? true : item?.isSoldOut ?? false, stockQty: qty });
   }
 
   return <Editor {...editor} submit={submit}>
@@ -127,6 +133,7 @@ export function FoodEditor({ item, ...editor }: EditorProps<FoodItem>) {
     <CustomSelect label="Category" value={category} onChange={(value) => setCategory(value as FoodItem['category'])} options={foodCategories} />
     <AdminInput label="Price (₹)" required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} validate={validatePrice} error={attempted ? validatePrice(price) ?? undefined : undefined} />
     <AdminInput label="Menu label (optional)" value={tag} onChange={(event) => setTag(event.target.value)} placeholder="e.g. Cold drink" />
+    <AdminInput label="Stock quantity (blank = untracked)" inputMode="numeric" value={stockQty} onChange={(event) => setStockQty(event.target.value)} validate={stockError} error={attempted ? stockError(stockQty) ?? undefined : undefined} placeholder="e.g. 24" />
     <div className="sm:col-span-2"><Textarea label="Description (optional)" value={description} onChange={setDescription} rows={2} /></div>
   </Editor>;
 }
