@@ -30,7 +30,8 @@ function Brand({ brandRef }: { brandRef?: Ref<HTMLAnchorElement> }) {
   );
 }
 
-function BookLink({ current, inDrawer = false, onNavigate, label = 'Book a slot', shortLabel }: {
+function BookLink({ href = '/book', current, inDrawer = false, onNavigate, label = 'Book a slot', shortLabel }: {
+  href?: string;
   current: boolean;
   inDrawer?: boolean;
   onNavigate?: ComponentProps<typeof Link>['onNavigate'];
@@ -39,7 +40,7 @@ function BookLink({ current, inDrawer = false, onNavigate, label = 'Book a slot'
 }) {
   return (
     <Link
-      href="/book"
+      href={href}
       aria-label={label}
       aria-current={current ? 'page' : undefined}
       onNavigate={onNavigate}
@@ -263,7 +264,7 @@ function Navigation({ pathname }: { pathname: string }) {
                 )}
               </div>
             ) : (
-              <BookLink current={isCurrent('/book')} label={labels.book} shortLabel={labels.bookShort} />
+              <BookLink href="/account?next=/book" current={isCurrent('/book')} label={labels.book} shortLabel={labels.bookShort} />
             )}
             <LanguageToggle compact />
             {businessOpen !== null && (
@@ -312,7 +313,7 @@ function Navigation({ pathname }: { pathname: string }) {
                   </li>
                 ))}
               </ul>
-              <BookLink current={isCurrent('/book')} inDrawer label={labels.book} onNavigate={() => closeForLink('/book')} />
+              <BookLink href={user ? '/book' : '/account?next=/book'} current={isCurrent('/book')} inDrawer label={labels.book} onNavigate={() => closeForLink('/book')} />
               <Link href="/admin" prefetch={false} onNavigate={() => closeForLink('/admin')} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-(--ink-black)/75 hover:bg-(--ink-black)/8 ${focusRing}`}>
                 <Shield size={16} aria-hidden="true" /> {labels.staffConsole}
               </Link>

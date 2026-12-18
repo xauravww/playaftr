@@ -38,6 +38,7 @@ export default function Footer() {
               <p className="mb-1 text-sm font-bold">{t(label)}</p>
               <ul className="text-sm text-(--bg-paper)/75">
                 {paths.map((path) => <li key={path}><Link href={path} className="inline-flex min-h-11 items-center rounded hover:text-(--acid-lime)">{t(publicPages[path].label)}</Link></li>)}
+                {label === 'Explore' && <li><Link href="/account" className="inline-flex min-h-11 items-center rounded hover:text-(--acid-lime)">{t('Account')}</Link></li>}
               </ul>
             </div>
           ))}

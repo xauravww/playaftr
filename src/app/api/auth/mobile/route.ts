@@ -116,6 +116,9 @@ export async function POST(req: NextRequest) {
       const name = typeof body?.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 80) : 'Player';
       const referralCode = typeof body?.referralCode === 'string' ? body.referralCode.trim() : undefined;
       const referredBy = referralCode ? await findUserIdByReferralCode(referralCode).catch(() => null) : null;
+      if (referralCode && !referredBy) {
+        return NextResponse.json({ error: 'Referral code not found. Check the code and try again.' }, { status: 400 });
+      }
       const created = await createMobileUser({ phone, name, referredBy });
       await grantReferralBonus(referralCode, created.id);
       return startSession(created, 201);
@@ -131,6 +134,9 @@ export async function POST(req: NextRequest) {
       }
       const referralCode = typeof body?.referralCode === 'string' ? body.referralCode.trim() : undefined;
       const referredBy = referralCode ? await findUserIdByReferralCode(referralCode).catch(() => null) : null;
+      if (referralCode && !referredBy) {
+        return NextResponse.json({ error: 'Referral code not found. Check the code and try again.' }, { status: 400 });
+      }
       const created = await createMobileUser({ phone, name, referredBy });
       await grantReferralBonus(referralCode, created.id);
       return startSession(created, 201);

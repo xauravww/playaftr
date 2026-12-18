@@ -66,9 +66,18 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [referralCode, setReferralCode] = useState('');
+  const [noReferral, setNoReferral] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [attempted, setAttempted] = useState(false);
+
+  const getNextPath = () => {
+    const raw = new URLSearchParams(window.location.search).get('next');
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
+    if (raw === `${window.location.pathname}${window.location.search}`) return null;
+    return raw;
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -77,7 +86,7 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
     params.delete('authError');
     const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
     window.history.replaceState({}, '', nextUrl);
-    Promise.resolve().then(() => setError(authError));
+    Promise.resolve().then(() => setError(t(authError)));
   }, []);
 
   useEffect(() => {
@@ -86,7 +95,13 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
       .then((res) => (res.ok ? res.json() : { user: null }))
       .then((data) => {
         if (!cancelled) {
-          setUser(data.user || null);
+          const nextUser = data.user || null;
+          const next = nextUser ? getNextPath() : null;
+          if (next) {
+            window.location.assign(next);
+            return;
+          }
+          setUser(nextUser);
           setChecking(false);
         }
       })
@@ -140,7 +155,7 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
     setSubmitting(true);
     try {
       const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
-      const payload = mode === 'login' ? { email, password } : { name, email, password };
+      const payload = mode === 'login' ? { email, password } : { name, email, password, referralCode: referralCode.trim() };
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -150,7 +165,9 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
       if (!res.ok) {
         setError(t(data.error || 'Authentication failed.'));
       } else {
-        setUser(data.user);
+        const next = getNextPath();
+        if (next) window.location.assign(next);
+        else setUser(data.user);
       }
     } catch {
       setError(t('Network error. Please try again.'));
@@ -166,7 +183,7 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
       const res = await fetch('/api/auth/mobile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, phone: mobilePhone, code: otpCode, name: mobileName }),
+        body: JSON.stringify({ action, phone: mobilePhone, code: otpCode, name: mobileName, referralCode: referralCode.trim() || undefined }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -177,7 +194,9 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
         setOtpSent(true);
         setError(data.devCode ? t(`Dev code: ${data.devCode}`, `डेव कोड: ${data.devCode}`) : t('Code sent. Enter the 6-digit code below.'));
       } else {
-        setUser(data.user);
+        const next = getNextPath();
+        if (next) window.location.assign(next);
+        else setUser(data.user);
       }
     } catch {
       setError(t('Network error. Please try again.'));
@@ -232,42 +251,65 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
 
   if (!user) {
     const passwordError = mode === 'register' ? newPasswordError : validatePassword;
-    const googleSignIn = () => {
+    const googleSignIn = async () => {
+      setError('');
+      try {
+        const res = await fetch('/api/auth/google/status');
+        const data = await res.json().catch(() => ({}));
+        if (!data.configured) {
+          setError(t('Google Sign-In is not configured on this server.'));
+          return;
+        }
+      } catch {
+        setError(t('Network error. Please try again.'));
+        return;
+      }
       const next = encodeURIComponent(window.location.pathname + window.location.search);
       window.location.href = `/api/auth/google?next=${next}`;
     };
     const mobileDigits = mobilePhone.replace(/\D/g, '');
+    const referralReady = mode !== 'register' || noReferral || referralCode.trim().length > 0;
 
     return (
       <div className={compact ? 'flex w-full justify-center' : 'flex min-h-[60vh] w-full items-center justify-center px-4'}>
         <AuthCard titleId={headingId}>
           <h2 id={headingId} className="font-dela text-2xl leading-tight sm:text-3xl">{mode === 'login' ? t('Sign in') : t('Create an account')}</h2>
-          <p className="mt-2 text-sm text-(--ink-black)/75">{mode === 'login' ? t('Use your PlayAftr account to reserve a slot.') : t('Enter your details to continue to the booking form.')}</p>
+          <p className="mt-2 text-sm text-(--ink-black)/75">{showOptions ? t('Choose how you want to continue.') : mode === 'login' ? t('Use your PlayAftr account to reserve a slot.') : t('Enter your details to continue to the booking form.')}</p>
 
-          <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-5 space-y-4">
-            {error && !showOptions && <AuthError>{error}</AuthError>}
-            {mode === 'register' && (
-              <Input id="user-name" label={t('Name')} name="displayName" labelClassName={fieldLabel} className={fieldClass} autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} validate={(value) => value.trim() ? null : 'Enter your name.'} error={attempted && !name.trim() ? t('Enter your name.') : undefined} disabled={submitting} />
-            )}
-            <Input id="user-email" label={t('Email')} name="email" labelClassName={fieldLabel} className={fieldClass} type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted && validateEmail(email) ? t('Enter a valid email address.') : undefined} disabled={submitting} />
-            <Input key={mode} id="user-password" label={t('Password')} name="password" labelClassName={fieldLabel} className={fieldClass} type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required placeholder={mode === 'register' ? t('At least 8 characters') : undefined} value={password} onChange={(event) => setPassword(event.target.value)} validate={passwordError} error={attempted && passwordError(password) ? t(passwordError(password) ?? '') : undefined} disabled={submitting} />
-            {mode === 'login' && <Link href="/forgot-password" className={recoveryLink}>{t('Forgot password?')}</Link>}
-            <Button type="submit" variant="acid" fullWidth disabled={submitting} className={submitStyle}>
-              {submitting && <Loader2 size={17} className="motion-safe:animate-spin" aria-hidden="true" />}
-              {mode === 'login' ? (submitting ? t('Signing in…') : t('Sign in')) : (submitting ? t('Creating account…') : t('Create account'))}
-            </Button>
-            {mode === 'register' && (
-              <nav aria-label={t('Account policies')} className="flex flex-wrap gap-x-4 text-sm">
-                <Link href="/terms" className={recoveryLink}>{t('Terms of use')}</Link>
-                <Link href="/privacy" className={recoveryLink}>{t('Privacy policy')}</Link>
-              </nav>
-            )}
-          </form>
+          {mode === 'register' && (
+            <div className="mt-5 space-y-2">
+              <Input id="user-referral" label={t('Referral code')} name="referralCode" labelClassName={fieldLabel} className={fieldClass} autoComplete="off" placeholder={t('Enter referral code')} value={referralCode} onChange={(event) => { setReferralCode(event.target.value.toUpperCase()); if (event.target.value.trim()) setNoReferral(false); }} disabled={submitting || mobileBusy} />
+              <label className="flex cursor-pointer items-start gap-2 text-sm text-(--ink-black)/80">
+                <input type="checkbox" checked={noReferral} onChange={(event) => { setNoReferral(event.target.checked); if (event.target.checked) setReferralCode(''); }} disabled={submitting || mobileBusy} className="mt-0.5 size-4 shrink-0 accent-(--ink-black)" />
+                <span>{t('Continue without referral code')}</span>
+              </label>
+            </div>
+          )}
 
-          {showOptions && (
-            <div id={optionsId} className="mt-4 space-y-4 rounded-lg border border-(--ink-black)/15 p-4">
-              {error && showOptions && <AuthError>{error}</AuthError>}
-              <Button type="button" variant="secondary" fullWidth disabled={submitting} className={submitStyle} onClick={googleSignIn}>
+          {!showOptions ? (
+            <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-5 space-y-4">
+              {error && <AuthError>{error}</AuthError>}
+              {mode === 'register' && (
+                <Input id="user-name" label={t('Name')} name="displayName" labelClassName={fieldLabel} className={fieldClass} autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} validate={(value) => value.trim() ? null : 'Enter your name.'} error={attempted && !name.trim() ? t('Enter your name.') : undefined} disabled={submitting} />
+              )}
+              <Input id="user-email" label={t('Email')} name="email" labelClassName={fieldLabel} className={fieldClass} type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} validate={validateEmail} error={attempted && validateEmail(email) ? t('Enter a valid email address.') : undefined} disabled={submitting} />
+              <Input key={mode} id="user-password" label={t('Password')} name="password" labelClassName={fieldLabel} className={fieldClass} type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required placeholder={mode === 'register' ? t('At least 8 characters') : undefined} value={password} onChange={(event) => setPassword(event.target.value)} validate={passwordError} error={attempted && passwordError(password) ? t(passwordError(password) ?? '') : undefined} disabled={submitting} />
+              {mode === 'login' && <Link href="/forgot-password" className={recoveryLink}>{t('Forgot password?')}</Link>}
+              <Button type="submit" variant="acid" fullWidth disabled={submitting || !referralReady} className={submitStyle}>
+                {submitting && <Loader2 size={17} className="motion-safe:animate-spin" aria-hidden="true" />}
+                {mode === 'login' ? (submitting ? t('Signing in…') : t('Sign in')) : (submitting ? t('Creating account…') : t('Create account'))}
+              </Button>
+              {mode === 'register' && (
+                <nav aria-label={t('Account policies')} className="flex flex-wrap gap-x-4 text-sm">
+                  <Link href="/terms" className={recoveryLink}>{t('Terms of use')}</Link>
+                  <Link href="/privacy" className={recoveryLink}>{t('Privacy policy')}</Link>
+                </nav>
+              )}
+            </form>
+          ) : (
+            <div id={optionsId} className="mt-5 space-y-4 rounded-lg border border-(--ink-black)/15 p-4">
+              {error && <AuthError>{error}</AuthError>}
+              <Button type="button" variant="secondary" fullWidth disabled={submitting || !referralReady} className={submitStyle} onClick={() => void googleSignIn()}>
                 {t('Continue with Google')}
               </Button>
               <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-(--ink-black)/50">
@@ -283,17 +325,12 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
                 <Input label={t('6-digit code')} labelClassName={fieldLabel} className={fieldClass} inputMode="numeric" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} validate={(v) => /^\d{6}$/.test(v) ? null : t('Enter the 6-digit code.')} disabled={mobileBusy} />
               )}
               {!otpSent ? (
-                <Button type="button" variant="primary" fullWidth className={submitStyle} disabled={mobileBusy || !/^\d{10}$/.test(mobileDigits)} onClick={() => void mobileRequest('request')}>
+                <Button type="button" variant="primary" fullWidth className={submitStyle} disabled={mobileBusy || !referralReady || !/^\d{10}$/.test(mobileDigits) || (mode === 'register' && !mobileName.trim())} onClick={() => void mobileRequest('request')}>
                   {mobileBusy ? t('Sending…') : t('Send OTP')}
                 </Button>
               ) : (
                 <Button type="button" variant="primary" fullWidth className={submitStyle} disabled={mobileBusy || !/^\d{6}$/.test(otpCode)} onClick={() => void mobileRequest('verify')}>
                   {mobileBusy ? t('Verifying…') : t('Verify and sign in')}
-                </Button>
-              )}
-              {!otpSent && mode === 'register' && (
-                <Button type="button" variant="secondary" fullWidth className={submitStyle} disabled={mobileBusy || !mobileName.trim() || !/^\d{10}$/.test(mobileDigits)} onClick={() => void mobileRequest('quick')}>
-                  {mobileBusy ? t('Creating…') : t('Create account with mobile')}
                 </Button>
               )}
             </div>
@@ -305,7 +342,7 @@ export function AuthGate({ requireAdmin = false, compact = false, children }: Au
                 {mode === 'login' ? t('New here? Create an account') : t('Already have an account? Sign in')}
               </FormButton>
               <FormButton variant="ghost" size="sm" aria-expanded={showOptions} aria-controls={optionsId} onClick={() => { setShowOptions((current) => !current); setError(''); }} className="px-1! underline decoration-(--ink-black)/35 underline-offset-4">
-                {t('Other options')} <ChevronDown size={15} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${showOptions ? 'rotate-180' : ''}`} />
+                {showOptions ? t('Use email instead') : <>{t('Other options')} <ChevronDown size={15} aria-hidden="true" /></>}
               </FormButton>
             </div>
           </div>

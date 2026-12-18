@@ -12,7 +12,7 @@ const fieldLabel = 'mb-1.5 block text-sm font-semibold';
 const fieldStyle = 'font-(family-name:--font-space)! text-base! font-medium!';
 const submitStyle = 'font-(family-name:--font-space)! font-bold normal-case! tracking-normal!';
 const linkStyle = 'inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-semibold underline decoration-(--ink-black)/35 underline-offset-4 hover:decoration-current';
-const signInPath = (staff: boolean) => staff ? '/admin' : '/book';
+const signInPath = (staff: boolean) => staff ? '/admin' : '/account';
 const requestPath = (staff: boolean) => staff ? '/forgot-password?from=staff' : '/forgot-password';
 const emailError = (email: string) => normalizeEmail(email) ? null : 'Enter a valid email address.';
 

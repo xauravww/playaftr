@@ -26,6 +26,9 @@ export async function POST(req: NextRequest) {
 
     const referralCode = typeof body?.referralCode === 'string' ? body.referralCode.trim() : '';
     const referredBy = referralCode ? await findUserIdByReferralCode(referralCode).catch(() => null) : null;
+    if (referralCode && !referredBy) {
+      return NextResponse.json({ error: 'Referral code not found. Check the code and try again.' }, { status: 400 });
+    }
 
     const user = await createUser({
       email,
