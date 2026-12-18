@@ -28,11 +28,12 @@ function Brand({ brandRef }: { brandRef?: Ref<HTMLAnchorElement> }) {
   );
 }
 
-function BookLink({ current, inDrawer = false, onNavigate, label = 'Book a slot' }: {
+function BookLink({ current, inDrawer = false, onNavigate, label = 'Book a slot', shortLabel }: {
   current: boolean;
   inDrawer?: boolean;
   onNavigate?: ComponentProps<typeof Link>['onNavigate'];
   label?: string;
+  shortLabel?: string;
 }) {
   return (
     <Link
@@ -42,7 +43,14 @@ function BookLink({ current, inDrawer = false, onNavigate, label = 'Book a slot'
       onNavigate={onNavigate}
       className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg border-2 px-2.5 text-sm font-bold motion-safe:transition-colors sm:px-3.5 ${inDrawer ? `w-full border-(--ink-black) bg-(--acid-lime) text-(--ink-black) ${focusRing}` : current ? 'border-(--acid-lime)/70 text-(--acid-lime) hover:bg-white/10' : 'border-(--acid-lime) bg-(--acid-lime) text-(--ink-black) hover:bg-[#c5db1c]'}`}
     >
-      <span>{label}</span>
+      {shortLabel && !inDrawer ? (
+        <>
+          <span className="sm:hidden">{shortLabel}</span>
+          <span className="hidden sm:inline">{label}</span>
+        </>
+      ) : (
+        <span>{label}</span>
+      )}
       <ArrowRight size={16} className={inDrawer ? 'shrink-0' : 'hidden shrink-0 sm:block'} aria-hidden="true" />
     </Link>
   );
@@ -117,7 +125,7 @@ function Navigation({ pathname }: { pathname: string }) {
   useEffect(() => {
     if (!open) return;
 
-    const desktop = window.matchMedia('(min-width: 48rem)');
+    const desktop = window.matchMedia('(min-width: 64rem)');
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus({ preventScroll: true });
@@ -170,7 +178,7 @@ function Navigation({ pathname }: { pathname: string }) {
         <nav aria-label="Main navigation" className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8">
           <Brand brandRef={brandRef} />
 
-          <ul className="hidden min-w-0 items-center gap-0.5 md:flex lg:gap-1">
+          <ul className="hidden min-w-0 items-center gap-0.5 lg:flex lg:gap-1">
             {pages.map(({ href, key }) => (
               <li key={href}>
                 <Link
@@ -185,6 +193,12 @@ function Navigation({ pathname }: { pathname: string }) {
           </ul>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {!user && (
+              <Link href="/admin" prefetch={false} aria-label={labels.staffConsole} title={labels.staffConsole} className="hidden min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-(--bg-paper)/75 hover:bg-white/10 hover:text-(--bg-paper) md:inline-flex">
+                <Shield size={16} aria-hidden="true" />
+                <span className="hidden xl:inline">{labels.staff}</span>
+              </Link>
+            )}
             {user ? (
               <div ref={userMenuRef} className="relative">
                 <button
@@ -195,7 +209,7 @@ function Navigation({ pathname }: { pathname: string }) {
                   className="inline-flex min-h-11 items-center gap-2 rounded-lg border-2 border-(--acid-lime) bg-(--acid-lime) px-3 text-sm font-bold text-(--ink-black) hover:bg-[#c5db1c]"
                 >
                   <User size={16} aria-hidden="true" />
-                  <span className="max-w-28 truncate">{user.name}</span>
+                  <span className="hidden max-w-24 truncate sm:inline">{user.name}</span>
                   <ChevronDown size={15} aria-hidden="true" />
                 </button>
                 {userMenuOpen && (
@@ -247,28 +261,23 @@ function Navigation({ pathname }: { pathname: string }) {
                 )}
               </div>
             ) : (
-              <>
-                <Link href="/admin" prefetch={false} aria-label={labels.staffConsole} className="hidden min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-(--bg-paper)/75 hover:bg-white/10 hover:text-(--bg-paper) md:inline-flex">
-                  <Shield size={16} aria-hidden="true" /> Staff
-                </Link>
-                <BookLink current={isCurrent('/book')} label={labels.book} />
-              </>
+              <BookLink current={isCurrent('/book')} label={labels.book} shortLabel={labels.bookShort} />
             )}
-            <LanguageToggle lang={lang} onChange={(next) => { setLang(next); saveLang(next); }} />
+            <LanguageToggle compact lang={lang} onChange={(next) => { setLang(next); saveLang(next); }} />
             {businessOpen !== null && (
-              <span className="hidden items-center gap-1.5 text-xs font-bold text-(--bg-paper)/80 lg:inline-flex" role="status">
+              <span className="hidden items-center gap-1.5 text-xs font-bold text-(--bg-paper)/80 xl:inline-flex" role="status">
                 <span aria-hidden="true" className={`size-2 rounded-full ${businessOpen ? 'bg-(--acid-lime)' : 'bg-red-400'}`} />
                 {businessOpen ? (lang === 'hi' ? 'अभी खुला है' : 'Open now') : (lang === 'hi' ? 'बंद है' : 'Closed')}
               </span>
             )}
-            <Button ref={triggerRef} variant="ghost" size="sm" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} aria-controls={menuId} className="min-h-11! w-11 shrink-0 border-(--bg-paper)/35! p-0! text-(--bg-paper)! hover:bg-white/10! md:hidden">
+            <Button ref={triggerRef} variant="ghost" size="sm" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} aria-controls={menuId} className="min-h-11! w-11 shrink-0 border-(--bg-paper)/35! p-0! text-(--bg-paper)! hover:bg-white/10! lg:hidden">
               <Menu size={20} aria-hidden="true" />
             </Button>
           </div>
         </nav>
       </header>
 
-      <div aria-hidden={!open} inert={!open} className={`fixed inset-0 z-[70] overflow-hidden md:hidden ${open ? '' : 'pointer-events-none'}`}>
+      <div aria-hidden={!open} inert={!open} className={`fixed inset-0 z-[70] overflow-hidden lg:hidden ${open ? '' : 'pointer-events-none'}`}>
         <div onClick={() => closeMenu()} aria-hidden="true" data-menu-backdrop className={`absolute inset-0 bg-(--ink-black)/65 transition-opacity duration-200 motion-reduce:transition-none ${open ? 'opacity-100' : 'opacity-0'}`} />
         <div
           id={menuId}
