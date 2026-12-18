@@ -15,11 +15,11 @@ export default function LocationSection() {
         <dl className="grid min-w-0 gap-5 p-5 sm:p-6">
           <div className="flex items-start gap-3">
             <MapPin size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <div><dt className="font-bold">{t('Address')}</dt><dd className="mt-1 text-sm leading-relaxed text-(--ink-black)/75">{PLACE_ADDRESS}</dd></div>
+            <div><dt className="font-bold">{t('Address')}</dt><dd className="mt-1 text-sm leading-relaxed text-(--ink-black)/75">{t(PLACE_ADDRESS)}</dd></div>
           </div>
           <div className="flex items-start gap-3">
             <Clock size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <div><dt className="font-bold">{t('Opening hours')}</dt><dd className="mt-1 text-sm text-(--ink-black)/75">{t(`${OPENING_HOURS}, every day`, `${OPENING_HOURS}, रोज़ाना`)}</dd></div>
+            <div><dt className="font-bold">{t('Opening hours')}</dt><dd className="mt-1 text-sm text-(--ink-black)/75">{t(`${OPENING_HOURS}, every day`, `${t(OPENING_HOURS)}, रोज़ाना`)}</dd></div>
           </div>
         </dl>
         <div className="flex min-w-0 flex-col items-start justify-center p-5 sm:p-6">

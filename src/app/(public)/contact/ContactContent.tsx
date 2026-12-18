@@ -19,11 +19,11 @@ export default function ContactContent() {
           <dl className="divide-y divide-(--ink-black)/15 px-5 sm:px-6">
             <div className="flex gap-3 py-4">
               <MapPin size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <div><dt className="font-bold">{t('Address')}</dt><dd className="mt-1 text-sm leading-relaxed text-(--ink-black)/75">{PLACE_ADDRESS}</dd></div>
+              <div><dt className="font-bold">{t('Address')}</dt><dd className="mt-1 text-sm leading-relaxed text-(--ink-black)/75">{t(PLACE_ADDRESS)}</dd></div>
             </div>
             <div className="flex gap-3 py-4">
               <Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <div><dt className="font-bold">{t('Opening hours')}</dt><dd className="mt-1 text-sm text-(--ink-black)/75">{t(`${OPENING_HOURS}, every day`, `${OPENING_HOURS}, रोज़ाना`)}</dd></div>
+              <div><dt className="font-bold">{t('Opening hours')}</dt><dd className="mt-1 text-sm text-(--ink-black)/75">{t(`${OPENING_HOURS}, every day`, `${t(OPENING_HOURS)}, रोज़ाना`)}</dd></div>
             </div>
           </dl>
           <div className="flex flex-wrap gap-3 border-t border-(--ink-black)/15 p-5 sm:px-6">

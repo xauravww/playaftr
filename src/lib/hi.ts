@@ -509,6 +509,9 @@ export const HI: Record<string, string> = {
   '12 Drivers, Fastest Lap Battle': '12 ड्राइवर, फ़ास्टेस्ट लैप बैटल',
   'SIM RACING': 'सिम रेसिंग',
   'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 10:30 AM TO 11:30 PM : BOOK ONLINE OR WALK IN': 'PLAYAFTR गेमिंग कैफ़े : RTX 4090 PC, PS5 पॉड, रेसिंग सिम : खुला 10:30 AM से 11:30 PM : ऑनलाइन बुक करें या आकर खेलें',
+  'PLAYAFTR GAMING CAFE : RTX 4090 PCS, PS5 PODS, RACING SIMS : OPEN 10:30 AM TO 11:30 PM DAILY : BOOK ONLINE OR WALK IN': 'PLAYAFTR गेमिंग कैफ़े : RTX 4090 PC, PS5 पॉड, रेसिंग सिम : रोज़ 10:30 AM से 11:30 PM तक खुला : ऑनलाइन बुक करें या आकर खेलें',
+  '1st Floor, Sarah Tower, near Mata Chintpurni Mandir, Sector 5, Gurgaon 122001': 'पहली मंज़िल, सारा टावर, माता चिंतपूर्णी मंदिर के पास, सेक्टर 5, गुरुग्राम 122001',
+  '10:30 AM to 11:30 PM': '10:30 AM से 11:30 PM',
 
   // Photo alt text
   'Black bean bags and three wall mounted TVs in the console area': 'कंसोल एरिया में काले बीन बैग और दीवार पर लगे तीन टीवी',

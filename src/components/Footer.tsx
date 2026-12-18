@@ -24,8 +24,8 @@ export default function Footer() {
             <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-(--acid-lime) font-dela text-base text-(--ink-black)">P</span>
             <span className="font-dela text-base">PLAYAFTR</span>
           </Link>
-          <address className="mt-2 max-w-sm text-sm leading-relaxed text-(--bg-paper)/75 not-italic">{PLACE_ADDRESS}</address>
-          <p className="mt-1 text-sm text-(--bg-paper)/75">{t(`Open ${OPENING_HOURS} daily`, `रोज़ाना ${OPENING_HOURS} खुला`)}</p>
+          <address className="mt-2 max-w-sm text-sm leading-relaxed text-(--bg-paper)/75 not-italic">{t(PLACE_ADDRESS)}</address>
+          <p className="mt-1 text-sm text-(--bg-paper)/75">{t(`Open ${OPENING_HOURS} daily`, `रोज़ाना ${t(OPENING_HOURS)} खुला`)}</p>
           <div className="mt-2 flex flex-wrap gap-x-4 text-sm font-semibold">
             <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded hover:text-(--acid-lime)"><MessageCircle size={16} aria-hidden="true" /> WhatsApp</a>
             <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded hover:text-(--acid-lime)"><AtSign size={16} aria-hidden="true" /> Instagram</a>

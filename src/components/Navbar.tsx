@@ -321,9 +321,9 @@ function Navigation({ pathname }: { pathname: string }) {
             <div className="mt-4 space-y-2 border-t border-(--ink-black)/25 pt-3 text-sm">
               <a href={GOOGLE_MAPS_URL} target="_blank" rel="noreferrer" className={`flex min-h-11 items-start gap-2 rounded-lg px-2 py-2 text-sm font-semibold hover:bg-(--ink-black)/8 ${focusRing}`}>
                 <MapPin size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
-                <span>{PLACE_ADDRESS}</span><ArrowUpRight size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span>{t(PLACE_ADDRESS)}</span><ArrowUpRight size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
               </a>
-              <p className="flex items-center gap-2 px-2 text-sm text-(--ink-black)/75"><Clock size={17} aria-hidden="true" className="shrink-0" /> {t(`Open ${OPENING_HOURS} daily`, `रोज़ाना ${OPENING_HOURS} खुला`)}</p>
+              <p className="flex items-center gap-2 px-2 text-sm text-(--ink-black)/75"><Clock size={17} aria-hidden="true" className="shrink-0" /> {t(`Open ${OPENING_HOURS} daily`, `रोज़ाना ${t(OPENING_HOURS)} खुला`)}</p>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-(--ink-black)/35 bg-white px-1.5 text-xs font-bold hover:bg-(--acid-lime)/35 ${focusRing}`}>
                   <MessageCircle size={16} aria-hidden="true" className="shrink-0" /> WhatsApp
