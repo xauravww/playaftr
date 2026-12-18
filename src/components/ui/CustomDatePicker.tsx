@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FormButton } from './FormControls';
 import { pickerPosition } from './picker-position';
-import { formatShortDate } from '@/lib/format';
+import { dateLocale, formatShortDate } from '@/lib/format';
 import { getCafeClock } from '@/lib/slots';
 import { useLang, useT } from '@/context/LangContext';
 
@@ -18,8 +18,6 @@ interface CustomDatePickerProps {
   disabled?: boolean;
 }
 
-const fullDate = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const monthTitle = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const monthOf = (date: string) => new Date(`${date.slice(0, 7)}-01T00:00:00Z`);
 const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const hindiWeekdays = ['र', 'सो', 'मं', 'बु', 'गु', 'शु', 'श'];
@@ -28,6 +26,9 @@ const squareControl = 'h-11 w-full rounded-md! border-0! px-0! py-0! text-sm! fo
 export function CustomDatePicker({ value, onChange, min, className = '', label, disabled }: CustomDatePickerProps) {
   const t = useT();
   const { lang } = useLang();
+  const locale = dateLocale();
+  const fullDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const monthTitle = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const id = useId();
   const [month, setMonth] = useState<Date | null>(null);
   const [position, setPosition] = useState<CSSProperties>({});

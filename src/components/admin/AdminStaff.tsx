@@ -20,6 +20,7 @@ import {
 } from './admin-ui';
 import { errorMessage } from './admin-request';
 import { useT } from '@/context/LangContext';
+import { dateLocale } from '@/lib/format';
 
 const ALL_PERMISSIONS = [
   {
@@ -332,7 +333,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
         <div className={`${panelClass} divide-y divide-(--ink-black)/15`}>
           {[
             [t('Log ID'), selectedLog.id],
-            [t('Timestamp'), new Date(selectedLog.created_at).toLocaleString()],
+            [t('Timestamp'), new Date(selectedLog.created_at).toLocaleString(dateLocale())],
             [t('Staff'), `${selectedLog.staff_name}${selectedLog.staff_email ? ` (${selectedLog.staff_email})` : ''} · ${selectedLog.staff_id}`],
             [t('Action'), selectedLog.action],
             [t('Details'), selectedLog.details],
@@ -423,7 +424,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
             {shifts.slice(0, 8).map((shift) => (
               <li key={shift.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                 <span className="font-semibold">{shift.staff_name || t('Staff')} · {shift.date}</span>
-                <span className="tabular-nums text-(--ink-black)/75">{new Date(shift.clock_in).toLocaleTimeString()} {t('to')} {shift.clock_out ? new Date(shift.clock_out).toLocaleTimeString() : t('still in')}</span>
+                <span className="tabular-nums text-(--ink-black)/75">{new Date(shift.clock_in).toLocaleTimeString(dateLocale())} {t('to')} {shift.clock_out ? new Date(shift.clock_out).toLocaleTimeString(dateLocale()) : t('still in')}</span>
               </li>
             ))}
           </ul>
@@ -726,7 +727,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                      <StatusBadge tone="neutral">{new Date(log.created_at).toLocaleString()}</StatusBadge>
+                      <StatusBadge tone="neutral">{new Date(log.created_at).toLocaleString(dateLocale())}</StatusBadge>
                       <ActionButton
                         type="button"
                         variant="ghost"

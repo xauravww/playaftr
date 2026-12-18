@@ -16,6 +16,7 @@ import {
   panelClass,
 } from '@/components/admin/admin-ui';
 import { useT } from '@/context/LangContext';
+import { dateLocale } from '@/lib/format';
 
 type WalletTx = { id: string; amount: number; type: string; reason?: string | null; created_at: string };
 type NotificationRow = { id: string; title: string; message: string; created_at: string; is_read?: boolean };
@@ -219,7 +220,7 @@ function AccountDashboard({ user, onLogout }: { user: AuthUser; onLogout: () => 
           <p className="truncate font-bold">{name || user.name}</p>
           <p className="truncate text-xs text-(--ink-black)/70">{user.email}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <StatusBadge tone="live">{tier.toUpperCase()}</StatusBadge>
+            <StatusBadge tone="live">{t(tier.toUpperCase())}</StatusBadge>
             <StatusBadge tone="neutral">{t(`${loyaltyPoints} pts`, `${loyaltyPoints} पॉइंट`)}</StatusBadge>
             <StatusBadge tone="neutral">{formatRupees(balance)}</StatusBadge>
           </div>
@@ -263,7 +264,7 @@ function AccountDashboard({ user, onLogout }: { user: AuthUser; onLogout: () => 
                 <div>
                   <p className="text-xs font-bold tracking-widest text-(--bg-paper)/60">{t('PLAYAFTR MEMBER CARD')}</p>
                   <p className="mt-2 font-dela text-xl">{gamerTag || t('SET YOUR GAMER TAG')}</p>
-                  <p className="mt-1 text-sm text-(--bg-paper)/75">{name || user.name} · {tier.toUpperCase()} · {t(`${loyaltyPoints} points`, `${loyaltyPoints} पॉइंट`)}</p>
+                  <p className="mt-1 text-sm text-(--bg-paper)/75">{name || user.name} · {t(tier.toUpperCase())} · {t(`${loyaltyPoints} points`, `${loyaltyPoints} पॉइंट`)}</p>
                 </div>
                 {avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -348,7 +349,7 @@ function AccountDashboard({ user, onLogout }: { user: AuthUser; onLogout: () => 
                   {t('Add money at the front desk (cash, UPI, or card). Staff record your top-up right away and you get a notification with the new balance. You can also pay for finished sessions and food orders from this wallet.')}
                 </p>
                 <div className="space-y-2 border-t border-(--ink-black)/15 pt-4">
-                  <p className="text-sm font-bold">{t(`Loyalty points: ${loyaltyPoints} (${tier.toUpperCase()})`, `लॉयल्टी पॉइंट: ${loyaltyPoints} (${tier.toUpperCase()})`)}</p>
+                  <p className="text-sm font-bold">{t(`Loyalty points: ${loyaltyPoints} (${tier.toUpperCase()})`, `लॉयल्टी पॉइंट: ${loyaltyPoints} (${t(tier.toUpperCase())})`)}</p>
                   <p className="text-sm text-(--ink-black)/75">{t('Redeem 100 points for ₹10 wallet credit toward gaming time or food.')}</p>
                   <div className="flex flex-wrap gap-2">
                     {[100, 200, 500].map((pts) => (
@@ -370,7 +371,7 @@ function AccountDashboard({ user, onLogout }: { user: AuthUser; onLogout: () => 
                     <li key={tx.id} className="grid min-w-0 gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
                       <div className="min-w-0">
                         <p className="font-bold wrap-anywhere">{tx.reason || tx.type}</p>
-                        <p className="text-sm text-(--ink-black)/75">{new Date(tx.created_at).toLocaleString()}</p>
+                        <p className="text-sm text-(--ink-black)/75">{new Date(tx.created_at).toLocaleString(dateLocale())}</p>
                       </div>
                       <StatusBadge tone={Number(tx.amount) >= 0 ? 'live' : 'warning'}>
                         {Number(tx.amount) >= 0 ? '+' : '-'}{formatRupees(Math.abs(Number(tx.amount)))}
@@ -439,7 +440,7 @@ function AccountDashboard({ user, onLogout }: { user: AuthUser; onLogout: () => 
                         <p className="font-bold wrap-anywhere">{item.title}</p>
                         <p className="text-sm text-(--ink-black)/75 wrap-anywhere">{item.message}</p>
                       </div>
-                      <StatusBadge tone="neutral">{new Date(item.created_at).toLocaleDateString()}</StatusBadge>
+                      <StatusBadge tone="neutral">{new Date(item.created_at).toLocaleDateString(dateLocale())}</StatusBadge>
                     </li>
                   ))}
                 </ul>

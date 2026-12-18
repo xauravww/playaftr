@@ -50,6 +50,10 @@ export function tStatic(en: string, hi?: string): string {
   return translate(activeLang, en, hi);
 }
 
+export function getActiveLang(): Lang {
+  return activeLang;
+}
+
 export function loadLang(): Lang {
   try {
     const saved = localStorage.getItem('playaftr_lang');

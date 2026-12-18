@@ -19,6 +19,7 @@ import {
 } from './admin-ui';
 import { errorMessage } from './admin-request';
 import { useT } from '@/context/LangContext';
+import { dateLocale } from '@/lib/format';
 
 type OpsTab = 'kitchen' | 'expenses' | 'equipment' | 'queue' | 'lost_and_found' | 'reviews' | 'wallet' | 'hours';
 
@@ -361,7 +362,7 @@ export function AdminOperations() {
                       <h2 className="font-bold wrap-anywhere capitalize">{t(item.category)} · {formatRupees(item.amount)}</h2>
                       <p className="mt-0.5 text-sm text-(--ink-black)/75 wrap-anywhere">{item.description}</p>
                     </div>
-                    <StatusBadge tone="neutral">{new Date(item.created_at).toLocaleDateString()}</StatusBadge>
+                    <StatusBadge tone="neutral">{new Date(item.created_at).toLocaleDateString(dateLocale())}</StatusBadge>
                   </li>
                 ))}
 
@@ -530,7 +531,7 @@ function WalletPanel() {
             <ul className="divide-y divide-(--ink-black)/10 border-t border-(--ink-black)/15 pt-2">
               {transactions.slice(0, 8).map((tx) => (
                 <li key={tx.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0 truncate">{tx.reason || t(tx.type)} · {new Date(tx.created_at).toLocaleString()}</span>
+                  <span className="min-w-0 truncate">{tx.reason || t(tx.type)} · {new Date(tx.created_at).toLocaleString(dateLocale())}</span>
                   <span className="font-bold tabular-nums">{tx.amount >= 0 ? '+' : '-'}{formatRupees(Math.abs(tx.amount))}</span>
                 </li>
               ))}

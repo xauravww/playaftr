@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, DoorOpen, Gamepad2, RefreshCw } from 'lucide-react';
 import { getCafeClock, getBookingRange, formatMinutesToTime } from '@/lib/slots';
+import { dateLocale } from '@/lib/format';
 import type { GamingStation, Reservation } from '@/types';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { WalkInForm } from './WalkInForm';
@@ -36,11 +37,13 @@ const STATUS = {
   cancelled: { label: 'Cancelled', tone: 'muted' },
 } as const;
 
-const fullDate = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-const shortDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const formatDate = (date: string, formatter = shortDate) => {
+const fullDateFor = (locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const shortDateFor = (locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const formatDate = (date: string, full = false) => {
   const value = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(value.getTime()) ? date : formatter.format(value);
+  if (Number.isNaN(value.getTime())) return date;
+  const locale = dateLocale();
+  return (full ? fullDateFor(locale) : shortDateFor(locale)).format(value);
 };
 const waiting = (booking: Reservation) => booking.status === 'held' || booking.status === 'confirmed';
 const deskOrder = (booking: Reservation) => booking.status === 'active' ? 0 : waiting(booking) ? 1 : 2;
@@ -198,7 +201,7 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
       <section aria-label={t('Front desk summary')} className={`${panelClass} overflow-hidden`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-(--ink-black)/15 px-4 py-2.5 sm:px-5">
           <h2 className="text-sm font-bold">{t('Today at the desk')}</h2>
-          <time dateTime={today} className="text-xs font-medium text-(--ink-black)/70 sm:text-sm">{formatDate(today, fullDate)}</time>
+          <time dateTime={today} className="text-xs font-medium text-(--ink-black)/70 sm:text-sm">{formatDate(today, true)}</time>
         </div>
         <dl className="grid grid-cols-3 divide-x divide-(--ink-black)/15">
           {stats.map(({ label, value, icon: Icon }) => (
