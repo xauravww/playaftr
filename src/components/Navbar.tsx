@@ -23,7 +23,7 @@ function Brand({ brandRef }: { brandRef?: Ref<HTMLAnchorElement> }) {
   return (
     <Link ref={brandRef} href="/" aria-label="PlayAftr home" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg">
       <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-(--acid-lime) font-dela text-base text-(--ink-black)">P</span>
-      <span className="font-dela text-sm leading-none tracking-tight sm:text-base lg:text-lg">PLAYAFTR</span>
+      <span className="hidden font-dela text-sm leading-none tracking-tight min-[360px]:inline sm:text-base lg:text-lg">PLAYAFTR</span>
     </Link>
   );
 }
@@ -192,7 +192,7 @@ function Navigation({ pathname }: { pathname: string }) {
             ))}
           </ul>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {!user && (
               <Link href="/admin" prefetch={false} aria-label={labels.staffConsole} title={labels.staffConsole} className="hidden min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-(--bg-paper)/75 hover:bg-white/10 hover:text-(--bg-paper) md:inline-flex">
                 <Shield size={16} aria-hidden="true" />
