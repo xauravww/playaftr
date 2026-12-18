@@ -19,6 +19,7 @@ import {
   type ConfirmAction,
 } from './admin-ui';
 import { errorMessage } from './admin-request';
+import { useT } from '@/context/LangContext';
 
 const ALL_PERMISSIONS = [
   {
@@ -135,6 +136,7 @@ type StaffLog = {
 };
 
 export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean; confirm?: ConfirmAction }) {
+  const t = useT();
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [canImpersonate, setCanImpersonate] = useState(false);
@@ -170,7 +172,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
       const res = await fetch('/api/staff');
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Could not load staff & RBAC.');
+        throw new Error(data.error || t('Could not load staff & RBAC.'));
       }
       const data = await res.json();
       setStaff(data.staff || []);
@@ -191,14 +193,14 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
         setCanImpersonate(false);
       }
     } catch (err) {
-      setLoadError(errorMessage(err, 'Could not load staff & RBAC.'));
+      setLoadError(errorMessage(err, t('Could not load staff & RBAC.')));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    void load();
+    Promise.resolve().then(() => load());
   }, []);
 
   async function clock(action: 'clockIn' | 'clockOut') {
@@ -211,11 +213,11 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
         body: JSON.stringify({ action, payload: {} }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not record attendance.');
+      if (!res.ok) throw new Error(data.error || t('Could not record attendance.'));
       await load();
-      setNotice({ text: action === 'clockIn' ? 'Clocked in.' : 'Clocked out.' });
+      setNotice({ text: action === 'clockIn' ? t('Clocked in.') : t('Clocked out.') });
     } catch (err) {
-      setNotice({ text: errorMessage(err, 'Could not record attendance.'), error: true });
+      setNotice({ text: errorMessage(err, t('Could not record attendance.')), error: true });
     } finally {
       setShiftBusy(false);
     }
@@ -230,11 +232,11 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
         body: JSON.stringify({ id, ...patch }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not update the account.');
+      if (!res.ok) throw new Error(data.error || t('Could not update the account.'));
       await load();
       setNotice({ text: message });
     } catch (err) {
-      setNotice({ text: errorMessage(err, 'Could not update the account.'), error: true });
+      setNotice({ text: errorMessage(err, t('Could not update the account.')), error: true });
     }
   }
 
@@ -273,11 +275,11 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Could not start impersonation.');
+        throw new Error(data.error || t('Could not start impersonation.'));
       }
       window.location.href = '/account';
     } catch (err) {
-      setNotice({ text: errorMessage(err, 'Could not start impersonation.'), error: true });
+      setNotice({ text: errorMessage(err, t('Could not start impersonation.')), error: true });
       setImpersonatingId('');
     }
   }
@@ -322,20 +324,20 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
     return (
       <div className="max-w-3xl space-y-5 sm:space-y-6">
         <EditorHeader
-          title="Activity details"
+          title={t('Activity details')}
           description={`${selectedLog.staff_name}${selectedLog.staff_email ? ` (${selectedLog.staff_email})` : ''} · ${selectedLog.action}`}
-          backLabel="Back to recent activity"
+          backLabel={t('Back to recent activity')}
           onBack={() => setSelectedLog(null)}
         />
         <div className={`${panelClass} divide-y divide-(--ink-black)/15`}>
           {[
-            ['Log ID', selectedLog.id],
-            ['Timestamp', new Date(selectedLog.created_at).toLocaleString()],
-            ['Staff', `${selectedLog.staff_name}${selectedLog.staff_email ? ` (${selectedLog.staff_email})` : ''} · ${selectedLog.staff_id}`],
-            ['Action', selectedLog.action],
-            ['Details', selectedLog.details],
-            ['IP address', selectedLog.ip_address || 'Not recorded'],
-            ['User agent', selectedLog.user_agent || 'Not recorded'],
+            [t('Log ID'), selectedLog.id],
+            [t('Timestamp'), new Date(selectedLog.created_at).toLocaleString()],
+            [t('Staff'), `${selectedLog.staff_name}${selectedLog.staff_email ? ` (${selectedLog.staff_email})` : ''} · ${selectedLog.staff_id}`],
+            [t('Action'), selectedLog.action],
+            [t('Details'), selectedLog.details],
+            [t('IP address'), selectedLog.ip_address || t('Not recorded')],
+            [t('User agent'), selectedLog.user_agent || t('Not recorded')],
           ].map(([label, value]) => (
             <div key={label} className="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4 sm:px-5">
               <span className="text-sm font-bold text-(--ink-black)/75">{label}</span>
@@ -351,9 +353,9 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
     return (
       <div className="max-w-3xl space-y-5 sm:space-y-6">
         <EditorHeader
-          title={editor === 'new' ? 'Add staff member' : 'Edit permissions'}
-          description={editor === 'new' ? 'Create a staff account and choose which admin sections they can access.' : `Update role permissions for ${editor.name}.`}
-          backLabel="Back to staff & RBAC"
+          title={editor === 'new' ? t('Add staff member') : t('Edit permissions')}
+          description={editor === 'new' ? t('Create a staff account and choose which admin sections they can access.') : t(`Update role permissions for ${editor.name}.`, `${editor.name} की भूमिका अनुमतियाँ अपडेट करें।`)}
+          backLabel={t('Back to staff & RBAC')}
           onBack={closeEditor}
           busy={saving}
         />
@@ -374,7 +376,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
               });
               const data = await res.json().catch(() => ({}));
               if (!res.ok) {
-                throw new Error(data.error || 'Could not save staff changes.');
+                throw new Error(data.error || t('Could not save staff changes.'));
               }
               await load();
               if (isNew) {
@@ -383,9 +385,9 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                 setLimit(PAGE_SIZE);
               }
               closeEditor();
-              setNotice({ text: isNew ? `${payload.name} added to staff.` : `Permissions updated for ${editor.name}.` });
+              setNotice({ text: isNew ? t(`${payload.name} added to staff.`, `${payload.name} को स्टाफ में जोड़ा गया।`) : t(`Permissions updated for ${editor.name}.`, `${editor.name} की अनुमतियाँ अपडेट हो गईं।`) });
             } catch (err) {
-              setEditorError(errorMessage(err, 'Could not save staff changes.'));
+              setEditorError(errorMessage(err, t('Could not save staff changes.')));
             } finally {
               setSaving(false);
             }
@@ -398,37 +400,37 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
   return (
     <div className="space-y-6">
       <SectionHeader
-        title="Staff & RBAC"
-        description="Manage staff accounts, role permissions, and recent activity."
-        action={!loading && !loadError && canManage ? 'Add staff member' : undefined}
+        title={t('Staff & RBAC')}
+        description={t('Manage staff accounts, role permissions, and recent activity.')}
+        action={!loading && !loadError && canManage ? t('Add staff member') : undefined}
         actionId="add-staff-member"
         onAction={() => openEditor('new')}
       />
 
-      <section className={`${panelClass} space-y-3 p-4 sm:p-5`} aria-label="Staff attendance">
+      <section className={`${panelClass} space-y-3 p-4 sm:p-5`} aria-label={t('Staff attendance')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-bold">Attendance</h2>
-            <p className="text-sm text-(--ink-black)/75">Clock in and out for today’s shift. Latest shifts are listed below.</p>
+            <h2 className="font-bold">{t('Attendance')}</h2>
+            <p className="text-sm text-(--ink-black)/75">{t('Clock in and out for today’s shift. Latest shifts are listed below.')}</p>
           </div>
           <div className="flex gap-2">
-            <ActionButton size="sm" disabled={shiftBusy} onClick={() => void clock('clockIn')}>Clock in</ActionButton>
-            <ActionButton size="sm" variant="secondary" disabled={shiftBusy} onClick={() => void clock('clockOut')}>Clock out</ActionButton>
+            <ActionButton size="sm" disabled={shiftBusy} onClick={() => void clock('clockIn')}>{t('Clock in')}</ActionButton>
+            <ActionButton size="sm" variant="secondary" disabled={shiftBusy} onClick={() => void clock('clockOut')}>{t('Clock out')}</ActionButton>
           </div>
         </div>
         {shifts.length ? (
           <ul className="divide-y divide-(--ink-black)/10">
             {shifts.slice(0, 8).map((shift) => (
               <li key={shift.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                <span className="font-semibold">{shift.staff_name || 'Staff'} · {shift.date}</span>
-                <span className="tabular-nums text-(--ink-black)/75">{new Date(shift.clock_in).toLocaleTimeString()} to {shift.clock_out ? new Date(shift.clock_out).toLocaleTimeString() : 'still in'}</span>
+                <span className="font-semibold">{shift.staff_name || t('Staff')} · {shift.date}</span>
+                <span className="tabular-nums text-(--ink-black)/75">{new Date(shift.clock_in).toLocaleTimeString()} {t('to')} {shift.clock_out ? new Date(shift.clock_out).toLocaleTimeString() : t('still in')}</span>
               </li>
             ))}
           </ul>
-        ) : <p className="text-sm text-(--ink-black)/75">No shifts recorded yet.</p>}
+        ) : <p className="text-sm text-(--ink-black)/75">{t('No shifts recorded yet.')}</p>}
       </section>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Staff & RBAC views">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('Staff & RBAC views')}>
         <ActionButton
           role="tab"
           aria-selected={activeTab === 'staff'}
@@ -436,7 +438,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
           variant={activeTab === 'staff' ? 'primary' : 'secondary'}
           onClick={() => setActiveTab('staff')}
         >
-          Staff &amp; permissions ({staff.length})
+          {t(`Staff & permissions (${staff.length})`, `स्टाफ और अनुमतियाँ (${staff.length})`)}
         </ActionButton>
         {canImpersonate && (
           <ActionButton
@@ -446,7 +448,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
             variant={activeTab === 'users' ? 'primary' : 'secondary'}
             onClick={() => setActiveTab('users')}
           >
-            Users ({users.length})
+            {t(`Users (${users.length})`, `यूज़र (${users.length})`)}
           </ActionButton>
         )}
         <ActionButton
@@ -456,18 +458,18 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
           variant={activeTab === 'activity' ? 'primary' : 'secondary'}
           onClick={() => setActiveTab('activity')}
         >
-          Recent activity ({logs.length})
+          {t(`Recent activity (${logs.length})`, `हाल की गतिविधि (${logs.length})`)}
         </ActionButton>
       </div>
 
       {activeTab === 'staff' ? (
-      <section className={panelClass} aria-label="Staff & RBAC list" aria-busy={loading}>
+      <section className={panelClass} aria-label={t('Staff & RBAC list')} aria-busy={loading}>
         {loading && staff.length === 0 ? (
-          <div className="px-5 py-8" role="status">Loading staff &amp; RBAC…</div>
+          <div className="px-5 py-8" role="status">{t('Loading staff & RBAC…')}</div>
         ) : loadError && staff.length === 0 ? (
           <EmptyState
-            title="Staff & RBAC couldn’t load"
-            action={<ActionButton variant="secondary" onClick={() => void load()}>Try again</ActionButton>}
+            title={t('Staff & RBAC couldn’t load')}
+            action={<ActionButton variant="secondary" onClick={() => void load()}>{t('Try again')}</ActionButton>}
           >
             {loadError}
           </EmptyState>
@@ -475,18 +477,18 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
           <>
             <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_12rem] sm:px-5">
               <SearchField
-                label="Search staff"
-                placeholder="Search staff by name or email"
+                label={t('Search staff')}
+                placeholder={t('Search staff by name or email')}
                 value={search}
                 onChange={(value) => { setSearch(value); setLimit(PAGE_SIZE); }}
               />
               <CustomSelect
-                ariaLabel="Filter by permission"
+                ariaLabel={t('Filter by permission')}
                 value={permFilter}
                 onChange={(value) => { setPermFilter(value); setLimit(PAGE_SIZE); }}
                 options={[
-                  { value: 'all', label: 'All permissions' },
-                  ...ALL_PERMISSIONS.map((p) => ({ value: p.value, label: p.label })),
+                  { value: 'all', label: t('All permissions') },
+                  ...ALL_PERMISSIONS.map((p) => ({ value: p.value, label: t(p.label) })),
                 ]}
               />
               {notice && (
@@ -502,12 +504,12 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                   const perms = Array.isArray(member.permissions) ? member.permissions : [];
                   const enabledSections = ALL_PERMISSIONS.filter((p) => perms.includes(p.value));
                   const sectionSummary = enabledSections.length === 0
-                    ? 'No permissions'
+                    ? t('No permissions')
                     : enabledSections.length === ALL_PERMISSIONS.length
-                      ? 'All 6 sections'
+                      ? t('All 6 sections')
                       : enabledSections.length <= 2
-                        ? enabledSections.map((p) => p.label).join(', ')
-                        : `${enabledSections.slice(0, 2).map((p) => p.label).join(', ')} +${enabledSections.length - 2} more`;
+                        ? enabledSections.map((p) => t(p.label)).join(', ')
+                        : `${enabledSections.slice(0, 2).map((p) => t(p.label)).join(', ')} ${t(`+${enabledSections.length - 2} more`, `+${enabledSections.length - 2} और`)}`;
                   const totalSubPerms = ALL_PERMISSIONS.reduce((sum, p) => sum + p.subPermissions.length, 0);
                   const grantedSubPerms = ALL_PERMISSIONS.reduce(
                     (sum, p) => sum + (perms.includes(p.value) ? p.subPermissions.filter((s) => perms.includes(s.value)).length : 0),
@@ -516,10 +518,10 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                   const pct = totalSubPerms > 0 ? Math.round((grantedSubPerms / totalSubPerms) * 100) : 0;
                   const tone = grantedSubPerms === totalSubPerms ? 'live' : grantedSubPerms > 0 ? 'ready' : 'muted';
                   const badgeText = grantedSubPerms === totalSubPerms
-                    ? 'Full access'
+                    ? t('Full access')
                     : grantedSubPerms > 0
-                      ? `Partial access (${pct}%)`
-                      : 'No access';
+                      ? t(`Partial access (${pct}%)`, `आंशिक पहुँच (${pct}%)`)
+                      : t('No access');
 
                   return (
                     <li
@@ -539,26 +541,26 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                             id={`edit-staff-${member.id}`}
                             variant="ghost"
                             size="sm"
-                            aria-label={`Edit permissions for ${member.name}`}
+                            aria-label={t(`Edit permissions for ${member.name}`, `${member.name} की अनुमतियाँ संपादित करें`)}
                             className="gap-1.5! px-2!"
                             onClick={() => openEditor(member)}
                           >
-                            <Pencil size={14} aria-hidden="true" /> Edit
+                            <Pencil size={14} aria-hidden="true" /> {t('Edit')}
                           </ActionButton>
                         )}
                         {canManage && member.role !== 'owner' && (
                           <ActionButton
                             variant="ghost"
                             size="sm"
-                            aria-label={`Remove staff access for ${member.name}`}
+                            aria-label={t(`Remove staff access for ${member.name}`, `${member.name} की स्टाफ पहुँच हटाएँ`)}
                             className="px-2! text-(--status-danger-ink)!"
                             onClick={() => {
-                              const run = () => void patchAccount(member.id, { removeStaff: true }, `${member.name} no longer has staff access.`);
-                              if (confirm) confirm({ title: 'Remove staff access?', message: `${member.name} will be turned back into a regular customer account and signed out of the staff console.`, label: 'Remove staff access', run });
+                              const run = () => void patchAccount(member.id, { removeStaff: true }, t(`${member.name} no longer has staff access.`, `${member.name} के पास अब स्टाफ पहुँच नहीं है।`));
+                              if (confirm) confirm({ title: t('Remove staff access?'), message: t(`${member.name} will be turned back into a regular customer account and signed out of the staff console.`, `${member.name} का अकाउंट फिर सामान्य ग्राहक अकाउंट बन जाएगा और स्टाफ कंसोल से साइन आउट हो जाएगा।`), label: t('Remove staff access'), run });
                               else run();
                             }}
                           >
-                            Remove
+                            {t('Remove')}
                           </ActionButton>
                         )}
                       </div>
@@ -569,16 +571,16 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
             ) : (
               <div className="border-t border-(--ink-black)/15">
                 <EmptyState
-                  title={staff.length ? 'No matching staff members' : 'No staff accounts yet'}
+                  title={staff.length ? t('No matching staff members') : t('No staff accounts yet')}
                   action={staff.length ? (
                     <ActionButton variant="secondary" size="sm" onClick={() => { setSearch(''); setPermFilter('all'); }}>
-                      Clear filters
+                      {t('Clear filters')}
                     </ActionButton>
                   ) : (
-                    <ActionButton size="sm" onClick={() => openEditor('new')}>Add staff member</ActionButton>
+                    <ActionButton size="sm" onClick={() => openEditor('new')}>{t('Add staff member')}</ActionButton>
                   )}
                 >
-                  {staff.length ? 'Try another name, email, or permission filter.' : 'Add a staff account to delegate admin access.'}
+                  {staff.length ? t('Try another name, email, or permission filter.') : t('Add a staff account to delegate admin access.')}
                 </EmptyState>
               </div>
             )}
@@ -588,11 +590,11 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
         )}
       </section>
       ) : activeTab === 'users' ? (
-      <section className={panelClass} aria-label="Users directory">
+      <section className={panelClass} aria-label={t('Users directory')}>
         <div className="px-4 py-4 sm:px-5">
           <SearchField
-            label="Search users"
-            placeholder="Search users by name, email, or role"
+            label={t('Search users')}
+            placeholder={t('Search users by name, email, or role')}
             value={userSearch}
             onChange={(value) => { setUserSearch(value); setUserLimit(PAGE_SIZE); }}
           />
@@ -612,26 +614,26 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                 <div className="min-w-0">
                   <h2 className="wrap-anywhere leading-tight font-bold">{u.name}</h2>
                   <p className="mt-0.5 wrap-anywhere text-sm text-(--ink-black)/75">
-                    {u.email} · {u.role}
+                    {u.email} · {t(u.role)}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                  <StatusBadge tone={u.role === 'admin' ? 'live' : 'neutral'}>{u.role}</StatusBadge>
+                  <StatusBadge tone={u.role === 'admin' ? 'live' : 'neutral'}>{t(u.role)}</StatusBadge>
                   {canManage && (
                     <ActionButton
                       type="button"
                       variant="ghost"
                       size="sm"
-                      aria-label={`${(u as { is_banned?: boolean }).is_banned ? 'Unban' : 'Ban'} ${u.name}`}
+                      aria-label={t(`${(u as { is_banned?: boolean }).is_banned ? 'Unban' : 'Ban'} ${u.name}`, `${u.name} को ${(u as { is_banned?: boolean }).is_banned ? 'अनबैन' : 'बैन'} करें`)}
                       className="px-2!"
                       onClick={() => {
                         const banned = !(u as { is_banned?: boolean }).is_banned;
-                        const run = () => void patchAccount(u.id, { isBanned: banned }, banned ? `${u.name} banned.` : `${u.name} unbanned.`);
-                        if (confirm) confirm({ title: banned ? 'Ban this account?' : 'Unban this account?', message: banned ? `${u.name} will be signed out and cannot sign in or book.` : `${u.name} will be able to sign in again.`, label: banned ? 'Ban account' : 'Unban account', run });
+                        const run = () => void patchAccount(u.id, { isBanned: banned }, banned ? t(`${u.name} banned.`, `${u.name} बैन हो गया।`) : t(`${u.name} unbanned.`, `${u.name} अनबैन हो गया।`));
+                        if (confirm) confirm({ title: banned ? t('Ban this account?') : t('Unban this account?'), message: banned ? t(`${u.name} will be signed out and cannot sign in or book.`, `${u.name} साइन आउट हो जाएगा और साइन इन या बुक नहीं कर सकेगा।`) : t(`${u.name} will be able to sign in again.`, `${u.name} फिर साइन इन कर सकेगा।`), label: banned ? t('Ban account') : t('Unban account'), run });
                         else run();
                       }}
                     >
-                      {(u as { is_banned?: boolean }).is_banned ? 'Unban' : 'Ban'}
+                      {(u as { is_banned?: boolean }).is_banned ? t('Unban') : t('Ban')}
                     </ActionButton>
                   )}
                   <ActionButton
@@ -643,7 +645,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                     onClick={() => void startImpersonation(u)}
                   >
                     <UserCheck size={14} aria-hidden="true" />
-                    {impersonatingId === u.id ? 'Starting…' : 'Impersonate'}
+                    {impersonatingId === u.id ? t('Starting…') : t('Impersonate')}
                   </ActionButton>
                 </div>
               </li>
@@ -652,50 +654,50 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
         ) : (
           <div className="border-t border-(--ink-black)/15">
             <EmptyState
-              title="No matching users"
+              title={t('No matching users')}
               action={
                 <ActionButton variant="secondary" size="sm" onClick={() => setUserSearch('')}>
-                  Clear search
+                  {t('Clear search')}
                 </ActionButton>
               }
             >
-              Try another name, email, or role.
+              {t('Try another name, email, or role.')}
             </EmptyState>
           </div>
         )}
         <ListFooter shown={userLimit} total={filteredUsers.length} onMore={() => setUserLimit((n) => n + PAGE_SIZE)} />
       </section>
       ) : (
-      <section className={panelClass} aria-label="Recent staff activity">
+      <section className={panelClass} aria-label={t('Recent staff activity')}>
         {logs.length === 0 ? (
-          <EmptyState title="No activity logged yet">
-            Staff account and permission changes will appear here.
+          <EmptyState title={t('No activity logged yet')}>
+            {t('Staff account and permission changes will appear here.')}
           </EmptyState>
         ) : (
           <>
             <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_10rem_9rem_auto] sm:px-5">
               <SearchField
-                label="Search activity"
-                placeholder="Search by staff, action, details, or IP"
+                label={t('Search activity')}
+                placeholder={t('Search by staff, action, details, or IP')}
                 value={logSearch}
                 onChange={(value) => { setLogSearch(value); setLogLimit(PAGE_SIZE); }}
               />
               <CustomSelect
-                ariaLabel="Filter by action"
+                ariaLabel={t('Filter by action')}
                 value={logActionFilter}
                 onChange={(value) => { setLogActionFilter(value); setLogLimit(PAGE_SIZE); }}
                 options={[
-                  { value: 'all', label: 'All actions' },
+                  { value: 'all', label: t('All actions') },
                   ...logActions.map((a) => ({ value: a, label: a })),
                 ]}
               />
               <CustomSelect
-                ariaLabel="Sort activity"
+                ariaLabel={t('Sort activity')}
                 value={logSort}
                 onChange={(value) => setLogSort(value as 'newest' | 'oldest')}
                 options={[
-                  { value: 'newest', label: 'Newest first' },
-                  { value: 'oldest', label: 'Oldest first' },
+                  { value: 'newest', label: t('Newest first') },
+                  { value: 'oldest', label: t('Oldest first') },
                 ]}
               />
               <ActionButton
@@ -706,7 +708,7 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                 disabled={filteredLogs.length === 0}
                 onClick={exportLogsCsv}
               >
-                <Download size={15} aria-hidden="true" /> Export
+                <Download size={15} aria-hidden="true" /> {t('Export')}
               </ActionButton>
             </div>
 
@@ -730,10 +732,10 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
                         variant="ghost"
                         size="sm"
                         className="gap-1.5! px-2!"
-                        aria-label={`View details for ${log.action}`}
+                        aria-label={t(`View details for ${log.action}`, `${log.action} का विवरण देखें`)}
                         onClick={() => setSelectedLog(log)}
                       >
-                        <Eye size={14} aria-hidden="true" /> View
+                        <Eye size={14} aria-hidden="true" /> {t('View')}
                       </ActionButton>
                     </div>
                   </li>
@@ -742,14 +744,14 @@ export function AdminStaff({ canManage = false, confirm }: { canManage?: boolean
             ) : (
               <div className="border-t border-(--ink-black)/15">
                 <EmptyState
-                  title="No matching activity"
+                  title={t('No matching activity')}
                   action={
                     <ActionButton variant="secondary" size="sm" onClick={() => { setLogSearch(''); setLogActionFilter('all'); }}>
-                      Clear filters
+                      {t('Clear filters')}
                     </ActionButton>
                   }
                 >
-                  Try another search term or action filter.
+                  {t('Try another search term or action filter.')}
                 </EmptyState>
               </div>
             )}
@@ -775,6 +777,7 @@ function StaffEditor({
   onCancel: () => void;
   onSave: (payload: { id?: string; name?: string; email?: string; password?: string; permissions: string[] }) => Promise<void>;
 }) {
+  const t = useT();
   const isNew = !member;
   const [name, setName] = useState(member?.name ?? '');
   const [email, setEmail] = useState(member?.email ?? '');
@@ -785,8 +788,8 @@ function StaffEditor({
   const [attempted, setAttempted] = useState(false);
 
   const nameError = validateRequired('a staff name');
-  const emailError = (v: string) => (v.trim() && v.includes('@') ? null : 'Enter a valid email address.');
-  const passwordError = (v: string) => (v.length >= 6 ? null : 'Enter a password of at least 6 characters.');
+  const emailError = (v: string) => (v.trim() && v.includes('@') ? null : t('Enter a valid email address.'));
+  const passwordError = (v: string) => (v.length >= 6 ? null : t('Enter a password of at least 6 characters.'));
 
   function toggleSection(sectionValue: string, subValues: readonly string[]) {
     setPermissions((prev) => {
@@ -818,7 +821,7 @@ function StaffEditor({
       {isNew ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <AdminInput
-            label="Full name"
+            label={t('Full name')}
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -826,7 +829,7 @@ function StaffEditor({
             error={attempted ? nameError(name) ?? undefined : undefined}
           />
           <AdminInput
-            label="Email address"
+            label={t('Email address')}
             type="email"
             required
             value={email}
@@ -836,10 +839,10 @@ function StaffEditor({
           />
           <div className="sm:col-span-2">
             <AdminInput
-              label="Temporary password"
+              label={t('Temporary password')}
               type="password"
               required
-              placeholder="Minimum 6 characters"
+              placeholder={t('Minimum 6 characters')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               validate={passwordError}
@@ -855,7 +858,7 @@ function StaffEditor({
       )}
 
       <div className="space-y-3">
-        <p className="text-sm font-bold">Section permissions &amp; sub-permissions</p>
+        <p className="text-sm font-bold">{t('Section permissions & sub-permissions')}</p>
         <div className="divide-y divide-(--ink-black)/15 rounded-lg border border-(--ink-black)/20">
           {ALL_PERMISSIONS.map((perm) => {
             const sectionActive = permissions.includes(perm.value);
@@ -868,7 +871,7 @@ function StaffEditor({
                     onChange={() => toggleSection(perm.value, perm.subPermissions.map((s) => s.value))}
                     className="size-4 accent-(--ink-black)"
                   />
-                  <span>{perm.label}</span>
+                  <span>{t(perm.label)}</span>
                 </label>
                 {sectionActive && (
                   <div className="flex flex-wrap gap-x-4 gap-y-2 pl-6">
@@ -880,7 +883,7 @@ function StaffEditor({
                           onChange={() => toggleSubPerm(sub.value)}
                           className="size-3.5 accent-(--ink-black)"
                         />
-                        <span>{sub.label}</span>
+                        <span>{t(sub.label)}</span>
                       </label>
                     ))}
                   </div>
@@ -895,10 +898,10 @@ function StaffEditor({
 
       <div className="flex flex-wrap items-center gap-3 border-t border-(--ink-black)/15 pt-4">
         <ActionButton type="submit" disabled={saving}>
-          {saving ? 'Saving…' : isNew ? 'Create staff member' : 'Save permissions'}
+          {saving ? t('Saving…') : isNew ? t('Create staff member') : t('Save permissions')}
         </ActionButton>
         <ActionButton type="button" variant="ghost" onClick={onCancel} disabled={saving}>
-          Cancel
+          {t('Cancel')}
         </ActionButton>
       </div>
     </form>

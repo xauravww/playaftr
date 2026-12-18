@@ -106,6 +106,9 @@ export interface Reservation {
   paymentMethod?: string | null;
   receiptId?: string | null;
   userId?: string | null;
+  foodItems?: BookingAddon[];
+  discountAmount?: number;
+  specialRequests?: string | null;
 }
 
 export interface Tournament {

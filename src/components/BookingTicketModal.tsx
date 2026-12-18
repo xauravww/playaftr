@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import { useGamingCafe } from '@/context/GamingCafeContext';
 import { X, Check, Copy, Printer, QrCode } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useT } from '@/context/LangContext';
 
 export default function BookingTicketModal() {
+  const t = useT();
   const { lastCreatedBooking, isTicketModalOpen, setIsTicketModalOpen } = useGamingCafe();
   const [copied, setCopied] = useState(false);
 
@@ -35,7 +37,7 @@ export default function BookingTicketModal() {
           size="sm"
           onClick={() => setIsTicketModalOpen(false)}
           className="absolute top-4 right-4 !p-2 min-w-[44px]"
-          aria-label="Close"
+          aria-label={t('Close')}
         >
           <X className="w-5 h-5 text-[#09090B]" />
         </Button>
@@ -44,16 +46,16 @@ export default function BookingTicketModal() {
         <div className="flex items-center gap-2 mb-3 pr-10">
           <span className="px-3 py-1 bg-[#10B981] text-[#09090B] border-2 border-[#09090B] font-dela text-xs uppercase rounded-full shadow-brutal-xs flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5 stroke-[3]" />
-            BOOKING CONFIRMED
+            {t('BOOKING CONFIRMED')}
           </span>
         </div>
 
         {/* Ticket Title */}
         <h2 className="font-dela text-xl sm:text-2xl uppercase tracking-tighter text-[#09090B] mb-1">
-          GAMING PASS
+          {t('GAMING PASS')}
         </h2>
         <p className="font-space text-xs text-[#09090B]/70 font-bold mb-5">
-          Show this pass at the desk or enter your PIN at your assigned station.
+          {t('Show this pass at the desk or enter your PIN at your assigned station.')}
         </p>
 
         {/* The Ticket Boarding Pass Card */}
@@ -62,7 +64,7 @@ export default function BookingTicketModal() {
           <div className="flex items-center justify-between pb-3 border-b-2 border-dashed border-[#09090B] mb-3.5">
             <div>
               <span className="font-mono-code text-[10px] font-bold text-[#09090B]/60 uppercase block">
-                BOOKING ID
+                {t('BOOKING ID')}
               </span>
               <span className="font-dela text-lg sm:text-xl text-[#09090B] tracking-tight">
                 #{lastCreatedBooking.id}
@@ -70,7 +72,7 @@ export default function BookingTicketModal() {
             </div>
             <div className="text-right">
               <span className="font-mono-code text-[10px] font-bold text-[#09090B]/60 uppercase block">
-                STATION PIN
+                {t('STATION PIN')}
               </span>
               <span className="font-mono-code text-lg sm:text-xl font-bold bg-[#D2E823] px-2.5 py-0.5 rounded border border-[#09090B] text-[#09090B]">
                 {lastCreatedBooking.passPin}
@@ -81,15 +83,15 @@ export default function BookingTicketModal() {
           {/* Gamer & Station Info */}
           <div className="grid grid-cols-2 gap-3 mb-3.5 font-mono-code text-xs">
             <div>
-              <span className="text-[#09090B]/60 font-bold block uppercase text-[10px]">NAME</span>
+              <span className="text-[#09090B]/60 font-bold block uppercase text-[10px]">{t('NAME')}</span>
               <span className="font-bold text-[#09090B] truncate block">{lastCreatedBooking.gamerName}</span>
             </div>
             <div>
-              <span className="text-[#09090B]/60 font-bold block uppercase text-[10px]">DATE</span>
+              <span className="text-[#09090B]/60 font-bold block uppercase text-[10px]">{t('DATE')}</span>
               <span className="font-bold text-[#09090B]">{lastCreatedBooking.date}</span>
             </div>
             <div>
-              <span className="text-[#09090B]/60 font-bold block uppercase text-[10px]">TIME</span>
+              <span className="text-[#09090B]/60 font-bold block uppercase text-[10px]">{t('TIME')}</span>
               <span className="font-bold text-[#09090B]">{lastCreatedBooking.timeSlot}</span>
             </div>
           </div>
@@ -97,10 +99,10 @@ export default function BookingTicketModal() {
           {/* Reserved Station */}
           <div className="bg-[#09090B] text-[#F8F4E8] rounded-[8px] p-2.5 mb-3.5">
             <span className="font-mono-code text-[10px] text-[#D2E823] font-bold uppercase block">
-              ASSIGNED STATION
+              {t('ASSIGNED STATION')}
             </span>
             <span className="font-dela text-xs sm:text-sm text-[#F8F4E8] tracking-tight block">
-              {lastCreatedBooking.stationName}
+              {t(lastCreatedBooking.stationName)}
             </span>
           </div>
 
@@ -108,11 +110,11 @@ export default function BookingTicketModal() {
           {lastCreatedBooking.foodItems && lastCreatedBooking.foodItems.length > 0 && (
             <div className="mb-3.5 pb-2.5 border-b border-[#09090B]/20 font-mono-code text-xs">
               <span className="text-[#09090B]/60 font-bold uppercase block mb-1 text-[10px]">
-                FOOD &amp; DRINKS:
+                {t('FOOD & DRINKS:')}
               </span>
               {lastCreatedBooking.foodItems.map((item, idx) => (
                 <div key={idx} className="flex justify-between py-0.5 text-[#09090B]">
-                  <span>• {item.name} (x{item.quantity})</span>
+                  <span>• {t(item.name)} (x{item.quantity})</span>
                   <span className="font-bold">₹{item.price * item.quantity}</span>
                 </div>
               ))}
@@ -123,14 +125,14 @@ export default function BookingTicketModal() {
           <div className="flex items-center justify-between pt-1">
             <div>
               <span className="font-mono-code text-[10px] font-bold text-[#09090B]/60 uppercase block">
-                AMOUNT TO PAY AT DESK
+                {t('AMOUNT TO PAY AT DESK')}
               </span>
               <span className="font-dela text-xl sm:text-2xl text-[#09090B]">
                 ₹{lastCreatedBooking.totalAmount}
               </span>
               {lastCreatedBooking.discount > 0 && (
                 <span className="font-mono-code text-[10px] font-bold text-[#10B981] block">
-                  DISCOUNT APPLIED: -₹{lastCreatedBooking.discount}
+                  {t('DISCOUNT APPLIED')}: -₹{lastCreatedBooking.discount}
                 </span>
               )}
             </div>
@@ -147,19 +149,19 @@ export default function BookingTicketModal() {
             {copied ? (
               <>
                 <Check className="w-4 h-4 text-[#10B981]" />
-                <span>COPIED TO CLIPBOARD</span>
+                <span>{t('COPIED TO CLIPBOARD')}</span>
               </>
             ) : (
               <>
                 <Copy className="w-4 h-4 text-[#09090B]" />
-                <span>COPY DETAILS</span>
+                <span>{t('COPY DETAILS')}</span>
               </>
             )}
           </Button>
 
           <Button variant="primary" onClick={handlePrint} className="flex-1">
             <Printer className="w-4 h-4" />
-            <span>PRINT / SAVE PDF</span>
+            <span>{t('PRINT / SAVE PDF')}</span>
           </Button>
         </div>
       </div>

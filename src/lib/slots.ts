@@ -92,11 +92,13 @@ export function getAvailableSlots(bookings: BookedRange[], earliest = OPEN_MINUT
   });
 }
 
-export function formatDuration(hours: number) {
+export function formatDuration(hours: number, lang: 'en' | 'hi' = 'en') {
   const whole = Math.floor(hours);
   const minutes = Math.round((hours - whole) * 60);
-  if (!whole) return `${minutes} minutes`;
-  return `${whole} ${whole === 1 ? 'hour' : 'hours'}${minutes ? ` ${minutes} minutes` : ''}`;
+  const minuteText = lang === 'hi' ? 'मिनट' : minutes === 1 ? 'minute' : 'minutes';
+  if (!whole) return `${minutes} ${minuteText}`;
+  const hourText = lang === 'hi' ? 'घंटा' : whole === 1 ? 'hour' : 'hours';
+  return `${whole} ${hourText}${minutes ? ` ${minutes} ${minuteText}` : ''}`;
 }
 
 export const SPAM_MAX_PER_DAY = 3;

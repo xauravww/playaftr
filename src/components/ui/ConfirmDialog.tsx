@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { Button } from './Button';
+import { useT } from '@/context/LangContext';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', destructive = false, onConfirm, onCancel,
 }: ConfirmDialogProps) {
+  const t = useT();
   const id = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
@@ -64,8 +66,8 @@ export function ConfirmDialog({
         <h2 id={`${id}-title`} className="font-dela text-xl tracking-tight">{title}</h2>
         <p id={`${id}-message`} className="mt-2 wrap-anywhere text-sm text-(--ink-black)/80">{message}</p>
         <div className="mt-5 flex flex-wrap justify-end gap-2.5">
-          <Button ref={cancelRef} variant="secondary" onClick={onCancel} className="font-(family-name:--font-space)! font-bold normal-case!">{cancelLabel}</Button>
-          <Button ref={confirmRef} variant={destructive ? 'danger' : 'acid'} onClick={onConfirm} className="font-(family-name:--font-space)! font-bold text-(--ink-black)! normal-case!">{confirmLabel}</Button>
+          <Button ref={cancelRef} variant="secondary" onClick={onCancel} className="font-(family-name:--font-space)! font-bold normal-case!">{t(cancelLabel)}</Button>
+          <Button ref={confirmRef} variant={destructive ? 'danger' : 'acid'} onClick={onConfirm} className="font-(family-name:--font-space)! font-bold text-(--ink-black)! normal-case!">{t(confirmLabel)}</Button>
         </div>
       </div>
     </div>

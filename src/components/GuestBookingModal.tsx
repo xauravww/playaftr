@@ -10,6 +10,7 @@ import { AuthGate } from '@/components/ui/AuthGate';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { getAvailableSlots, getCafeClock, type BookedRange } from '@/lib/slots';
+import { useT } from '@/context/LangContext';
 
 type Props = {
   open: boolean;
@@ -34,6 +35,7 @@ export default function GuestBookingModal({ open, ...props }: Props) {
 }
 
 function GuestBookingForm({ onClose, initialStation }: Omit<Props, 'open'>) {
+  const t = useT();
   const { stations } = useGamingCafe();
   const [phone, setPhone] = useState('');
   const [stationId, setStationId] = useState(initialStation?.id ?? '');
@@ -90,12 +92,12 @@ function GuestBookingForm({ onClose, initialStation }: Omit<Props, 'open'>) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Booking failed. Please try again.');
+        setError(t(data.error || 'Booking failed. Please try again.'));
         return;
       }
       setResult(data.booking);
     } catch {
-      setError('Network error. Please try again.');
+      setError(t('Network error. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -107,10 +109,10 @@ function GuestBookingForm({ onClose, initialStation }: Omit<Props, 'open'>) {
         <div className="max-w-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Button variant="secondary" size="sm" onClick={onClose}>
             <ArrowLeft className="w-4 h-4" />
-            <span>BACK</span>
+            <span>{t('BACK')}</span>
           </Button>
           <span className="font-mono-code text-xs font-bold uppercase text-[#09090B]/70">
-            QUICK BOOKING
+            {t('QUICK BOOKING')}
           </span>
         </div>
       </div>
@@ -124,32 +126,32 @@ function GuestBookingForm({ onClose, initialStation }: Omit<Props, 'open'>) {
           <div className="text-center py-6">
             <CheckCircle2 className="w-12 h-12 text-[#10B981] mx-auto mb-4" />
             <h2 className="font-dela text-xl sm:text-2xl uppercase tracking-tighter text-[#09090B] mb-2">
-              Slot reserved
+              {t('Slot reserved')}
             </h2>
             <p className="font-space text-sm text-[#09090B]/70 font-bold mb-4">
-              Your reservation is confirmed at the counter.
+              {t('Your reservation is confirmed at the counter.')}
             </p>
             <div className="bg-[#FFFFFF] border-2 border-[#09090B] rounded-[12px] p-4 font-mono-code text-xs text-left space-y-2 shadow-brutal-xs">
-              <div className="flex justify-between"><span className="text-[#09090B]/60">Station</span><span className="font-bold">{result.stationName}</span></div>
-              <div className="flex justify-between"><span className="text-[#09090B]/60">Date</span><span className="font-bold">{result.date}</span></div>
-              <div className="flex justify-between"><span className="text-[#09090B]/60">Slot</span><span className="font-bold">{result.timeSlot}</span></div>
-              <div className="flex justify-between"><span className="text-[#09090B]/60">Pass PIN</span><span className="font-bold text-[#D2E823] bg-[#09090B] px-2 py-0.5 rounded">{result.passPin}</span></div>
+              <div className="flex justify-between"><span className="text-[#09090B]/60">{t('Station')}</span><span className="font-bold">{t(result.stationName)}</span></div>
+              <div className="flex justify-between"><span className="text-[#09090B]/60">{t('Date')}</span><span className="font-bold">{result.date}</span></div>
+              <div className="flex justify-between"><span className="text-[#09090B]/60">{t('Slot')}</span><span className="font-bold">{result.timeSlot}</span></div>
+              <div className="flex justify-between"><span className="text-[#09090B]/60">{t('Pass PIN')}</span><span className="font-bold text-[#D2E823] bg-[#09090B] px-2 py-0.5 rounded">{result.passPin}</span></div>
             </div>
             <Button variant="acid" size="lg" fullWidth onClick={onClose} className="mt-5">
-              Done
+              {t('Done')}
             </Button>
           </div>
         ) : (
           <>
             <div className="mb-5 pr-12">
               <div className="inline-block px-3 py-1 bg-[#D2E823] text-[#09090B] border-2 border-[#09090B] rounded-full text-xs font-dela uppercase shadow-brutal-xs mb-2">
-                BOOK A SLOT
+                {t('BOOK A SLOT')}
               </div>
               <h2 className="font-dela text-xl sm:text-3xl uppercase tracking-tighter text-[#09090B]">
-                VERIFY YOUR PHONE
+                {t('VERIFY YOUR PHONE')}
               </h2>
               <p className="font-space text-xs sm:text-sm text-[#09090B]/70 font-bold">
-                Choose a station and time, then enter your mobile number to hold the slot.
+                {t('Choose a station and time, then enter your mobile number to hold the slot.')}
               </p>
             </div>
 
@@ -162,7 +164,7 @@ function GuestBookingForm({ onClose, initialStation }: Omit<Props, 'open'>) {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input
-                label="Mobile number"
+                label={t('Mobile number')}
                 prefix="+91"
                 type="tel"
                 required
@@ -172,12 +174,12 @@ function GuestBookingForm({ onClose, initialStation }: Omit<Props, 'open'>) {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                 validate={(v) =>
-                  v && !/^\d{10}$/.test(v) ? 'Enter a valid 10-digit mobile number.' : null
+                  v && !/^\d{10}$/.test(v) ? t('Enter a valid 10-digit mobile number.') : null
                 }
               />
 
-              <CustomSelect label="Station" value={selectedId ?? ''} onChange={(value) => { setStationId(value); setTimeSlot(''); }} options={bookable.map((station) => ({ value: station.id, label: `${station.name} · ₹${station.hourlyRate}/hr` }))} searchable searchPlaceholder="Search stations" disabled={loading || !bookable.length} />
-              <CustomDatePicker label="Date" value={date} onChange={(value) => { setDate(value); setTimeSlot(''); }} min={now.date} disabled={loading} />
+              <CustomSelect label={t('Station')} value={selectedId ?? ''} onChange={(value) => { setStationId(value); setTimeSlot(''); }} options={bookable.map((station) => ({ value: station.id, label: t(`${station.name} · ₹${station.hourlyRate}/hr`, `${t(station.name)} · ₹${station.hourlyRate}/घंटा`) }))} searchable searchPlaceholder={t('Search stations')} disabled={loading || !bookable.length} />
+              <CustomDatePicker label={t('Date')} value={date} onChange={(value) => { setDate(value); setTimeSlot(''); }} min={now.date} disabled={loading} />
 
               <SlotPicker
                 slots={slots}
@@ -186,15 +188,15 @@ function GuestBookingForm({ onClose, initialStation }: Omit<Props, 'open'>) {
                 durationHours={durationHours}
                 onDurationChange={setDurationHours}
                 disabled={loading}
-                startPlaceholder={!currentStation ? 'No stations available' : snapshot === undefined ? 'Checking times…' : snapshot === null ? 'Times unavailable' : slots.length ? 'Choose a time' : 'No times available'}
+                startPlaceholder={!currentStation ? t('No stations available') : snapshot === undefined ? t('Checking times…') : snapshot === null ? t('Times unavailable') : slots.length ? t('Choose a time') : t('No times available')}
               />
 
-              {snapshot === null && <p role="alert" className="text-sm">Couldn’t load available times. Choose another date or station to try again.</p>}
+              {snapshot === null && <p role="alert" className="text-sm">{t('Couldn’t load available times. Choose another date or station to try again.')}</p>}
               <Button type="submit" variant="acid" size="lg" fullWidth disabled={loading || !canBook}>
                 {loading ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /><span>Reserving...</span></>
+                  <><Loader2 className="w-4 h-4 animate-spin" /><span>{t('Reserving...')}</span></>
                 ) : (
-                  <><span>Confirm reservation</span><ArrowRight className="w-4 h-4" /></>
+                  <><span>{t('Confirm reservation')}</span><ArrowRight className="w-4 h-4" /></>
                 )}
               </Button>
             </form>

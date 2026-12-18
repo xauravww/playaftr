@@ -6,9 +6,11 @@ import type { GamingStation, Reservation } from '@/types';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { ActionButton, AdminInput, Feedback, formatRupees, panelClass, validateRequired } from './admin-ui';
 import { errorMessage, jsonRequest, requestJson } from './admin-request';
+import { tStatic } from '@/lib/i18n';
+import { useT } from '@/context/LangContext';
 
 const validateName = validateRequired('the player’s name');
-const validatePhone = (phone: string) => /^\d{10}$/.test(phone) ? null : 'Enter a 10-digit mobile number.';
+const validatePhone = (phone: string) => /^\d{10}$/.test(phone) ? null : tStatic('Enter a 10-digit mobile number.');
 const normalizePhone = (phone: string) => phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
 
 export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError, retryCafe, queueBusy, onCancel, onSaving, onCreated }: {
@@ -22,6 +24,7 @@ export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError
   onSaving: (saving: boolean) => void;
   onCreated: (booking: Reservation) => void;
 }) {
+  const t = useT();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [tag, setTag] = useState('');
@@ -53,12 +56,12 @@ export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError
     setSaving(true);
     onSaving(true);
     try {
-      const { booking } = await requestJson<{ booking: Reservation }>('/api/bookings', 'Couldn’t start the walk-in. Try again.', jsonRequest('POST', {
+      const { booking } = await requestJson<{ booking: Reservation }>('/api/bookings', t('Couldn’t start the walk-in. Try again.'), jsonRequest('POST', {
         walkIn: true, gamerName: name.trim(), phone, gamerTag: tag.trim(), stationId: station.id, durationHours: duration, playerCount: Number(players) || 1,
       }));
       onCreated(booking);
     } catch (requestError) {
-      setError(errorMessage(requestError, 'Couldn’t start the walk-in. Try again.'));
+      setError(errorMessage(requestError, t('Couldn’t start the walk-in. Try again.')));
     } finally {
       setSaving(false);
       onSaving(false);
@@ -66,29 +69,29 @@ export function WalkInForm({ stations, blockedStationIds, cafeLoading, cafeError
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`${panelClass} space-y-4 px-4 py-4 shadow-brutal-xs sm:p-5`} aria-label="Walk-in details" aria-busy={saving}>
+    <form onSubmit={submit} noValidate className={`${panelClass} space-y-4 px-4 py-4 shadow-brutal-xs sm:p-5`} aria-label={t('Walk-in details')} aria-busy={saving}>
       {error && <Feedback error>{error}</Feedback>}
       {!cafeLoading && cafeError && <div className="space-y-2">
         <Feedback error>{cafeError}</Feedback>
-        <ActionButton variant="secondary" onClick={retryCafe}>Reload stations</ActionButton>
+        <ActionButton variant="secondary" onClick={retryCafe}>{t('Reload stations')}</ActionButton>
       </div>}
-      {!cafeLoading && !cafeError && options.length === 0 && <Feedback error>No stations are available. Check station availability before starting a walk-in.</Feedback>}
-      {!duration && <Feedback error>There isn’t time for a 30-minute session right now. The café is open from {formatMinutesToTime(OPEN_MINUTES)} to {formatMinutesToTime(CLOSE_MINUTES)}.</Feedback>}
+      {!cafeLoading && !cafeError && options.length === 0 && <Feedback error>{t('No stations are available. Check station availability before starting a walk-in.')}</Feedback>}
+      {!duration && <Feedback error>{t(`There isn’t time for a 30-minute session right now. The café is open from ${formatMinutesToTime(OPEN_MINUTES)} to ${formatMinutesToTime(CLOSE_MINUTES)}.`, `अभी 30 मिनट के सेशन का समय नहीं है। कैफ़े ${formatMinutesToTime(OPEN_MINUTES)} से ${formatMinutesToTime(CLOSE_MINUTES)} तक खुला है।`)}</Feedback>}
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-        <AdminInput label="Player name" required value={name} onChange={(event) => setName(event.target.value)} validate={validateName} error={attempted ? validateName(name) ?? undefined : undefined} disabled={saving} />
-        <AdminInput label="Mobile number" type="tel" inputMode="numeric" prefix="+91" required value={phone} onChange={(event) => setPhone(normalizePhone(event.target.value))} validate={(value) => validatePhone(normalizePhone(value))} error={attempted ? validatePhone(phone) ?? undefined : undefined} disabled={saving} />
-        <CustomSelect label="Station" value={station?.id ?? ''} onChange={setStationId} placeholder={cafeLoading ? 'Loading stations…' : 'Choose a station'} options={options.map((item) => ({ value: item.id, label: `${item.name} · ${formatRupees(item.hourlyRate)}/hr` }))} disabled={saving || options.length === 0} error={stationError ? 'Choose a station.' : undefined} />
-        <CustomSelect label="Duration" value={duration?.toString() ?? ''} onChange={setHours} placeholder="No times available" options={timeOptions.map((value) => ({ value: value.toString(), label: value === 0.5 ? '30 minutes' : `${value} ${value === 1 ? 'hour' : 'hours'}` }))} disabled={saving || !duration} />
-        <AdminInput label="Gamer tag (optional)" value={tag} onChange={(event) => setTag(event.target.value)} disabled={saving} />
-        <CustomSelect label="Players" value={players} onChange={setPlayers} options={[1, 2, 3, 4, 5, 6].map((count) => ({ value: String(count), label: count === 1 ? '1 player' : `${count} players` }))} disabled={saving} />
+        <AdminInput label={t('Player name')} required value={name} onChange={(event) => setName(event.target.value)} validate={validateName} error={attempted ? validateName(name) ?? undefined : undefined} disabled={saving} />
+        <AdminInput label={t('Mobile number')} type="tel" inputMode="numeric" prefix="+91" required value={phone} onChange={(event) => setPhone(normalizePhone(event.target.value))} validate={(value) => validatePhone(normalizePhone(value))} error={attempted ? validatePhone(phone) ?? undefined : undefined} disabled={saving} />
+        <CustomSelect label={t('Station')} value={station?.id ?? ''} onChange={setStationId} placeholder={cafeLoading ? t('Loading stations…') : t('Choose a station')} options={options.map((item) => ({ value: item.id, label: t(`${item.name} · ${formatRupees(item.hourlyRate)}/hr`, `${t(item.name)} · ${formatRupees(item.hourlyRate)}/घंटा`) }))} disabled={saving || options.length === 0} error={stationError ? t('Choose a station.') : undefined} />
+        <CustomSelect label={t('Duration')} value={duration?.toString() ?? ''} onChange={setHours} placeholder={t('No times available')} options={timeOptions.map((value) => ({ value: value.toString(), label: value === 0.5 ? t('30 minutes') : t(`${value} ${value === 1 ? 'hour' : 'hours'}`, `${value} घंटे`) }))} disabled={saving || !duration} />
+        <AdminInput label={t('Gamer tag (optional)')} value={tag} onChange={(event) => setTag(event.target.value)} disabled={saving} />
+        <CustomSelect label={t('Players')} value={players} onChange={setPlayers} options={[1, 2, 3, 4, 5, 6].map((count) => ({ value: String(count), label: count === 1 ? t('1 player') : t(`${count} players`, `${count} खिलाड़ी`) }))} disabled={saving} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--ink-black)/15 pt-3">
         <p className="text-sm text-(--ink-black)/75">
-          {duration ? <>Starts now · Ends about <strong>{formatMinutesToTime(now.minutes + duration * 60)}</strong>{station && <> · <strong>{formatRupees(station.hourlyRate * duration)}</strong> station cost</>}</> : 'Walk-ins start at the time you submit.'}
+          {duration ? <>{t('Starts now · Ends about')} <strong>{formatMinutesToTime(now.minutes + duration * 60)}</strong>{station && <> · <strong>{formatRupees(station.hourlyRate * duration)}</strong> {t('station cost')}</>}</> : t('Walk-ins start at the time you submit.')}
         </p>
         <div className="flex flex-wrap gap-2">
-          <ActionButton variant="secondary" onClick={onCancel} disabled={saving}>Cancel</ActionButton>
-          <ActionButton type="submit" disabled={saving || queueBusy || cafeLoading || !duration || options.length === 0}>{saving ? 'Starting…' : 'Start session'}</ActionButton>
+          <ActionButton variant="secondary" onClick={onCancel} disabled={saving}>{t('Cancel')}</ActionButton>
+          <ActionButton type="submit" disabled={saving || queueBusy || cafeLoading || !duration || options.length === 0}>{saving ? t('Starting…') : t('Start session')}</ActionButton>
         </div>
       </div>
     </form>

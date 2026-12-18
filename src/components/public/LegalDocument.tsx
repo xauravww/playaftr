@@ -12,7 +12,7 @@ export function LegalDocument({ path, title, intro, children }: {
     <>
       <PageHeader path={path} title={title} intro={intro} />
       <div className={`${publicContainer} pb-10 sm:pb-12`}>
-        <article className={`${publicPanel} max-w-[46rem] divide-y divide-(--ink-black)/15 px-5 py-1 text-base sm:px-8`}>
+        <article className={`${publicPanel} mx-auto max-w-[46rem] divide-y divide-(--ink-black)/15 px-5 py-1 text-base sm:px-8`}>
           {children}
         </article>
       </div>

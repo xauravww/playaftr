@@ -7,6 +7,7 @@ import { FormButton } from './FormControls';
 import { pickerPosition } from './picker-position';
 import { formatShortDate } from '@/lib/format';
 import { getCafeClock } from '@/lib/slots';
+import { useLang, useT } from '@/context/LangContext';
 
 interface CustomDatePickerProps {
   value: string;
@@ -21,9 +22,12 @@ const fullDate = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numer
 const monthTitle = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const monthOf = (date: string) => new Date(`${date.slice(0, 7)}-01T00:00:00Z`);
 const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const hindiWeekdays = ['र', 'सो', 'मं', 'बु', 'गु', 'शु', 'श'];
 const squareControl = 'h-11 w-full rounded-md! border-0! px-0! py-0! text-sm! focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ink-black)';
 
 export function CustomDatePicker({ value, onChange, min, className = '', label, disabled }: CustomDatePickerProps) {
+  const t = useT();
+  const { lang } = useLang();
   const id = useId();
   const [month, setMonth] = useState<Date | null>(null);
   const [position, setPosition] = useState<CSSProperties>({});
@@ -111,19 +115,19 @@ export function CustomDatePicker({ value, onChange, min, className = '', label, 
         aria-labelledby={label ? `${id}-label ${id}-value` : undefined}
         className="w-full justify-between! rounded-lg! px-3! text-left text-sm! font-semibold! hover:bg-(--acid-lime)/20!"
       >
-        <span id={`${id}-value`}>{value ? formatShortDate(value) : 'Choose a date'}</span>
+        <span id={`${id}-value`}>{value ? formatShortDate(value) : t('Choose a date')}</span>
         <CalendarDays size={16} className="shrink-0" aria-hidden="true" />
       </FormButton>
 
       {open && month && createPortal(
-        <div id={`${id}-calendar`} ref={menu} tabIndex={-1} role="dialog" aria-label="Choose a date" onKeyDown={handleKeys} style={position} className="overflow-y-auto overscroll-contain rounded-lg border-2 border-(--ink-black) bg-white pb-1 shadow-brutal">
+        <div id={`${id}-calendar`} ref={menu} tabIndex={-1} role="dialog" aria-label={t('Choose a date')} onKeyDown={handleKeys} style={position} className="overflow-y-auto overscroll-contain rounded-lg border-2 border-(--ink-black) bg-white pb-1 shadow-brutal">
           <div className="flex items-center justify-between gap-2 border-b border-(--ink-black)/15 px-2 py-1">
-            <FormButton variant="ghost" size="sm" className="p-0!" aria-label="Previous month" disabled={Boolean(min && month <= monthOf(min))} onClick={() => setMonth(new Date(Date.UTC(year, monthIndex - 1, 1)))}><ChevronLeft size={17} aria-hidden="true" /></FormButton>
+            <FormButton variant="ghost" size="sm" className="p-0!" aria-label={t('Previous month')} disabled={Boolean(min && month <= monthOf(min))} onClick={() => setMonth(new Date(Date.UTC(year, monthIndex - 1, 1)))}><ChevronLeft size={17} aria-hidden="true" /></FormButton>
             <span aria-live="polite" className="text-sm font-bold">{monthTitle.format(month)}</span>
-            <FormButton variant="ghost" size="sm" className="p-0!" aria-label="Next month" onClick={() => setMonth(new Date(Date.UTC(year, monthIndex + 1, 1)))}><ChevronRight size={17} aria-hidden="true" /></FormButton>
+            <FormButton variant="ghost" size="sm" className="p-0!" aria-label={t('Next month')} onClick={() => setMonth(new Date(Date.UTC(year, monthIndex + 1, 1)))}><ChevronRight size={17} aria-hidden="true" /></FormButton>
           </div>
           <div className="grid grid-cols-7 pt-1 text-center">
-            {weekdays.map((day) => <span key={day} aria-hidden="true" className="py-1.5 text-xs font-semibold text-(--ink-black)/70">{day}</span>)}
+            {(lang === 'hi' ? hindiWeekdays : weekdays).map((day, index) => <span key={index} aria-hidden="true" className="py-1.5 text-xs font-semibold text-(--ink-black)/70">{day}</span>)}
             {Array.from({ length: month.getUTCDay() }, (_, index) => <span key={`empty-${index}`} />)}
             {Array.from({ length: new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate() }, (_, index) => {
               const day = new Date(Date.UTC(year, monthIndex, index + 1));

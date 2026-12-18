@@ -11,6 +11,7 @@ import {
   panelClass, type ConfirmAction,
 } from './admin-ui';
 import { errorMessage, jsonRequest, requestJson } from './admin-request';
+import { useT } from '@/context/LangContext';
 
 const FILTERS = [
   { id: 'all', label: 'All statuses' },
@@ -52,6 +53,7 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
   retryCafe: () => void;
   confirm: ConfirmAction;
 }) {
+  const t = useT();
   const [bookings, setBookings] = useState<Reservation[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -72,7 +74,7 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
   }, []);
 
   const load = useCallback((signal?: AbortSignal) => (
-    requestJson<{ bookings: Reservation[] }>('/api/bookings?all=true', 'Couldn’t load bookings. Try again.', { signal })
+    requestJson<{ bookings: Reservation[] }>('/api/bookings?all=true', t('Couldn’t load bookings. Try again.'), { signal })
       .then((data) => {
         if (signal?.aborted) return;
         setBookings(data.bookings);
@@ -80,7 +82,7 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
         setLoadError('');
       })
       .catch((error) => {
-        if (!signal?.aborted) setLoadError(errorMessage(error, 'Couldn’t load bookings. Try again.'));
+        if (!signal?.aborted) setLoadError(errorMessage(error, t('Couldn’t load bookings. Try again.')));
       })
       .finally(() => {
         if (!signal?.aborted) setLoading(false);
@@ -111,7 +113,7 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
     try {
       const data = await requestJson<{ booking?: Reservation; receiptId?: string; total?: number }>(
         '/api/bookings',
-        'Couldn’t update this booking. Try again.',
+        t('Couldn’t update this booking. Try again.'),
         jsonRequest('PATCH', { id: booking.id, ...patch }),
       );
       setBookings((prev) => prev?.map((item) => {
@@ -120,27 +122,27 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
         if (patch.status) return { ...item, status: patch.status as Reservation['status'] };
         return item;
       }) ?? null);
-      const receiptNote = data.receiptId ? ` Receipt ${data.receiptId} for ₹${data.total ?? 0}.` : '';
-      setFeedback({ text: `${booking.gamerName || booking.id}: ${successText}.${receiptNote}` });
+      const receiptNote = data.receiptId ? t(` Receipt ${data.receiptId} for ₹${data.total ?? 0}.`, ` रसीद ${data.receiptId}, ₹${data.total ?? 0}।`) : '';
+      setFeedback({ text: t(`${booking.gamerName || booking.id}: ${successText}.${receiptNote}`, `${booking.gamerName || booking.id}: ${successText}।${receiptNote}`) });
     } catch (error) {
-      setFeedback({ error: true, text: errorMessage(error, 'Couldn’t update this booking. Try again.') });
+      setFeedback({ error: true, text: errorMessage(error, t('Couldn’t update this booking. Try again.')) });
     } finally {
       setSavingId(null);
     }
   }
 
   function changeStatus(booking: Reservation, next: Reservation['status']) {
-    if (next === 'completed') return patchBooking(booking, { action: 'end', paymentMethod: 'cash' }, 'session finished, receipt created (cash)');
-    if (next === 'active') return patchBooking(booking, { action: 'start' }, 'checked in');
-    return patchBooking(booking, { status: next }, STATUS[next].label.toLowerCase());
+    if (next === 'completed') return patchBooking(booking, { action: 'end', paymentMethod: 'cash' }, t('session finished, receipt created (cash)'));
+    if (next === 'active') return patchBooking(booking, { action: 'start' }, t('checked in'));
+    return patchBooking(booking, { status: next }, t(STATUS[next].label));
   }
 
   const available = bookings ?? [];
   const todaysBookings = available.filter((booking) => booking.date === today);
   const stats = [
-    { label: 'On the schedule', value: todaysBookings.filter((booking) => booking.status !== 'cancelled').length, icon: CalendarDays },
-    { label: 'To check in', value: todaysBookings.filter(waiting).length, icon: DoorOpen },
-    { label: 'In session', value: todaysBookings.filter((booking) => booking.status === 'active').length, icon: Gamepad2 },
+    { label: t('On the schedule'), value: todaysBookings.filter((booking) => booking.status !== 'cancelled').length, icon: CalendarDays },
+    { label: t('To check in'), value: todaysBookings.filter(waiting).length, icon: DoorOpen },
+    { label: t('In session'), value: todaysBookings.filter((booking) => booking.status === 'active').length, icon: Gamepad2 },
   ];
   const term = search.trim().toLowerCase().replace(/^#/, '');
   const phoneTerm = /^[+\d\s()-]+$/.test(term) ? term.replace(/\D/g, '') : '';
@@ -166,7 +168,7 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
   if (adding) {
     return (
       <div className="max-w-3xl space-y-5 sm:space-y-6">
-        <EditorHeader title="New walk-in" description="Add the player and choose a station to start their session now." backLabel="Back to bookings" onBack={closeWalkIn} busy={walkInSaving} />
+        <EditorHeader title={t('New walk-in')} description={t('Add the player and choose a station to start their session now.')} backLabel={t('Back to bookings')} onBack={closeWalkIn} busy={walkInSaving} />
         <WalkInForm
           stations={stations}
           blockedStationIds={new Set(available.filter((booking) => booking.status === 'active' && booking.date === today).map((booking) => booking.stationId))}
@@ -182,7 +184,7 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
             setToday(booking.date);
             setDateFilter('today');
             clearFilters();
-            setFeedback({ text: `${booking.gamerName || 'Player'} checked in. Booking ${booking.id}${booking.passPin ? `, PIN ${booking.passPin}` : ''}.` });
+            setFeedback({ text: t(`${booking.gamerName || 'Player'} checked in. Booking ${booking.id}${booking.passPin ? `, PIN ${booking.passPin}` : ''}.`, `${booking.gamerName || t('Player')} चेक-इन हो गया। बुकिंग ${booking.id}${booking.passPin ? `, PIN ${booking.passPin}` : ''}।`) });
           }}
         />
       </div>
@@ -191,11 +193,11 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <SectionHeader title="Bookings" description="Check players in, start walk-ins, and finish sessions." action="New walk-in" actionId="new-walk-in-trigger" onAction={() => setAdding(true)} />
+      <SectionHeader title={t('Bookings')} description={t('Check players in, start walk-ins, and finish sessions.')} action={t('New walk-in')} actionId="new-walk-in-trigger" onAction={() => setAdding(true)} />
 
-      <section aria-label="Front desk summary" className={`${panelClass} overflow-hidden`}>
+      <section aria-label={t('Front desk summary')} className={`${panelClass} overflow-hidden`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-(--ink-black)/15 px-4 py-2.5 sm:px-5">
-          <h2 className="text-sm font-bold">Today at the desk</h2>
+          <h2 className="text-sm font-bold">{t('Today at the desk')}</h2>
           <time dateTime={today} className="text-xs font-medium text-(--ink-black)/70 sm:text-sm">{formatDate(today, fullDate)}</time>
         </div>
         <dl className="grid grid-cols-3 divide-x divide-(--ink-black)/15">
@@ -213,48 +215,48 @@ export function AdminBookings({ stations, cafeLoading, cafeError, retryCafe, con
       <section className={`${panelClass} scroll-mt-40 lg:scroll-mt-20`} aria-labelledby="booking-queue-heading" aria-busy={loading}>
         <div className="space-y-3 px-4 pt-3 pb-4 sm:px-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="booking-queue-heading" tabIndex={-1} className="scroll-mt-40 text-xl font-bold tracking-tight lg:scroll-mt-20">Booking queue</h2>
+            <h2 id="booking-queue-heading" tabIndex={-1} className="scroll-mt-40 text-xl font-bold tracking-tight lg:scroll-mt-20">{t('Booking queue')}</h2>
             <ActionButton variant="ghost" size="sm" onClick={refresh} disabled={busy} className="px-2!">
               <RefreshCw size={15} className={loading ? 'motion-safe:animate-spin' : undefined} aria-hidden="true" />
-              {loading ? 'Refreshing…' : 'Refresh'}
+              {loading ? t('Refreshing…') : t('Refresh')}
             </ActionButton>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-3">
-            <div className="min-w-0 max-sm:col-span-2"><SearchField label="Search bookings" placeholder="Search name, phone or booking ID" value={search} onChange={(value) => { setSearch(value); setLimit(PAGE_SIZE); }} /></div>
-            <CustomSelect ariaLabel="Booking date" value={dateFilter} onChange={(value) => { setDateFilter(value); setLimit(PAGE_SIZE); }} options={DATE_FILTERS} />
-            <CustomSelect className="sm:hidden" ariaLabel="Booking status" value={status} onChange={(value) => { setStatus(value as StatusFilter); setLimit(PAGE_SIZE); }} options={STATUS_FILTER_OPTIONS} />
+            <div className="min-w-0 max-sm:col-span-2"><SearchField label={t('Search bookings')} placeholder={t('Search name, phone or booking ID')} value={search} onChange={(value) => { setSearch(value); setLimit(PAGE_SIZE); }} /></div>
+            <CustomSelect ariaLabel={t('Booking date')} value={dateFilter} onChange={(value) => { setDateFilter(value); setLimit(PAGE_SIZE); }} options={DATE_FILTERS.map((option) => ({ ...option, label: t(option.label) }))} />
+            <CustomSelect className="sm:hidden" ariaLabel={t('Booking status')} value={status} onChange={(value) => { setStatus(value as StatusFilter); setLimit(PAGE_SIZE); }} options={STATUS_FILTER_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))} />
           </div>
-          <div role="group" aria-label="Booking status" className="hidden flex-wrap gap-1.5 sm:flex">
+          <div role="group" aria-label={t('Booking status')} className="hidden flex-wrap gap-1.5 sm:flex">
             {FILTERS.map((filter) => (
               <ActionButton key={filter.id} variant="ghost" size="sm" aria-pressed={status === filter.id} onClick={() => { setStatus(filter.id); setLimit(PAGE_SIZE); }} className={`rounded-lg! px-2.5! text-xs! sm:text-sm! ${status === filter.id ? 'border-(--ink-black)! bg-(--ink-black)! text-(--bg-paper)!' : 'border-(--ink-black)/15! hover:border-(--ink-black)/40!'}`}>
-                {filter.label}
+                {t(filter.label)}
               </ActionButton>
             ))}
           </div>
           {feedback && <Feedback error={feedback.error}>{feedback.text}</Feedback>}
-          {loadError && bookings && <Feedback error>{loadError} You’re seeing the last loaded bookings.</Feedback>}
+          {loadError && bookings && <Feedback error>{loadError} {t('You’re seeing the last loaded bookings.')}</Feedback>}
         </div>
 
         {!bookings && loading ? (
           <div role="status" className="space-y-3 border-t border-(--ink-black)/15 px-4 py-5 sm:px-5">
-            <span className="sr-only">Loading bookings</span>
+            <span className="sr-only">{t('Loading bookings')}</span>
             {[0, 1, 2].map((line) => <div key={line} className="h-11 rounded-lg bg-(--bg-paper) motion-safe:animate-pulse" />)}
           </div>
         ) : loadError && !bookings ? (
           <div className="border-t border-(--ink-black)/15">
-            <EmptyState title="Bookings couldn’t load" action={<ActionButton variant="secondary" onClick={refresh}>Try again</ActionButton>}>{loadError}</EmptyState>
+            <EmptyState title={t('Bookings couldn’t load')} action={<ActionButton variant="secondary" onClick={refresh}>{t('Try again')}</ActionButton>}>{loadError}</EmptyState>
           </div>
         ) : filtered.length === 0 ? (
           <div className="border-t border-(--ink-black)/15">
-            <EmptyState title={hasFilters ? 'No matching bookings' : dateFilter === 'today' ? 'No bookings for today' : dateFilter === 'upcoming' ? 'No upcoming bookings' : 'No bookings yet'} action={
-              hasFilters ? <ActionButton variant="secondary" onClick={clearFilters}>Clear filters</ActionButton> :
-              dateFilter !== 'all' ? <ActionButton variant="secondary" onClick={() => { setDateFilter('all'); setLimit(PAGE_SIZE); }}>View all dates</ActionButton> : undefined
-            }>{hasFilters ? 'Try a different search or status.' : dateFilter !== 'all' ? 'Change the date range to see other reservations.' : 'Online reservations and walk-ins will appear here.'}</EmptyState>
+            <EmptyState title={hasFilters ? t('No matching bookings') : dateFilter === 'today' ? t('No bookings for today') : dateFilter === 'upcoming' ? t('No upcoming bookings') : t('No bookings yet')} action={
+              hasFilters ? <ActionButton variant="secondary" onClick={clearFilters}>{t('Clear filters')}</ActionButton> :
+              dateFilter !== 'all' ? <ActionButton variant="secondary" onClick={() => { setDateFilter('all'); setLimit(PAGE_SIZE); }}>{t('View all dates')}</ActionButton> : undefined
+            }>{hasFilters ? t('Try a different search or status.') : dateFilter !== 'all' ? t('Change the date range to see other reservations.') : t('Online reservations and walk-ins will appear here.')}</EmptyState>
           </div>
         ) : (
-          <div role="table" aria-label="Reservations" className="border-t border-(--ink-black)/15">
+          <div role="table" aria-label={t('Reservations')} className="border-t border-(--ink-black)/15">
             <div role="row" className={`${rowGrid} gap-3 bg-(--bg-paper)/70 px-5 py-2.5 text-xs font-bold text-(--ink-black)/75 max-xl:sr-only`}>
-              {['Player', 'Station', 'Time', 'Status', 'Actions'].map((heading) => <span key={heading} role="columnheader">{heading}</span>)}
+              {['Player', 'Station', 'Time', 'Status', 'Actions'].map((heading) => <span key={heading} role="columnheader">{t(heading)}</span>)}
             </div>
             {filtered.slice(0, limit).map((booking) => (
               <BookingRow key={booking.id} booking={booking} stationName={stations.find((station) => station.id === booking.stationId)?.name} disabled={busy} saving={savingId === booking.id} onChange={changeStatus} onPatch={patchBooking} cafeNow={cafeNow} confirm={confirm} />
@@ -277,8 +279,9 @@ function BookingRow({ booking, stationName, disabled, saving, onChange, onPatch,
   cafeNow: { date: string; minutes: number; ms: number };
   confirm: ConfirmAction;
 }) {
+  const t = useT();
   const [paymentMethod, setPaymentMethod] = useState('cash');
-  const player = booking.gamerName || booking.gamerTag || 'Guest player';
+  const player = booking.gamerName || booking.gamerTag || t('Guest player');
   const status = STATUS[booking.status];
   const range = getBookingRange(booking.timeSlot, booking.durationHours);
   const canCheckIn = waiting(booking);
@@ -302,59 +305,59 @@ function BookingRow({ booking, stationName, disabled, saving, onChange, onPatch,
         </div>
       </div>
       <div role="cell" className="min-w-0">
-        <span className="mb-0.5 block text-xs font-semibold text-(--ink-black)/65 xl:sr-only">Station</span>
-        <div className="break-words text-sm font-semibold">{booking.stationName || stationName || 'Station unavailable'}</div>
+        <span className="mb-0.5 block text-xs font-semibold text-(--ink-black)/65 xl:sr-only">{t('Station')}</span>
+        <div className="break-words text-sm font-semibold">{t(booking.stationName || stationName || 'Station unavailable')}</div>
         <div className="mt-0.5 break-all text-xs tabular-nums text-(--ink-black)/75">
           {booking.id}
           {booking.passPin && <span className="inline-block whitespace-nowrap">&nbsp;· PIN {booking.passPin}</span>}
-          <span className="inline-block whitespace-nowrap">&nbsp;· ₹{bookingFeeCredit} fee credit</span>
+          <span className="inline-block whitespace-nowrap">&nbsp;· {t(`₹${bookingFeeCredit} fee credit`, `₹${bookingFeeCredit} शुल्क क्रेडिट`)}</span>
         </div>
       </div>
       <div role="cell" className="min-w-0">
-        <span className="mb-0.5 block text-xs font-semibold text-(--ink-black)/65 xl:sr-only">Time</span>
-        <div className="break-words text-sm font-semibold tabular-nums">{range ? `${formatMinutesToTime(range.start)} to ${formatMinutesToTime(range.end)}` : booking.timeSlot}</div>
+        <span className="mb-0.5 block text-xs font-semibold text-(--ink-black)/65 xl:sr-only">{t('Time')}</span>
+        <div className="break-words text-sm font-semibold tabular-nums">{range ? t(`${formatMinutesToTime(range.start)} to ${formatMinutesToTime(range.end)}`, `${formatMinutesToTime(range.start)} से ${formatMinutesToTime(range.end)}`) : booking.timeSlot}</div>
         <time dateTime={booking.date} className="mt-0.5 block text-xs text-(--ink-black)/75">{formatDate(booking.date)}</time>
       </div>
       <div role="cell" className="flex min-w-0 flex-wrap items-center gap-1.5 max-xl:col-start-2 max-xl:row-start-1 max-xl:self-start max-xl:justify-self-end">
-        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-        {paused && <StatusBadge tone="warning">Paused</StatusBadge>}
-        {expiringSoon && <StatusBadge tone="warning">Expiring in {remainingMinutes}m</StatusBadge>}
-        {overdue && <StatusBadge tone="warning">Over time</StatusBadge>}
-        {inSession && elapsedMinutes !== null && <StatusBadge tone="neutral">{elapsedMinutes}m elapsed</StatusBadge>}
+        <StatusBadge tone={status.tone}>{t(status.label)}</StatusBadge>
+        {paused && <StatusBadge tone="warning">{t('Paused')}</StatusBadge>}
+        {expiringSoon && <StatusBadge tone="warning">{t(`Expiring in ${remainingMinutes}m`, `${remainingMinutes} मिनट में खत्म`)}</StatusBadge>}
+        {overdue && <StatusBadge tone="warning">{t('Over time')}</StatusBadge>}
+        {inSession && elapsedMinutes !== null && <StatusBadge tone="neutral">{t(`${elapsedMinutes}m elapsed`, `${elapsedMinutes} मिनट बीते`)}</StatusBadge>}
       </div>
       <div role="cell" className="min-w-0 empty:hidden max-xl:col-span-2 max-xl:row-start-3 xl:empty:block">
         {(canCheckIn || inSession) && (
           <div className="flex flex-wrap items-center gap-1.5 xl:gap-1">
             {canCheckIn && (
-              <ActionButton variant="acid" size="sm" disabled={disabled} aria-label={`Check in ${player}`} onClick={() => onChange(booking, 'active')} className="px-2.5!">
-                {saving ? 'Saving…' : 'Check in'}
+              <ActionButton variant="acid" size="sm" disabled={disabled} aria-label={t(`Check in ${player}`, `${player} को चेक-इन करें`)} onClick={() => onChange(booking, 'active')} className="px-2.5!">
+                {saving ? t('Saving…') : t('Check in')}
               </ActionButton>
             )}
             {inSession && (
               <>
-                <ActionButton variant="secondary" size="sm" disabled={disabled} aria-label={`${paused ? 'Resume' : 'Pause'} session for ${player}`} onClick={() => onPatch(booking, { action: paused ? 'resume' : 'pause' }, paused ? 'session resumed' : 'session paused')} className="px-2.5!">
-                  {paused ? 'Resume' : 'Pause'}
+                <ActionButton variant="secondary" size="sm" disabled={disabled} aria-label={t(`${paused ? 'Resume' : 'Pause'} session for ${player}`, `${player} का सेशन ${paused ? 'जारी रखें' : 'रोकें'}`)} onClick={() => onPatch(booking, { action: paused ? 'resume' : 'pause' }, paused ? t('session resumed') : t('session paused'))} className="px-2.5!">
+                  {paused ? t('Resume') : t('Pause')}
                 </ActionButton>
-                <ActionButton variant="ghost" size="sm" disabled={disabled} aria-label={`Extend session for ${player} by 30 minutes`} onClick={() => onPatch(booking, { action: 'extend', extendHours: 0.5 }, 'extended by 30 minutes')} className="px-2!">+30m</ActionButton>
-                <ActionButton variant="ghost" size="sm" disabled={disabled} aria-label={`Extend session for ${player} by 1 hour`} onClick={() => onPatch(booking, { action: 'extend', extendHours: 1 }, 'extended by 1 hour')} className="px-2!">+1h</ActionButton>
-                <CustomSelect ariaLabel="Payment method" value={paymentMethod} onChange={setPaymentMethod} options={[
-                  { value: 'cash', label: 'Cash' },
-                  { value: 'upi', label: 'UPI' },
-                  { value: 'card', label: 'Card' },
-                  { value: 'wallet', label: 'Wallet' },
+                <ActionButton variant="ghost" size="sm" disabled={disabled} aria-label={t(`Extend session for ${player} by 30 minutes`, `${player} का सेशन 30 मिनट बढ़ाएँ`)} onClick={() => onPatch(booking, { action: 'extend', extendHours: 0.5 }, t('extended by 30 minutes'))} className="px-2!">+30m</ActionButton>
+                <ActionButton variant="ghost" size="sm" disabled={disabled} aria-label={t(`Extend session for ${player} by 1 hour`, `${player} का सेशन 1 घंटा बढ़ाएँ`)} onClick={() => onPatch(booking, { action: 'extend', extendHours: 1 }, t('extended by 1 hour'))} className="px-2!">+1h</ActionButton>
+                <CustomSelect ariaLabel={t('Payment method')} value={paymentMethod} onChange={setPaymentMethod} options={[
+                  { value: 'cash', label: t('Cash') },
+                  { value: 'upi', label: t('UPI') },
+                  { value: 'card', label: t('Card') },
+                  { value: 'wallet', label: t('Wallet') },
                 ]} />
-                <ActionButton variant="secondary" size="sm" disabled={disabled} aria-label={`Finish session for ${player}`} onClick={() => confirm({
-                  title: 'Finish session?', message: `This ends ${player}’s session (${booking.id}), applies the ₹${bookingFeeCredit} booking fee credit, and creates a receipt paid by ${paymentMethod}.`,
-                  label: 'Finish session', run: () => void onPatch(booking, { action: 'end', paymentMethod }, 'session finished'),
+                <ActionButton variant="secondary" size="sm" disabled={disabled} aria-label={t(`Finish session for ${player}`, `${player} का सेशन खत्म करें`)} onClick={() => confirm({
+                  title: t('Finish session?'), message: t(`This ends ${player}’s session (${booking.id}), applies the ₹${bookingFeeCredit} booking fee credit, and creates a receipt paid by ${paymentMethod}.`, `यह ${player} का सेशन (${booking.id}) खत्म करता है, ₹${bookingFeeCredit} बुकिंग शुल्क क्रेडिट लगाता है और ${t(paymentMethod)} से भुगतान की रसीद बनाता है।`),
+                  label: t('Finish session'), run: () => void onPatch(booking, { action: 'end', paymentMethod }, t('session finished')),
                 })} className="px-2.5!">
-                  {saving ? 'Saving…' : 'Finish'}
+                  {saving ? t('Saving…') : t('Finish')}
                 </ActionButton>
               </>
             )}
-            <ActionButton variant="ghost" size="sm" disabled={disabled} aria-label={`Cancel booking for ${player}`} className="px-1.5! text-(--status-danger-ink)! hover:bg-(--status-danger-bg)!" onClick={() => confirm({
-              title: 'Cancel booking?', message: `This will cancel ${player}’s reservation (${booking.id}) and free the time slot.`,
-              label: 'Cancel booking', run: () => void onChange(booking, 'cancelled'),
-            })}>Cancel</ActionButton>
+            <ActionButton variant="ghost" size="sm" disabled={disabled} aria-label={t(`Cancel booking for ${player}`, `${player} की बुकिंग रद्द करें`)} className="px-1.5! text-(--status-danger-ink)! hover:bg-(--status-danger-bg)!" onClick={() => confirm({
+              title: t('Cancel booking?'), message: t(`This will cancel ${player}’s reservation (${booking.id}) and free the time slot.`, `यह ${player} का आरक्षण (${booking.id}) रद्द करेगा और समय स्लॉट खाली कर देगा।`),
+              label: t('Cancel booking'), run: () => void onChange(booking, 'cancelled'),
+            })}>{t('Cancel')}</ActionButton>
           </div>
         )}
       </div>

@@ -8,7 +8,8 @@ import { INSTAGRAM_URL, WHATSAPP_URL } from '@/lib/contact';
 import { GOOGLE_MAPS_URL, OPENING_HOURS, PLACE_ADDRESS } from '@/lib/place';
 import { Button } from '@/components/ui/Button';
 import { LanguageToggle } from '@/components/ui/LanguageToggle';
-import { NAV_LABELS, loadLang, saveLang, type Lang } from '@/lib/i18n';
+import { NAV_LABELS } from '@/lib/i18n';
+import { useLang, useT } from '@/context/LangContext';
 
 const pages = [
   { href: '/', key: 'home' },
@@ -20,8 +21,9 @@ const pages = [
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ink-black)';
 
 function Brand({ brandRef }: { brandRef?: Ref<HTMLAnchorElement> }) {
+  const t = useT();
   return (
-    <Link ref={brandRef} href="/" aria-label="PlayAftr home" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg">
+    <Link ref={brandRef} href="/" aria-label={t('PlayAftr home')} className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg">
       <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-(--acid-lime) font-dela text-base text-(--ink-black)">P</span>
       <span className="hidden font-dela text-sm leading-none tracking-tight min-[360px]:inline sm:text-base lg:text-lg">PLAYAFTR</span>
     </Link>
@@ -62,7 +64,7 @@ export default function Navbar() {
 }
 
 function Navigation({ pathname }: { pathname: string }) {
-  const [lang, setLang] = useState<Lang>(() => (typeof window === 'undefined' ? 'en' : loadLang()));
+  const { lang, t } = useLang();
   const labels = NAV_LABELS[lang];
   const [open, setOpen] = useState(false);
   const [businessOpen, setBusinessOpen] = useState<boolean | null>(null);
@@ -175,7 +177,7 @@ function Navigation({ pathname }: { pathname: string }) {
   return (
     <>
       <header inert={open} className="sticky top-0 z-40 border-b-2 border-(--ink-black) bg-(--ink-black) text-(--bg-paper) [--admin-focus:var(--acid-lime)]">
-        <nav aria-label="Main navigation" className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8">
+        <nav aria-label={t('Main navigation')} className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 md:px-8">
           <Brand brandRef={brandRef} />
 
           <ul className="hidden min-w-0 items-center gap-0.5 lg:flex lg:gap-1">
@@ -254,7 +256,7 @@ function Navigation({ pathname }: { pathname: string }) {
                         onClick={() => void handleLogout()}
                         className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-(--status-danger-ink) hover:bg-(--status-danger-bg)"
                       >
-                        <LogOut size={15} aria-hidden="true" /> Sign out
+                        <LogOut size={15} aria-hidden="true" /> {labels.signOut}
                       </button>
                     </div>
                   </div>
@@ -263,14 +265,14 @@ function Navigation({ pathname }: { pathname: string }) {
             ) : (
               <BookLink current={isCurrent('/book')} label={labels.book} shortLabel={labels.bookShort} />
             )}
-            <LanguageToggle compact lang={lang} onChange={(next) => { setLang(next); saveLang(next); }} />
+            <LanguageToggle compact />
             {businessOpen !== null && (
               <span className="hidden items-center gap-1.5 text-xs font-bold text-(--bg-paper)/80 xl:inline-flex" role="status">
                 <span aria-hidden="true" className={`size-2 rounded-full ${businessOpen ? 'bg-(--acid-lime)' : 'bg-red-400'}`} />
-                {businessOpen ? (lang === 'hi' ? 'अभी खुला है' : 'Open now') : (lang === 'hi' ? 'बंद है' : 'Closed')}
+                {businessOpen ? t('Open now') : t('Closed')}
               </span>
             )}
-            <Button ref={triggerRef} variant="ghost" size="sm" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} aria-controls={menuId} className="min-h-11! w-11 shrink-0 border-(--bg-paper)/35! p-0! text-(--bg-paper)! hover:bg-white/10! lg:hidden">
+            <Button ref={triggerRef} variant="ghost" size="sm" onClick={() => setOpen(true)} aria-label={t('Open menu')} aria-haspopup="dialog" aria-expanded={open} aria-controls={menuId} className="min-h-11! w-11 shrink-0 border-(--bg-paper)/35! p-0! text-(--bg-paper)! hover:bg-white/10! lg:hidden">
               <Menu size={20} aria-hidden="true" />
             </Button>
           </div>
@@ -289,13 +291,13 @@ function Navigation({ pathname }: { pathname: string }) {
         >
           <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-(--ink-black) bg-white p-4 sm:px-5">
             <h2 id={`${menuId}-title`} className="font-dela text-lg tracking-tight">{labels.menu}</h2>
-            <Button ref={closeRef} variant="secondary" size="sm" onClick={() => closeMenu()} aria-label="Close menu" className={`min-h-11! w-11 p-0! ${focusRing}`}>
+            <Button ref={closeRef} variant="secondary" size="sm" onClick={() => closeMenu()} aria-label={t('Close menu')} className={`min-h-11! w-11 p-0! ${focusRing}`}>
               <X size={19} aria-hidden="true" />
             </Button>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5">
-            <nav aria-label="Menu navigation" className="space-y-2.5">
+            <nav aria-label={t('Menu navigation')} className="space-y-2.5">
               <ul className="space-y-1">
                 {pages.map(({ href, key }) => (
                   <li key={href}>
@@ -321,7 +323,7 @@ function Navigation({ pathname }: { pathname: string }) {
                 <MapPin size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
                 <span>{PLACE_ADDRESS}</span><ArrowUpRight size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
               </a>
-              <p className="flex items-center gap-2 px-2 text-sm text-(--ink-black)/75"><Clock size={17} aria-hidden="true" className="shrink-0" /> Open {OPENING_HOURS} daily</p>
+              <p className="flex items-center gap-2 px-2 text-sm text-(--ink-black)/75"><Clock size={17} aria-hidden="true" className="shrink-0" /> {t(`Open ${OPENING_HOURS} daily`, `रोज़ाना ${OPENING_HOURS} खुला`)}</p>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-(--ink-black)/35 bg-white px-1.5 text-xs font-bold hover:bg-(--acid-lime)/35 ${focusRing}`}>
                   <MessageCircle size={16} aria-hidden="true" className="shrink-0" /> WhatsApp

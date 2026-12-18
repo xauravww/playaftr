@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ArrowLeft, Plus, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { FormButton as ActionButton, FormInput as AdminInput } from '@/components/ui/FormControls';
+import { tStatic } from '@/lib/i18n';
 
 export { ActionButton, AdminInput };
 export { FormFeedback as Feedback, formPanelClass as panelClass } from '@/components/ui/FormControls';
@@ -117,16 +118,16 @@ export function ListFooter({ shown, total, onMore }: { shown: number; total: num
   if (!total) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--ink-black)/15 px-4 py-2.5 sm:px-5">
-      <p role="status" className="text-sm tabular-nums text-(--ink-black)/75">Showing {Math.min(shown, total)} of {total}</p>
-      {shown < total && <ActionButton variant="secondary" size="sm" onClick={onMore}>Show more</ActionButton>}
+      <p role="status" className="text-sm tabular-nums text-(--ink-black)/75">{tStatic(`Showing ${Math.min(shown, total)} of ${total}`, `${total} में से ${Math.min(shown, total)} दिख रहे हैं`)}</p>
+      {shown < total && <ActionButton variant="secondary" size="sm" onClick={onMore}>{tStatic('Show more')}</ActionButton>}
     </div>
   );
 }
 
 export function validateRequired(label: string) {
-  return (value: string) => value.trim() ? null : `Enter ${label}.`;
+  return (value: string) => value.trim() ? null : tStatic(`Enter ${label}.`);
 }
 
 export function validatePrice(value: string) {
-  return value.trim() && Number.isFinite(Number(value)) && Number(value) >= 0 ? null : 'Enter a price of ₹0 or more.';
+  return value.trim() && Number.isFinite(Number(value)) && Number(value) >= 0 ? null : tStatic('Enter a price of ₹0 or more.');
 }

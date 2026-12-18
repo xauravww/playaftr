@@ -621,6 +621,9 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
         timeSlot: bookingData.timeSlot,
         durationHours: bookingData.durationHours,
         playerCount: bookingData.playerCount ?? 1,
+        foodItems: bookingData.foodItems,
+        discountCode: bookingData.discountCode,
+        specialRequests: bookingData.specialRequests,
       }),
     });
     const data = await response.json() as { booking?: Reservation; error?: string };
@@ -643,9 +646,9 @@ export function GamingCafeProvider({ children }: { children: React.ReactNode }) 
       date: reservation.date,
       timeSlot: reservation.timeSlot,
       durationHours: reservation.durationHours,
-      foodItems: bookingData.foodItems,
+      foodItems: reservation.foodItems ?? bookingData.foodItems,
       subtotal,
-      discount,
+      discount: reservation.discountAmount ?? discount,
       totalAmount,
       status: 'confirmed',
       passPin: reservation.passPin ?? '',

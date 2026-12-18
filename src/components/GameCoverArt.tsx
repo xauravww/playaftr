@@ -2,6 +2,7 @@
 
 import { Game, GameCategory } from '@/types';
 import Image from 'next/image';
+import { useT } from '@/context/LangContext';
 
 // Original vector "cover art" per game, no stock photos.
 // The glyph comes from the genre, the colours from a hash of the game id,
@@ -145,13 +146,14 @@ function Glyph({ kind, accent, accent2 }: { kind: string; accent: string; accent
 }
 
 export default function GameCoverArt({ game }: { game: Game }) {
+  const t = useT();
   // If a real cover image is available, use it; otherwise fall back to vector art.
   if (game.cover) {
     return (
       <div className="relative h-full w-full overflow-hidden bg-(--ink-black)">
         <Image
           src={game.cover}
-          alt={`${game.title} cover art`}
+          alt={t(`${game.title} cover art`, `${game.title} कवर आर्ट`)}
           fill
           unoptimized
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
@@ -168,7 +170,7 @@ export default function GameCoverArt({ game }: { game: Game }) {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-(--ink-black)">
-      <svg viewBox="0 0 240 160" className="h-full w-full" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${game.title} cover art`}>
+      <svg viewBox="0 0 240 160" className="h-full w-full" preserveAspectRatio="xMidYMid slice" role="img" aria-label={t(`${game.title} cover art`, `${game.title} कवर आर्ट`)}>
         <defs>
           <radialGradient id={`glow-${game.id}`} cx="0.5" cy="0.4" r="0.75">
             <stop offset="0" stopColor={cfg.accent} stopOpacity="0.25" />

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import { hasPermission } from '@/lib/rbac';
+import type { FoodItem, Game, GamingStation, Tournament } from '@/types';
 import {
   getCafeData,
   seedCafeDataIfEmpty,
@@ -29,8 +30,21 @@ export async function GET() {
 // POST /api/cafe-data — seed or mutate cafe data in Postgres
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { action, payload } = body as { action: string; payload: any };
+    const body = (await req.json()) as { action?: unknown; payload?: unknown } | null;
+    const action = typeof body?.action === 'string' ? body.action : '';
+    const raw = body?.payload && typeof body.payload === 'object' ? (body.payload as Record<string, unknown>) : {};
+    const text = (key: string) => typeof raw[key] === 'string' ? (raw[key] as string) : '';
+    const payload = {
+      stations: raw.stations as GamingStation[],
+      games: raw.games as Game[],
+      foodMenu: raw.foodMenu as FoodItem[],
+      tournaments: raw.tournaments as Tournament[],
+      announcementText: typeof raw.announcementText === 'string' ? raw.announcementText : undefined,
+      id: text('id'),
+      key: text('key'),
+      value: raw.value,
+      item: raw as unknown as GamingStation & Game & FoodItem & Tournament,
+    };
 
     if (action !== 'seed') {
       const user = await getSessionUser();
@@ -43,7 +57,7 @@ export async function POST(req: NextRequest) {
         deleteFoodItem: 'menu:delete',
         upsertTournament: 'operations:edit',
         deleteTournament: 'operations:delete',
-        setSetting: payload?.key === 'announcementText' ? 'banner:edit' : 'operations:edit',
+        setSetting: payload.key === 'announcementText' ? 'banner:edit' : 'operations:edit',
       };
       const needed = permissionByAction[action];
       if (!needed || !hasPermission(user, needed)) {
@@ -53,28 +67,28 @@ export async function POST(req: NextRequest) {
 
     switch (action) {
       case 'seed':
-        await seedCafeDataIfEmpty(payload);
+        await seedCafeDataIfEmpty({ stations: payload.stations, games: payload.games, foodMenu: payload.foodMenu, tournaments: payload.tournaments, announcementText: payload.announcementText });
         return NextResponse.json(await getCafeData());
       case 'upsertStation':
-        await upsertStation(payload);
+        await upsertStation(payload.item as GamingStation);
         return NextResponse.json({ ok: true });
       case 'deleteStation':
         await deleteStationById(payload.id);
         return NextResponse.json({ ok: true });
       case 'upsertGame':
-        await upsertGame(payload);
+        await upsertGame(payload.item as Game);
         return NextResponse.json({ ok: true });
       case 'deleteGame':
         await deleteGameById(payload.id);
         return NextResponse.json({ ok: true });
       case 'upsertFoodItem':
-        await upsertFoodItem(payload);
+        await upsertFoodItem(payload.item as FoodItem);
         return NextResponse.json({ ok: true });
       case 'deleteFoodItem':
         await deleteFoodItemById(payload.id);
         return NextResponse.json({ ok: true });
       case 'upsertTournament':
-        await upsertTournament(payload);
+        await upsertTournament(payload.item as Tournament);
         return NextResponse.json({ ok: true });
       case 'deleteTournament':
         await deleteTournamentById(payload.id);

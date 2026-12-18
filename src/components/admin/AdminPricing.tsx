@@ -19,10 +19,12 @@ import {
   validateRequired,
 } from './admin-ui';
 import { errorMessage } from './admin-request';
+import { useT } from '@/context/LangContext';
 
 type PricingTab = 'rules' | 'coupons';
 
 export function AdminPricing() {
+  const t = useT();
   const [tab, setTab] = useState<PricingTab>('rules');
   const [rules, setRules] = useState<{ id: string; name: string; rule_type: string; multiplier: number; flat_price?: number | null }[]>([]);
   const [coupons, setCoupons] = useState<{ id: string; code: string; discount_percent: number; min_spend?: number | null; is_active?: boolean | null }[]>([]);
@@ -51,13 +53,13 @@ export function AdminPricing() {
   const load = useCallback(() => fetch(`/api/platform?resource=${resource}`)
     .then(async (res) => {
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not load pricing & offers.');
+      if (!res.ok) throw new Error(data.error || t('Could not load pricing & offers.'));
       setLoadError('');
       if (tab === 'rules') setRules(data.items || []);
       else setCoupons(data.items || []);
     })
-    .catch((err) => setLoadError(errorMessage(err, 'Could not load pricing & offers.')))
-    .finally(() => setLoading(false)), [resource, tab]);
+    .catch((err) => setLoadError(errorMessage(err, t('Could not load pricing & offers.'))))
+    .finally(() => setLoading(false)), [resource, tab, t]);
 
   useEffect(() => {
     void load();
@@ -88,14 +90,14 @@ export function AdminPricing() {
         body: JSON.stringify({ action, payload }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not save.');
+      if (!res.ok) throw new Error(data.error || t('Could not save.'));
       await load();
       setCreating(false);
       setRuleName('');
       setCode('');
-      setNotice({ text: tab === 'rules' ? 'Pricing rule saved.' : 'Coupon created.' });
+      setNotice({ text: tab === 'rules' ? t('Pricing rule saved.') : t('Coupon created.') });
     } catch (err) {
-      setNotice({ text: errorMessage(err, 'Could not save.'), error: true });
+      setNotice({ text: errorMessage(err, t('Could not save.')), error: true });
     } finally {
       setSaving(false);
     }
@@ -108,8 +110,8 @@ export function AdminPricing() {
     return (
       <div className="max-w-3xl space-y-5 sm:space-y-6">
         <EditorHeader
-          title={tab === 'rules' ? 'Add pricing rule' : 'Add coupon'}
-          backLabel={tab === 'rules' ? 'Back to pricing rules' : 'Back to coupons'}
+          title={tab === 'rules' ? t('Add pricing rule') : t('Add coupon')}
+          backLabel={tab === 'rules' ? t('Back to pricing rules') : t('Back to coupons')}
           onBack={() => setCreating(false)}
           busy={saving}
         />
@@ -117,33 +119,33 @@ export function AdminPricing() {
           {notice?.error && <Feedback error>{notice.text}</Feedback>}
           {tab === 'rules' ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              <AdminInput label="Rule name" required value={ruleName} onChange={(e) => setRuleName(e.target.value)} validate={validateRequired('a rule name')} placeholder="Weekend Peak" />
+              <AdminInput label={t('Rule name')} required value={ruleName} onChange={(e) => setRuleName(e.target.value)} validate={validateRequired('a rule name')} placeholder={t('Weekend Peak')} />
               <CustomSelect
-                label="Rule type"
+                label={t('Rule type')}
                 value={ruleType}
                 onChange={setRuleType}
                 options={[
-                  { value: 'weekday', label: 'Weekday' },
-                  { value: 'weekend', label: 'Weekend' },
-                  { value: 'peak', label: 'Peak-hour' },
-                  { value: 'off_peak', label: 'Off-peak' },
-                  { value: 'multiplayer', label: 'Multiplayer' },
-                  { value: 'package', label: 'Custom package' },
+                  { value: 'weekday', label: t('Weekday') },
+                  { value: 'weekend', label: t('Weekend') },
+                  { value: 'peak', label: t('Peak-hour') },
+                  { value: 'off_peak', label: t('Off-peak') },
+                  { value: 'multiplayer', label: t('Multiplayer') },
+                  { value: 'package', label: t('Custom package') },
                 ]}
               />
-              <AdminInput label="Price multiplier" type="number" step="0.05" value={multiplier} onChange={(e) => setMultiplier(e.target.value)} />
-              <AdminInput label="Flat package price (₹, optional)" type="number" value={flatPrice} onChange={(e) => setFlatPrice(e.target.value)} validate={(v) => (v ? validatePrice(v) : null)} />
+              <AdminInput label={t('Price multiplier')} type="number" step="0.05" value={multiplier} onChange={(e) => setMultiplier(e.target.value)} />
+              <AdminInput label={t('Flat package price (₹, optional)')} type="number" value={flatPrice} onChange={(e) => setFlatPrice(e.target.value)} validate={(v) => (v ? validatePrice(v) : null)} />
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              <AdminInput label="Promo code" required value={code} onChange={(e) => setCode(e.target.value)} validate={validateRequired('a promo code')} placeholder="PLAY20" />
-              <AdminInput label="Discount (%)" type="number" min="1" max="100" required value={discountPercent} onChange={(e) => setDiscountPercent(e.target.value)} />
-              <AdminInput label="Minimum spend (₹)" type="number" min="0" value={minSpend} onChange={(e) => setMinSpend(e.target.value)} />
+              <AdminInput label={t('Promo code')} required value={code} onChange={(e) => setCode(e.target.value)} validate={validateRequired('a promo code')} placeholder="PLAY20" />
+              <AdminInput label={t('Discount (%)')} type="number" min="1" max="100" required value={discountPercent} onChange={(e) => setDiscountPercent(e.target.value)} />
+              <AdminInput label={t('Minimum spend (₹)')} type="number" min="0" value={minSpend} onChange={(e) => setMinSpend(e.target.value)} />
             </div>
           )}
           <div className="flex flex-wrap items-center gap-3 border-t border-(--ink-black)/15 pt-4">
-            <ActionButton type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</ActionButton>
-            <ActionButton type="button" variant="ghost" onClick={() => setCreating(false)} disabled={saving}>Cancel</ActionButton>
+            <ActionButton type="submit" disabled={saving}>{saving ? t('Saving…') : t('Save')}</ActionButton>
+            <ActionButton type="button" variant="ghost" onClick={() => setCreating(false)} disabled={saving}>{t('Cancel')}</ActionButton>
           </div>
         </form>
       </div>
@@ -153,30 +155,30 @@ export function AdminPricing() {
   return (
     <div className="space-y-6">
       <SectionHeader
-        title="Pricing & Offers"
-        description="Configure weekday/weekend, peak-hour, multiplayer, packages, and promo codes."
-        action={tab === 'rules' ? 'Add pricing rule' : 'Add coupon'}
+        title={t('Pricing & Offers')}
+        description={t('Configure weekday/weekend, peak-hour, multiplayer, packages, and promo codes.')}
+        action={tab === 'rules' ? t('Add pricing rule') : t('Add coupon')}
         onAction={() => setCreating(true)}
       />
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Pricing and offers">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('Pricing and offers')}>
         <ActionButton role="tab" aria-selected={tab === 'rules'} size="sm" variant={tab === 'rules' ? 'primary' : 'secondary'} onClick={() => selectTab('rules')}>
-          Pricing rules
+          {t('Pricing rules')}
         </ActionButton>
         <ActionButton role="tab" aria-selected={tab === 'coupons'} size="sm" variant={tab === 'coupons' ? 'primary' : 'secondary'} onClick={() => selectTab('coupons')}>
-          Coupons &amp; offers
+          {t('Coupons & offers')}
         </ActionButton>
       </div>
 
-      <section className={panelClass} aria-label="Pricing list" aria-busy={loading}>
+      <section className={panelClass} aria-label={t('Pricing list')} aria-busy={loading}>
         {loading && items.length === 0 ? (
-          <div className="px-5 py-8" role="status">Loading…</div>
+          <div className="px-5 py-8" role="status">{t('Loading…')}</div>
         ) : loadError && items.length === 0 ? (
-          <EmptyState title="Couldn’t load" action={<ActionButton variant="secondary" onClick={() => void load()}>Try again</ActionButton>}>{loadError}</EmptyState>
+          <EmptyState title={t('Couldn’t load')} action={<ActionButton variant="secondary" onClick={() => void load()}>{t('Try again')}</ActionButton>}>{loadError}</EmptyState>
         ) : (
           <>
             <div className="px-4 py-4 sm:px-5">
-              <SearchField label="Search" placeholder={tab === 'rules' ? 'Search pricing rules' : 'Search coupons'} value={search} onChange={(v) => { setSearch(v); setLimit(PAGE_SIZE); }} />
+              <SearchField label={t('Search')} placeholder={tab === 'rules' ? t('Search pricing rules') : t('Search coupons')} value={search} onChange={(v) => { setSearch(v); setLimit(PAGE_SIZE); }} />
               {notice && <div className="mt-3"><Feedback error={notice.error}>{notice.text}</Feedback></div>}
             </div>
             {filtered.length ? (
@@ -188,21 +190,21 @@ export function AdminPricing() {
                         <div className="min-w-0">
                           <h2 className="font-bold wrap-anywhere">{item.name}</h2>
                           <p className="mt-0.5 text-sm text-(--ink-black)/75">
-                            {item.rule_type} · {item.flat_price ? formatRupees(item.flat_price) : `${item.multiplier}x rate`}
+                            {t(item.rule_type ?? '')} · {item.flat_price ? formatRupees(item.flat_price) : t(`${item.multiplier}x rate`, `${item.multiplier}x दर`)}
                           </p>
                         </div>
-                        <StatusBadge tone="live">{item.rule_type}</StatusBadge>
+                        <StatusBadge tone="live">{t(item.rule_type ?? '')}</StatusBadge>
                       </>
                     ) : (
                       <>
                         <div className="min-w-0">
                           <h2 className="font-bold wrap-anywhere">{item.code}</h2>
                           <p className="mt-0.5 text-sm text-(--ink-black)/75">
-                            {item.discount_percent}% off · Min spend {formatRupees(item.min_spend || 0)}
+                            {t(`${item.discount_percent}% off · Min spend ${formatRupees(item.min_spend || 0)}`, `${item.discount_percent}% छूट · न्यूनतम खर्च ${formatRupees(item.min_spend || 0)}`)}
                           </p>
                         </div>
                         <StatusBadge tone={item.is_active === false ? 'muted' : 'live'}>
-                          {item.is_active === false ? 'Inactive' : 'Active'}
+                          {item.is_active === false ? t('Inactive') : t('Active')}
                         </StatusBadge>
                       </>
                     )}
@@ -212,10 +214,10 @@ export function AdminPricing() {
             ) : (
               <div className="border-t border-(--ink-black)/15">
                 <EmptyState
-                  title={tab === 'rules' ? 'No pricing rules yet' : 'No coupons yet'}
-                  action={<ActionButton size="sm" onClick={() => setCreating(true)}>{tab === 'rules' ? 'Add pricing rule' : 'Add coupon'}</ActionButton>}
+                  title={tab === 'rules' ? t('No pricing rules yet') : t('No coupons yet')}
+                  action={<ActionButton size="sm" onClick={() => setCreating(true)}>{tab === 'rules' ? t('Add pricing rule') : t('Add coupon')}</ActionButton>}
                 >
-                  {tab === 'rules' ? 'Add weekday, weekend, peak-hour, or package pricing rules.' : 'Create promo codes for customers.'}
+                  {tab === 'rules' ? t('Add weekday, weekend, peak-hour, or package pricing rules.') : t('Create promo codes for customers.')}
                 </EmptyState>
               </div>
             )}

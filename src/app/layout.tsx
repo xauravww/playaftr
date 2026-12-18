@@ -5,6 +5,7 @@ import '@fontsource-variable/jetbrains-mono';
 import { ImpersonationBanner } from '@/components/ui/ImpersonationBanner';
 import './globals.css';
 import { GamingCafeProvider } from '@/context/GamingCafeContext';
+import { LangProvider } from '@/context/LangContext';
 import { SITE_URL } from '@/lib/place';
 
 export const metadata: Metadata = {
@@ -16,8 +17,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en-IN">
       <body className="min-h-screen overflow-x-hidden font-space antialiased selection:bg-(--acid-lime) selection:text-(--ink-black)">
-        <ImpersonationBanner />
-        <GamingCafeProvider>{children}</GamingCafeProvider>
+        <LangProvider>
+          <ImpersonationBanner />
+          <GamingCafeProvider>{children}</GamingCafeProvider>
+        </LangProvider>
       </body>
     </html>
   );

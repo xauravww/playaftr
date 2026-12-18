@@ -1,3 +1,5 @@
+import { HI } from './hi';
+
 export type Lang = 'en' | 'hi';
 
 export const NAV_LABELS: Record<Lang, { home: string; games: string; about: string; contact: string; book: string; bookShort: string; staff: string; account: string; staffConsole: string; signOut: string; menu: string; language: string; switchLanguage: string }> = {
@@ -33,6 +35,21 @@ export const NAV_LABELS: Record<Lang, { home: string; games: string; about: stri
   },
 };
 
+let activeLang: Lang = 'en';
+
+export function setActiveLang(lang: Lang) {
+  activeLang = lang;
+}
+
+export function translate(lang: Lang, en: string, hi?: string): string {
+  if (lang !== 'hi') return en;
+  return hi ?? HI[en] ?? en;
+}
+
+export function tStatic(en: string, hi?: string): string {
+  return translate(activeLang, en, hi);
+}
+
 export function loadLang(): Lang {
   try {
     const saved = localStorage.getItem('playaftr_lang');
@@ -45,7 +62,7 @@ export function loadLang(): Lang {
 export function saveLang(lang: Lang) {
   try {
     localStorage.setItem('playaftr_lang', lang);
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
   } catch {
     // preference storage is best effort
   }

@@ -55,6 +55,9 @@ export async function ensureSchema(): Promise<Pool> {
         ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_method TEXT;
         ALTER TABLE bookings ADD COLUMN IF NOT EXISTS receipt_id TEXT;
         ALTER TABLE bookings ADD COLUMN IF NOT EXISTS user_id TEXT;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS food_items JSONB DEFAULT '[]';
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS discount_amount INTEGER DEFAULT 0;
+        ALTER TABLE bookings ADD COLUMN IF NOT EXISTS special_requests TEXT;
         CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id, created_at DESC);
 
         CREATE TABLE IF NOT EXISTS stations (
@@ -175,6 +178,9 @@ export type BookingRow = {
   payment_method?: string | null;
   receipt_id?: string | null;
   user_id?: string | null;
+  food_items?: unknown;
+  discount_amount?: number | null;
+  special_requests?: string | null;
 };
 
 const HOLD_MINUTES = 30;
@@ -349,6 +355,9 @@ export function getBooking(row: BookingRow, stationName?: string): Reservation {
     paymentMethod: row.payment_method ?? null,
     receiptId: row.receipt_id ?? null,
     userId: row.user_id ?? null,
+    foodItems: Array.isArray(row.food_items) ? (row.food_items as { id: string; name: string; price: number; quantity: number }[]) : [],
+    discountAmount: Number(row.discount_amount ?? 0),
+    specialRequests: row.special_requests ?? null,
   };
 }
 
@@ -415,6 +424,9 @@ export async function tryCreateBooking(params: {
   playerCount?: number;
   walkIn?: boolean;
   reserve?: boolean;
+  foodItems?: { id: string; name: string; price: number; quantity: number }[];
+  discountAmount?: number;
+  specialRequests?: string;
 }): Promise<{ ok: true; booking: ReturnType<typeof getBooking> } | { ok: false; error: string }> {
   const pool = await ensureSchema();
   const phone = params.phone.trim();
@@ -501,8 +513,8 @@ export async function tryCreateBooking(params: {
     }
 
     const { rows } = await client.query<BookingRow>(
-      `INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, user_id, station_id, station_name, date, time_slot, duration_hours, player_count, booking_fee, status, pass_pin, created_at, confirm_token, session_started_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+      `INSERT INTO bookings (id, phone, gamer_name, gamer_tag, email, user_id, station_id, station_name, date, time_slot, duration_hours, player_count, booking_fee, status, pass_pin, created_at, confirm_token, session_started_at, food_items, discount_amount, special_requests)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
        RETURNING *`,
       [
         id,
@@ -523,6 +535,9 @@ export async function tryCreateBooking(params: {
         createdAt,
         confirmToken,
         params.walkIn ? createdAt : null,
+        JSON.stringify(params.foodItems ?? []),
+        Math.max(0, Math.round(params.discountAmount ?? 0)),
+        params.specialRequests || null,
       ],
     );
 

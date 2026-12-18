@@ -1,3 +1,5 @@
+import { tStatic } from '@/lib/i18n';
+
 export async function requestJson<T>(url: string, message: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: 'no-store', ...init });
   const data = await response.json().catch(() => null);
@@ -12,5 +14,6 @@ export function jsonRequest(method: 'POST' | 'PATCH', body: object): RequestInit
 }
 
 export function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message !== 'Failed to fetch' ? error.message : fallback;
+  const message = error instanceof Error && error.message !== 'Failed to fetch' ? error.message : fallback;
+  return tStatic(message);
 }

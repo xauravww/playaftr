@@ -2,6 +2,7 @@
 
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { formatDuration, type AvailableSlot } from '@/lib/slots';
+import { useLang, useT } from '@/context/LangContext';
 
 interface SlotPickerProps {
   slots: AvailableSlot[];
@@ -14,10 +15,12 @@ interface SlotPickerProps {
 }
 
 export function SlotPicker({ slots, startTime, onStartTimeChange, durationHours, onDurationChange, startPlaceholder, disabled }: SlotPickerProps) {
+  const t = useT();
+  const { lang } = useLang();
   const slot = slots.find((option) => option.time === startTime);
   const durationOptions = slot ? Array.from({ length: slot.maxDurationHours * 2 }, (_, index) => {
     const hours = (index + 1) / 2;
-    return { value: String(hours), label: formatDuration(hours) };
+    return { value: String(hours), label: formatDuration(hours, lang) };
   }) : [];
 
   function changeStart(time: string) {
@@ -30,20 +33,20 @@ export function SlotPicker({ slots, startTime, onStartTimeChange, durationHours,
   return (
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
       <CustomSelect
-        label="Start time"
+        label={t('Start time')}
         value={slot?.time ?? ''}
         onChange={changeStart}
         searchable
-        searchPlaceholder="Search start times"
-        placeholder={startPlaceholder ?? 'Choose a time'}
+        searchPlaceholder={t('Search start times')}
+        placeholder={startPlaceholder ?? t('Choose a time')}
         disabled={disabled || !slots.length}
         options={slots.map(({ time }) => ({ value: time, label: time }))}
       />
       <CustomSelect
-        label="Duration"
+        label={t('Duration')}
         value={slot && durationHours <= slot.maxDurationHours ? String(durationHours) : ''}
         onChange={(value) => onDurationChange(Number(value))}
-        placeholder={slot ? 'Choose a duration' : 'Choose a time first'}
+        placeholder={slot ? t('Choose a duration') : t('Choose a time first')}
         disabled={disabled || !slot}
         options={durationOptions}
       />

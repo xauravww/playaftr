@@ -6,6 +6,7 @@ import { ChevronDown, Check, Search } from 'lucide-react';
 import { Button } from './Button';
 import { FormButton, FormInput } from './FormControls';
 import { pickerPosition } from './picker-position';
+import { useT } from '@/context/LangContext';
 
 export interface SelectOption {
   value: string;
@@ -34,6 +35,7 @@ export function CustomSelect({
   value, onChange, options, placeholder = 'Select…', className = '', searchable = false, disabled = false,
   searchPlaceholder = 'Search options', label, ariaLabel, error,
 }: CustomSelectProps) {
+  const t = useT();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -152,7 +154,7 @@ export function CustomSelect({
         aria-describedby={error ? `${id}-error` : undefined}
       >
         {ariaLabel && !label && <span id={`${id}-label`} className="sr-only">{ariaLabel}</span>}
-        <span id={`${id}-value`} className="min-w-0 wrap-anywhere">{selected ? selected.label : placeholder}</span>
+        <span id={`${id}-value`} className="min-w-0 wrap-anywhere">{selected ? selected.label : t(placeholder)}</span>
         <ChevronDown className={`size-4 shrink-0 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
       </Button>
       {error && <p id={`${id}-error`} className="mt-1 text-xs font-bold text-(--status-danger-ink)">{error}</p>}
@@ -161,11 +163,11 @@ export function CustomSelect({
         <div ref={menuRef} tabIndex={-1} onKeyDown={handleMenuKeys} style={menuStyle} className="overflow-y-auto overscroll-contain rounded-lg border-2 border-(--ink-black) bg-white shadow-brutal">
           {searchable && <div className="sticky top-0 z-10 border-b border-(--ink-black)/20 bg-white p-2">
             <div className="relative">
-              <FormInput type="search" aria-label={searchPlaceholder} placeholder={searchPlaceholder} value={query} onChange={(event) => { setQuery(event.target.value); setLimit(optionPageSize); }} className="pl-9! focus-visible:outline-2 focus-visible:outline-offset-1 [&::-webkit-search-cancel-button]:hidden" />
+              <FormInput type="search" aria-label={t(searchPlaceholder)} placeholder={t(searchPlaceholder)} value={query} onChange={(event) => { setQuery(event.target.value); setLimit(optionPageSize); }} className="pl-9! focus-visible:outline-2 focus-visible:outline-offset-1 [&::-webkit-search-cancel-button]:hidden" />
               <Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-(--ink-black)/70" aria-hidden="true" />
             </div>
           </div>}
-          <div id={`${id}-options`} role="listbox" aria-label={label ?? ariaLabel ?? 'Options'}>
+          <div id={`${id}-options`} role="listbox" aria-label={label ?? ariaLabel ?? t('Options')}>
             {displayed.map((option) => (
               <Button
                 key={option.value}
@@ -183,10 +185,10 @@ export function CustomSelect({
             ))}
           </div>
           {displayed.length < filtered.length && <div className="flex items-center justify-between gap-2 border-t border-(--ink-black)/15 px-3 py-1.5">
-            <span role="status" className="text-xs text-(--ink-black)/75">{displayed.length} of {filtered.length} results</span>
-            <FormButton variant="ghost" size="sm" data-picker-more onClick={showMore} className="px-2!">Show more</FormButton>
+            <span role="status" className="text-xs text-(--ink-black)/75">{t(`${displayed.length} of ${filtered.length} results`, `${filtered.length} में से ${displayed.length} नतीजे`)}</span>
+            <FormButton variant="ghost" size="sm" data-picker-more onClick={showMore} className="px-2!">{t('Show more')}</FormButton>
           </div>}
-          {!filtered.length && <p role="status" className="px-3 py-3 text-sm text-(--ink-black)/75">No options found.</p>}
+          {!filtered.length && <p role="status" className="px-3 py-3 text-sm text-(--ink-black)/75">{t('No options found.')}</p>}
         </div>, document.body,
       )}
     </div>

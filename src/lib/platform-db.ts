@@ -32,6 +32,10 @@ export async function ensurePlatformSchema() {
         ALTER TABLE coupons ADD COLUMN IF NOT EXISTS discount_percent INTEGER DEFAULT 0;
         ALTER TABLE coupons ADD COLUMN IF NOT EXISTS min_spend INTEGER DEFAULT 0;
         ALTER TABLE coupons ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
+        ALTER TABLE coupons ADD COLUMN IF NOT EXISTS discount_type TEXT;
+        ALTER TABLE coupons ADD COLUMN IF NOT EXISTS discount_value INTEGER;
+        ALTER TABLE coupons ALTER COLUMN discount_type DROP NOT NULL;
+        ALTER TABLE coupons ALTER COLUMN discount_value DROP NOT NULL;
         UPDATE coupons SET id = code WHERE id IS NULL;
 
         CREATE TABLE IF NOT EXISTS receipts (
@@ -309,7 +313,7 @@ export async function updateUserProfile(userId: string, updates: ProfileUpdate):
   if (avatarProblem) return { ok: false, status: 400, error: avatarProblem };
 
   let gamerTag: string | undefined;
-  if (updates.gamerTag !== undefined) {
+  if (updates.gamerTag !== undefined && updates.gamerTag.trim()) {
     const tagProblem = gamerTagError(updates.gamerTag);
     if (tagProblem) return { ok: false, status: 400, error: tagProblem };
     gamerTag = updates.gamerTag.trim().toUpperCase();

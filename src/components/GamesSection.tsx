@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { FormButton, FormInput } from '@/components/ui/FormControls';
 import GameCoverArt from '@/components/GameCoverArt';
 import { PublicLink, publicContainer, publicPanel } from '@/components/public/PublicUI';
+import { useT } from '@/context/LangContext';
 
 const genres = [
   { value: 'all', label: 'All genres' }, { value: 'fps', label: 'Shooters' },
@@ -27,6 +28,7 @@ export default function GamesSection({ standalone = false }: { standalone?: bool
 }
 
 function GamePreview({ games }: { games: Game[] }) {
+  const t = useT();
   const available = games.filter((game) => !game.isSoldOut);
   const featured = shelfPicks.flatMap((id) => available.filter((game) => game.id === id));
   const titles = [...featured, ...available.filter((game) => !shelfPicks.includes(game.id))].slice(0, 4);
@@ -35,21 +37,22 @@ function GamePreview({ games }: { games: Game[] }) {
     <section id="games" aria-labelledby="games-heading" className={`${publicContainer} scroll-mt-24 py-8`}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id="games-heading" className="font-dela text-2xl sm:text-3xl">On the game shelf</h2>
-          <p className="mt-1 text-sm text-(--ink-black)/75">Browse the PS4 and PS5 discs at the café.</p>
+          <h2 id="games-heading" className="font-dela text-2xl sm:text-3xl">{t('On the game shelf')}</h2>
+          <p className="mt-1 text-sm text-(--ink-black)/75">{t('Browse the PS4 and PS5 discs at the café.')}</p>
         </div>
-        <PublicLink href="/games" variant="text">View the game library <ArrowRight size={16} aria-hidden="true" /></PublicLink>
+        <PublicLink href="/games" variant="text">{t('View the game library')} <ArrowRight size={16} aria-hidden="true" /></PublicLink>
       </div>
       {titles.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 sm:gap-4">
           {titles.map((game) => <GameTile key={game.id} game={game} />)}
         </ul>
-      ) : <p className={`${publicPanel} p-5 text-sm text-(--ink-black)/75`}>Ask the desk what’s on the shelf today.</p>}
+      ) : <p className={`${publicPanel} p-5 text-sm text-(--ink-black)/75`}>{t('Ask the desk what’s on the shelf today.')}</p>}
     </section>
   );
 }
 
 function GameCatalog({ games }: { games: Game[] }) {
+  const t = useT();
   const [genre, setGenre] = useState<GameCategory | 'all'>('all');
   const [platform, setPlatform] = useState<GamePlatform | 'all'>('all');
   const [search, setSearch] = useState('');
@@ -69,41 +72,48 @@ function GameCatalog({ games }: { games: Game[] }) {
     setLimit(pageSize);
   }
 
+  const genreOptions = genres.map((option) => ({ ...option, label: t(option.label) }));
+  const consoleOptions = consoles.map((option) => ({ ...option, label: t(option.label) }));
+
   return (
-    <section id="games" aria-label="Game library" className={`${publicContainer} space-y-5 pb-10 sm:pb-12`}>
+    <section id="games" aria-label={t('Game library')} className={`${publicContainer} space-y-5 pb-10 sm:pb-12`}>
       <div className={`${publicPanel} space-y-3 p-4 sm:p-5`}>
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_11rem_11rem]">
           <div className="relative min-w-0">
-            <FormInput type="search" label="Search the library" placeholder="Search by game title" value={search} onChange={(event) => { setSearch(event.target.value); setLimit(pageSize); }} className="pl-9! [&::-webkit-search-cancel-button]:hidden" />
+            <FormInput type="search" label={t('Search the library')} placeholder={t('Search by game title')} value={search} onChange={(event) => { setSearch(event.target.value); setLimit(pageSize); }} className="pl-9! [&::-webkit-search-cancel-button]:hidden" />
             <Search className="pointer-events-none absolute top-10 left-3 text-(--ink-black)/70" size={17} aria-hidden="true" />
           </div>
-          <CustomSelect label="Genre" value={genre} onChange={(value) => { setGenre(value as GameCategory | 'all'); setLimit(pageSize); }} options={genres} />
-          <CustomSelect label="Console" value={platform} onChange={(value) => { setPlatform(value as GamePlatform | 'all'); setLimit(pageSize); }} options={consoles} />
+          <CustomSelect label={t('Genre')} value={genre} onChange={(value) => { setGenre(value as GameCategory | 'all'); setLimit(pageSize); }} options={genreOptions} />
+          <CustomSelect label={t('Console')} value={platform} onChange={(value) => { setPlatform(value as GamePlatform | 'all'); setLimit(pageSize); }} options={consoleOptions} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p role="status" className="text-sm text-(--ink-black)/75">{filtered.length} {filtered.length === 1 ? 'game' : 'games'} found</p>
-          <FormButton size="sm" onClick={() => setBookingOpen(true)}>Book a slot <ArrowRight size={16} aria-hidden="true" /></FormButton>
+          <p role="status" className="text-sm text-(--ink-black)/75">
+            {filtered.length === 1
+              ? t(`${filtered.length} game found`, `${filtered.length} गेम मिला`)
+              : t(`${filtered.length} games found`, `${filtered.length} गेम मिले`)}
+          </p>
+          <FormButton size="sm" onClick={() => setBookingOpen(true)}>{t('Book a slot')} <ArrowRight size={16} aria-hidden="true" /></FormButton>
         </div>
       </div>
 
       {filtered.length > 0 ? (
         <>
-          <h2 className="sr-only">Game titles</h2>
+          <h2 className="sr-only">{t('Game titles')}</h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {filtered.slice(0, limit).map((game) => <GameTile key={game.id} game={game} onBook={game.isSoldOut ? undefined : () => setBookingOpen(true)} />)}
           </ul>
           {limit < filtered.length && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--ink-black)/15 pt-4">
-              <p className="text-sm text-(--ink-black)/75">Showing {limit} of {filtered.length} games</p>
-              <FormButton variant="secondary" onClick={() => setLimit((count) => count + pageSize)}>Show more</FormButton>
+              <p className="text-sm text-(--ink-black)/75">{t(`Showing ${limit} of ${filtered.length} games`, `${filtered.length} में से ${limit} गेम दिख रहे हैं`)}</p>
+              <FormButton variant="secondary" onClick={() => setLimit((count) => count + pageSize)}>{t('Show more')}</FormButton>
             </div>
           )}
         </>
       ) : (
         <div className={`${publicPanel} space-y-3 p-6 text-center sm:p-8`}>
-          <h2 className="text-lg font-bold">{games.length ? 'No games match your filters' : 'No games to show right now'}</h2>
-          <p className="text-sm text-(--ink-black)/75">{games.length ? 'Try a different search or clear the filters.' : 'Contact the desk to ask what’s available.'}</p>
-          {games.length ? <FormButton variant="secondary" onClick={clear}>Clear filters</FormButton> : <PublicLink href="/contact">Contact the desk</PublicLink>}
+          <h2 className="text-lg font-bold">{games.length ? t('No games match your filters') : t('No games to show right now')}</h2>
+          <p className="text-sm text-(--ink-black)/75">{games.length ? t('Try a different search or clear the filters.') : t('Contact the desk to ask what’s available.')}</p>
+          {games.length ? <FormButton variant="secondary" onClick={clear}>{t('Clear filters')}</FormButton> : <PublicLink href="/contact">{t('Contact the desk')}</PublicLink>}
         </div>
       )}
 
@@ -113,6 +123,8 @@ function GameCatalog({ games }: { games: Game[] }) {
 }
 
 function GameTile({ game, onBook }: { game: Game; onBook?: () => void }) {
+  const t = useT();
+
   return (
     <li className={`${publicPanel} flex flex-col overflow-hidden`}>
       <div className="relative aspect-[16/9] bg-(--ink-black)"><GameCoverArt game={game} /></div>
@@ -120,9 +132,9 @@ function GameTile({ game, onBook }: { game: Game; onBook?: () => void }) {
         <h3 className="line-clamp-2 wrap-anywhere text-sm leading-snug font-bold sm:text-base">{game.title}</h3>
         <div className="flex flex-wrap gap-1">
           {game.platforms.map((platform) => <Badge key={platform} variant="paper" className="border! border-(--ink-black)/25! px-2! py-0.5! font-space text-[11px]! shadow-none!">{platform}</Badge>)}
-          {game.isSoldOut && <span className="px-1 text-xs font-medium text-(--ink-black)/75">Unavailable</span>}
+          {game.isSoldOut && <span className="px-1 text-xs font-medium text-(--ink-black)/75">{t('Unavailable')}</span>}
         </div>
-        {onBook && <FormButton variant="ghost" size="sm" onClick={onBook} aria-label={`Book a slot to play ${game.title}`} className="-ml-2 mt-auto justify-start! gap-1.5! px-2!">Book a slot <ArrowRight size={14} aria-hidden="true" /></FormButton>}
+        {onBook && <FormButton variant="ghost" size="sm" onClick={onBook} aria-label={t(`Book a slot to play ${game.title}`, `${game.title} खेलने के लिए स्लॉट बुक करें`)} className="-ml-2 mt-auto justify-start! gap-1.5! px-2!">{t('Book a slot')} <ArrowRight size={14} aria-hidden="true" /></FormButton>}
       </div>
     </li>
   );

@@ -13,6 +13,7 @@ import {
 import { getSessionUser } from '@/lib/auth';
 import { hasPermission } from '@/lib/rbac';
 import { formatMinutesToTime, getCafeClock } from '@/lib/slots';
+import { calculateBookingAmounts, type PromoCode } from '@/lib/booking-pricing';
 import { sendBookingEmail } from '@/lib/mail';
 import {
   adjustWallet,
@@ -51,8 +52,14 @@ async function finalizeSessionEnd(
     [booking.id],
   );
   const foodTotal = foodRows.reduce((sum, row) => sum + Number(row.total_amount || 0), 0);
+  const bookingFood = Array.isArray(booking.food_items)
+    ? (booking.food_items as { name: string; price: number; quantity: number }[])
+    : [];
+  const bookingFoodTotal = bookingFood.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+  const allFood = [...foodRows.flatMap((row) => Array.isArray(row.items) ? (row.items as { name: string; price: number; quantity: number }[]) : []), ...bookingFood];
   const feeCredit = Number(booking.booking_fee ?? 49 * (booking.player_count ?? 1));
-  const total = Math.max(0, stationCharge + foodTotal - feeCredit);
+  const discount = Number(booking.discount_amount ?? 0);
+  const total = Math.max(0, stationCharge + foodTotal + bookingFoodTotal - feeCredit - discount);
 
   if (paymentMethod === 'wallet') {
     if (!booking.user_id) return { ok: false, error: 'Link a customer account to charge the wallet, or take cash, UPI or card.' };
@@ -75,20 +82,18 @@ async function finalizeSessionEnd(
   const receiptId = `rcpt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const items = [
     { name: `${booking.station_name || 'Gaming station'} (${booking.duration_hours}h)`, amount: stationCharge },
-    ...foodRows.flatMap((row) => {
-      const list = Array.isArray(row.items) ? (row.items as { name: string; price: number; quantity: number }[]) : [];
-      return list.map((item) => ({ name: item.name, amount: Number(item.price || 0) * Number(item.quantity || 1) }));
-    }),
+    ...allFood.map((item) => ({ name: item.name, amount: Number(item.price || 0) * Number(item.quantity || 1) })),
+    ...(discount > 0 ? [{ name: 'Promo discount', amount: -discount }] : []),
   ];
   await pool.query(
     `INSERT INTO receipts (id, booking_id, user_id, customer_name, items, booking_fee_credit, discount_amount, total_amount, payment_method, staff_id, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, $10)`,
-    [receiptId, booking.id, booking.user_id, booking.gamer_name, JSON.stringify(items), feeCredit, total, paymentMethod, staff.id, new Date().toISOString()],
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [receiptId, booking.id, booking.user_id, booking.gamer_name, JSON.stringify(items), feeCredit, discount, total, paymentMethod, staff.id, new Date().toISOString()],
   );
   await pool.query('UPDATE bookings SET receipt_id = $2, payment_method = $3 WHERE id = $1', [booking.id, receiptId, paymentMethod]);
 
   if (booking.user_id) {
-    const points = Math.max(1, Math.round((booking.duration_hours || 0) * 10)) + Math.floor(foodTotal / 10);
+    const points = Math.max(1, Math.round((booking.duration_hours || 0) * 10)) + Math.floor((foodTotal + bookingFoodTotal) / 10);
     await awardLoyaltyPoints(booking.user_id, points, 'Gaming session').catch(() => {});
     await createNotification(
       booking.user_id,
@@ -130,6 +135,48 @@ export async function POST(req: NextRequest) {
     const profile = walkIn ? null : await getUserProfile(user.id).catch(() => null);
     const playerCountRaw = Number(body.playerCount ?? body.players ?? 1);
 
+    // Booking extras are priced on the server from the live menu, never trusted
+    // from the client. Untracked items still need to exist on the menu.
+    const rawFood = Array.isArray(body.foodItems) ? body.foodItems : [];
+    const foodItems: { id: string; name: string; price: number; quantity: number }[] = [];
+    if (rawFood.length && !walkIn) {
+      const pool = await ensurePlatformSchema();
+      const { rows: menuRows } = await pool.query<{ data: { id: string; name: string; price: number; isSoldOut?: boolean; stockQty?: number } }>(
+        'SELECT data FROM food_items',
+      );
+      const menu = menuRows.map((row) => row.data);
+      for (const entry of rawFood) {
+        const want = entry && typeof entry === 'object' ? (entry as Record<string, unknown>) : {};
+        const id = typeof want.id === 'string' ? want.id : '';
+        const qtyRaw = Number(want.quantity);
+        const quantity = Number.isInteger(qtyRaw) && qtyRaw >= 1 && qtyRaw <= 50 ? qtyRaw : 0;
+        if (!id || !quantity) continue;
+        const found = menu.find((item) => item.id === id);
+        if (!found) return NextResponse.json({ error: 'One of the extras is no longer on the menu. Remove it and try again.' }, { status: 400 });
+        if (found.isSoldOut || found.stockQty === 0) return NextResponse.json({ error: `"${found.name}" is sold out right now.` }, { status: 400 });
+        if (typeof found.stockQty === 'number' && found.stockQty < quantity) {
+          return NextResponse.json({ error: `Only ${found.stockQty} left of "${found.name}".` }, { status: 400 });
+        }
+        foodItems.push({ id: found.id, name: found.name, price: Number(found.price) || 0, quantity });
+      }
+    }
+
+    let stationHourlyRate = 0;
+    if (!walkIn && (foodItems.length || body.discountCode)) {
+      const pool = await ensurePlatformSchema();
+      if (!walkIn) {
+        const { rows: stationRows } = await pool.query<{ data: { hourlyRate?: number } }>(
+          'SELECT data FROM stations WHERE id = $1',
+          [String(body.stationId || '')],
+        );
+        stationHourlyRate = Number(stationRows[0]?.data?.hourlyRate ?? 0);
+      }
+    }
+    const stationCost = stationHourlyRate * (Number(body.durationHours) || 2);
+    const foodCost = foodItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const promoCode = typeof body.discountCode === 'string' ? (body.discountCode as PromoCode) : null;
+    const { discount } = walkIn ? { discount: 0 } : calculateBookingAmounts(stationCost, foodCost, promoCode);
+
     const result = await tryCreateBooking({
       phone: String(body.phone || user.phone || ''),
       stationId: String(body.stationId || ''),
@@ -144,6 +191,9 @@ export async function POST(req: NextRequest) {
       playerCount: Number.isInteger(playerCountRaw) ? playerCountRaw : 1,
       walkIn,
       reserve,
+      foodItems,
+      discountAmount: discount,
+      specialRequests: !walkIn && typeof body.specialRequests === 'string' ? body.specialRequests.trim().slice(0, 300) : undefined,
     });
 
     if (!result.ok) {
